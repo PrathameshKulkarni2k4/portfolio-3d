@@ -928,6 +928,7 @@ let heroMixer = null;
 const heroActions = {};
 let heroState = "Idle";
 let heroSpeed = 0;
+const capeUniforms = { uTime: { value: 0 }, uSpeed: { value: 0 } };
 let heroDirX = 0;
 let heroDirZ = 0;
 
@@ -987,6 +988,37 @@ carLoader.load(
       }
     });
 
+    // the cape flutters on the GPU: a vertex wave that grows toward the hem and
+    // speeds up with how fast he is moving — no per-frame work on the CPU
+    const cape = model.getObjectByName("Rogue_Cape") || model.getObjectByName("Knight_Cape");
+    if (cape && cape.isMesh) {
+      cape.material = cape.material.clone();
+      cape.frustumCulled = false;
+      cape.material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = capeUniforms.uTime;
+        shader.uniforms.uSpeed = capeUniforms.uSpeed;
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            "#include <common>",
+            `#include <common>
+            uniform float uTime;
+            uniform float uSpeed;`
+          )
+          .replace(
+            "#include <begin_vertex>",
+            `#include <begin_vertex>
+            float hang = clamp(-position.y / 1.12, 0.0, 1.0); // 0 at the shoulders, 1 at the hem
+            float w1 = sin(uTime * (1.6 + uSpeed * 2.4) + position.y * 3.0 + position.x * 2.2);
+            float w2 = sin(uTime * (2.3 + uSpeed * 3.0) - position.y * 4.5 + position.x * 1.4);
+            float amp = hang * hang * (0.05 + uSpeed * 0.24);
+            transformed.z += (w1 * 0.6 + w2 * 0.4) * amp;
+            transformed.x += w2 * amp * 0.35;
+            transformed.y += abs(w1) * amp * 0.15;`
+          );
+      };
+      cape.material.needsUpdate = true;
+    }
+
     hero = new THREE.Group();
     hero.add(model);
     hero.add(torchGroup);
@@ -995,9 +1027,12 @@ carLoader.load(
     scene.add(hero);
 
     heroMixer = new THREE.AnimationMixer(model);
+
+    // the KayKit rig names its clips differently — map them to the three states
+    const CLIP_ALIAS = { Idle: "Idle", Walk: "Walking_A", Run: "Running_A" };
     for (const clip of gltf.animations) {
-      if (clip.name === "Idle" || clip.name === "Walk" || clip.name === "Run") {
-        heroActions[clip.name] = heroMixer.clipAction(clip);
+      for (const [key, name] of Object.entries(CLIP_ALIAS)) {
+        if (clip.name === name) heroActions[key] = heroMixer.clipAction(clip);
       }
     }
     if (heroActions.Idle) {
@@ -2471,6 +2506,8 @@ function animate() {
   updateSecret(dt, clock.elapsedTime);
   updateNotes(dt, clock.elapsedTime);
   updateHero(dt);
+  capeUniforms.uTime.value = clock.elapsedTime;
+  capeUniforms.uSpeed.value = Math.min(1, heroSpeed / 9);
   cinematicCamera(dt);
 
   if (bokehPass) {
