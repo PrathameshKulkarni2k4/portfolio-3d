@@ -98,7 +98,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.35;
+renderer.toneMappingExposure = 1.55;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -193,6 +193,17 @@ const GradePass = {
       c.a = 1.0;
 
       vec3 col = c.rgb;
+
+      // anamorphic streak: bright pixels smear sideways
+      vec3 streak = vec3(0.0);
+      for (int i = 1; i <= 6; i++) {
+        float o = float(i) * 0.0045;
+        vec3 a = texture2D(tDiffuse, vUv + vec2(o, 0.0)).rgb;
+        vec3 b = texture2D(tDiffuse, vUv - vec2(o, 0.0)).rgb;
+        streak += max(a - 0.62, 0.0) + max(b - 0.62, 0.0);
+      }
+      col += streak * 0.055 * vec3(0.55, 0.95, 0.85);
+
       col = (col - 0.5) * 1.12 + 0.5;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, 1.14);
@@ -248,6 +259,18 @@ const skyDome = new THREE.Mesh(
         float h = normalize(vPos).y;
         vec3 c = mix(low, mid, smoothstep(-0.05, 0.35, h));
         c = mix(c, top, smoothstep(0.25, 0.9, h));
+
+        // aurora bands drifting across the upper sky
+        vec3 d = normalize(vPos);
+        float band = sin(d.x * 6.0 + d.z * 4.5 + d.y * 3.0) * 0.5 + 0.5;
+        float aur = smoothstep(0.55, 1.0, band)
+          * smoothstep(0.05, 0.4, h)
+          * smoothstep(0.95, 0.45, h);
+        c += vec3(0.04, 0.3, 0.2) * aur * 0.9;
+
+        // a bright haze right at the horizon
+        c += vec3(0.05, 0.22, 0.17) * pow(1.0 - abs(h), 8.0) * 0.8;
+
         gl_FragColor = vec4(c, 1.0);
       }
     `,
@@ -336,7 +359,7 @@ scene.add(moonHalo);
 /* Lights + ground                                                     */
 /* ------------------------------------------------------------------ */
 
-const hemi = new THREE.HemisphereLight(0x8fb6c9, 0x0a1418, 1.55);
+const hemi = new THREE.HemisphereLight(0x9fc6d8, 0x0c181c, 2.0);
 scene.add(hemi);
 
 const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
@@ -560,6 +583,38 @@ setLoading(45, "Raising the towers…");
 /* Station pads                                                        */
 /* ------------------------------------------------------------------ */
 
+function makeGlowTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.25, "rgba(255,255,255,0.5)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+const glowTexture = makeGlowTexture();
+
+function addGlow(x, y, z, color, size, opacity = 0.8) {
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  sprite.position.set(x, y, z);
+  sprite.scale.set(size, size, 1);
+  scene.add(sprite);
+  return sprite;
+}
+
 function makeLabel(text) {
   const c = document.createElement("canvas");
   c.width = 512;
@@ -623,6 +678,8 @@ for (const st of STATIONS) {
   const light = new THREE.PointLight(st.color, 9, 18, 2);
   light.position.set(x, 3.2, z);
   scene.add(light);
+
+  addGlow(x, 1.2, z, st.color, 7, 0.5);
 
   st.mesh = pad;
 }
@@ -737,6 +794,8 @@ for (let i = 0; i < 8; i++) {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), lampMat);
   bulb.position.set(x, 4.8, z);
   scene.add(bulb);
+
+  addGlow(x, 4.8, z, 0xffd9a0, 4.2, 0.75);
 
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(1.7, 4.2, 18, 1, true),
@@ -2352,7 +2411,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   const shaftMat = new THREE.MeshBasicMaterial({
     color: 0x7dffc0,
     transparent: true,
-    opacity: 0.018,
+    opacity: 0.04,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -2366,6 +2425,23 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
     shaft.position.set(sx, 24, sz);
     scene.add(shaft);
   }
+
+  // a column of light landing on the monument
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.4, 4.2, 60, 24, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0x7dffc0,
+      transparent: true,
+      opacity: 0.04,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  beam.position.set(0, 32, -2);
+  scene.add(beam);
+
+  addGlow(0, 9.5, -2, 0x7dffc0, 12, 0.25);
 }
 
 window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
