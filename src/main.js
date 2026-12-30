@@ -500,6 +500,113 @@ function tryInteract() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Minimap                                                             */
+/* ------------------------------------------------------------------ */
+
+const mm = document.getElementById("minimap");
+const mmCtx = mm.getContext("2d");
+
+function sizeMinimap() {
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  const rect = mm.getBoundingClientRect();
+  mm.width = Math.round(rect.width * dpr);
+  mm.height = Math.round(rect.height * dpr);
+}
+sizeMinimap();
+
+const MM_RANGE = 42; // world units from the centre to the edge
+
+function drawMinimap() {
+  const S = mm.width;
+  const k = S / (MM_RANGE * 2);
+  const ctx = mmCtx;
+
+  const p = driving ? carBody.translation() : playerBody.translation();
+  let fx;
+  let fz;
+  if (driving) {
+    fx = Math.sin(carYaw);
+    fz = Math.cos(carYaw);
+  } else {
+    camera.getWorldDirection(forward);
+    fx = forward.x;
+    fz = forward.z;
+  }
+
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = "rgba(8,10,18,0.78)";
+  ctx.fillRect(0, 0, S, S);
+
+  const cx = p.x;
+  const cz = p.z;
+  const mapX = (x) => (x - cx) * k + S / 2;
+  const mapY = (z) => (z - cz) * k + S / 2;
+
+  // buildings
+  ctx.fillStyle = "rgba(120,140,190,0.22)";
+  for (const b of buildings) {
+    if (Math.hypot(b.x - cx, b.z - cz) > MM_RANGE + 6) continue;
+    ctx.fillRect(mapX(b.x - b.w / 2), mapY(b.z - b.d / 2), b.w * k, b.d * k);
+  }
+
+  // stations, clamped to the rim when out of range
+  ctx.font = `${Math.round(S * 0.062)}px Inter, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const st of STATIONS) {
+    let sx = mapX(st.pos[0]);
+    let sy = mapY(st.pos[2]);
+    const dx = sx - S / 2;
+    const dy = sy - S / 2;
+    const dist = Math.hypot(dx, dy);
+    const max = S / 2 - S * 0.09;
+    let clamped = false;
+    if (dist > max) {
+      sx = S / 2 + (dx / dist) * max;
+      sy = S / 2 + (dy / dist) * max;
+      clamped = true;
+    }
+    const col = "#" + st.color.toString(16).padStart(6, "0");
+    ctx.beginPath();
+    ctx.arc(sx, sy, clamped ? S * 0.026 : S * 0.036, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.globalAlpha = clamped ? 0.6 : 1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (!clamped) {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(st.label, sx, sy - S * 0.09);
+    }
+  }
+
+  // the car, while on foot
+  if (!driving) {
+    const ct = carBody.translation();
+    const cxm = mapX(ct.x);
+    const cym = mapY(ct.z);
+    if (Math.hypot(cxm - S / 2, cym - S / 2) < S / 2 - 2) {
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillRect(cxm - S * 0.028, cym - S * 0.045, S * 0.056, S * 0.09);
+    }
+  }
+
+  // the heading arrow, always at the centre
+  ctx.save();
+  ctx.translate(S / 2, S / 2);
+  ctx.rotate(Math.atan2(fz, fx) + Math.PI / 2);
+  ctx.beginPath();
+  ctx.moveTo(0, -S * 0.055);
+  ctx.lineTo(S * 0.038, S * 0.045);
+  ctx.lineTo(0, S * 0.022);
+  ctx.lineTo(-S * 0.038, S * 0.045);
+  ctx.closePath();
+  ctx.fillStyle = driving ? "#22d3ee" : "#ffffff";
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ */
 /* Loop                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -523,6 +630,7 @@ function animate() {
 
   world.step();
   composer.render();
+  drawMinimap();
 }
 
 function walk(dt) {
@@ -680,6 +788,7 @@ animate();
 /* ------------------------------------------------------------------ */
 
 window.addEventListener("resize", () => {
+  sizeMinimap();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
