@@ -988,6 +988,21 @@ carLoader.load(
       }
     });
 
+    // the KayKit knight ships every weapon and shield as its own visible node —
+    // hide the arms so he reads as a traveller, not a walking armoury
+    for (const name of [
+      "1H_Sword",
+      "1H_Sword_Offhand",
+      "2H_Sword",
+      "Badge_Shield",
+      "Rectangle_Shield",
+      "Round_Shield",
+      "Spike_Shield",
+    ]) {
+      const gear = model.getObjectByName(name);
+      if (gear) gear.visible = false;
+    }
+
     // the cape flutters on the GPU: a vertex wave that grows toward the hem and
     // speeds up with how fast he is moving — no per-frame work on the CPU
     const cape = model.getObjectByName("Rogue_Cape") || model.getObjectByName("Knight_Cape");
