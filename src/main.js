@@ -509,11 +509,75 @@ const plazaFill = new THREE.PointLight(0xffc27a, 140, 90, 2);
 plazaFill.position.set(0, 26, 0);
 scene.add(plazaFill);
 
+function makeTileTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#141a22";
+  ctx.fillRect(0, 0, 512, 512);
+
+  const n = 4;
+  const size = 512 / n;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const v = 78 + Math.floor(Math.random() * 30);
+      ctx.fillStyle = `rgb(${v}, ${v + 5}, ${v + 12})`;
+      ctx.fillRect(x * size + 3, y * size + 3, size - 6, size - 6);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+      ctx.fillRect(x * size + 3, y * size + 3, size - 6, 3);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+      ctx.fillRect(x * size + 3, y * size + size - 6, size - 6, 3);
+    }
+  }
+
+  // a little grain so the tiles are not perfectly flat
+  for (let i = 0; i < 5000; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function makeDirtTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#1b1e18";
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4000; i++) {
+    const v = 26 + Math.random() * 44;
+    ctx.fillStyle = `rgba(${v}, ${v}, ${v - 6}, ${Math.random() * 0.4})`;
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+const tileTexture = makeTileTexture();
+tileTexture.repeat.set(12, 12);
+
+const dirtTexture = makeDirtTexture();
+dirtTexture.repeat.set(48, 48);
+
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(240, 240),
-  new THREE.MeshStandardMaterial({ color: 0x121d25, roughness: 0.45, metalness: 0.4 })
+  new THREE.MeshStandardMaterial({
+    map: dirtTexture,
+    color: 0xb8bcb8,
+    roughness: 0.95,
+    metalness: 0.05,
+  })
 );
 ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
 scene.add(ground);
 
 /* ------------------------------------------------------------------ */
@@ -546,7 +610,12 @@ terrainGeo.rotateX(-Math.PI / 2);
 }
 const terrain = new THREE.Mesh(
   terrainGeo,
-  new THREE.MeshStandardMaterial({ color: 0x3c3a28, roughness: 0.95, metalness: 0.02 })
+  new THREE.MeshStandardMaterial({
+    map: dirtTexture,
+    color: 0xa39c72,
+    roughness: 0.95,
+    metalness: 0.02,
+  })
 );
 terrain.receiveShadow = true;
 scene.add(terrain);
@@ -610,9 +679,10 @@ scene.add(grid);
 const plaza = new THREE.Mesh(
   new THREE.CircleGeometry(26, 64),
   new THREE.MeshStandardMaterial({
-    color: 0x1b2832,
-    roughness: 0.42,
-    metalness: 0.45,
+    map: tileTexture,
+    color: 0xe6edf5,
+    roughness: 0.45,
+    metalness: 0.35,
   })
 );
 plaza.rotation.x = -Math.PI / 2;
@@ -1330,6 +1400,37 @@ function updateBirds(dt, t) {
     b.left.rotation.z = f;
     b.right.rotation.z = -f;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bushes scattered round the hills                                    */
+/* ------------------------------------------------------------------ */
+
+{
+  const bushGeo = new THREE.IcosahedronGeometry(0.9, 1);
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x2f3d22, roughness: 1 });
+  const BUSH_COUNT = 120;
+  const bushes = new THREE.InstancedMesh(bushGeo, bushMat, BUSH_COUNT);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  for (let i = 0; i < BUSH_COUNT; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 29 + Math.random() * 55;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    pos.set(x, terrainHeight(x, z) + 0.35, z);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
+    const k = 0.6 + Math.random() * 0.9;
+    sc.set(k, k * 0.7, k);
+    m.compose(pos, q, sc);
+    bushes.setMatrixAt(i, m);
+  }
+  bushes.instanceMatrix.needsUpdate = true;
+  bushes.castShadow = true;
+  bushes.receiveShadow = true;
+  scene.add(bushes);
 }
 
 /* ------------------------------------------------------------------ */
