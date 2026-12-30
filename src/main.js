@@ -1827,7 +1827,7 @@ const blobTex = (() => {
 })();
 
 // a pool of light on the ground in front of the hero while the torch is lit
-const torchPool = addLightPool(0, 0, 0xffd9a0, 9, 0);
+const torchPool = addLightPool(0, 0, 0xffd9a0, 5.5, 0);
 torchPool.visible = false;
 
 const contactShadow = new THREE.Mesh(
@@ -2005,7 +2005,7 @@ function updateHero(dt) {
   if (torchLit) {
     torchPool.position.x = t.x + Math.sin(hero.rotation.y) * 2.2;
     torchPool.position.z = t.z + Math.cos(hero.rotation.y) * 2.2;
-    torchPool.material.opacity = 0.3 + Math.sin(clock.elapsedTime * 7) * 0.03;
+    torchPool.material.opacity = 0.1 + Math.sin(clock.elapsedTime * 7) * 0.02;
   }
 
   // face the way you are moving, otherwise the way you are looking
