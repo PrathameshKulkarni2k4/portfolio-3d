@@ -29,7 +29,8 @@
         <span class="minimap-n">N</span>
       </div>
       <div id="prompt" class="prompt hidden"></div>
-      <div class="hint">WASD move · mouse look · E interact · T torch · Esc release</div>
+      <div class="hint">WASD move · mouse look · E interact · T torch · H help · Esc release</div>
+      <button id="help-btn" class="help-btn" type="button" aria-label="How to play">?</button>
     </div>
 
     <div id="touch" class="touch hidden" aria-hidden="true">
@@ -48,6 +49,25 @@
         <h2>The sentinel falls.</h2>
         <p id="victory-stats"></p>
         <button id="victory-btn" type="button">Play again</button>
+      </div>
+    </div>
+
+    <div id="help" class="help hidden" role="dialog" aria-modal="true">
+      <button id="help-close" aria-label="Close help">×</button>
+      <h2>How to play</h2>
+      <p class="help-lead">Collect the six stones round the plaza. Each one unlocks a power.
+      After the sixth the castle gate opens and the sentinel wakes — blast it down.</p>
+      <div class="help-grid">
+        <div class="help-row"><kbd>W A S D</kbd><span>Walk</span></div>
+        <div class="help-row"><kbd>Mouse</kbd><span>Look around</span></div>
+        <div class="help-row"><kbd>Shift</kbd><span>Sprint · car boost</span></div>
+        <div class="help-row"><kbd>Space</kbd><span>Jump (stone 1) · brake in the car</span></div>
+        <div class="help-row"><kbd>E</kbd><span>Read a station · enter or leave the car · close a panel</span></div>
+        <div class="help-row"><kbd>F</kbd><span>Repulsor blast (stone 3)</span></div>
+        <div class="help-row"><kbd>Q</kbd><span>Portal hop to the next station (stone 4)</span></div>
+        <div class="help-row"><kbd>T</kbd><span>Torch on / off (comes on by itself after dark)</span></div>
+        <div class="help-row"><kbd>H</kbd><span>This help</span></div>
+        <div class="help-row"><kbd>Esc</kbd><span>Release the mouse</span></div>
       </div>
     </div>
 
