@@ -11,6 +11,11 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 // one shared glTF loader for the car, the hero and the guardians
 const draco = new DRACOLoader();
 const ASSET_BASE = import.meta.env.BASE_URL;
+
+// the whole layout is seeded from the date and hour, so every run differs
+const worldSeed =
+  Number(new Date().toISOString().slice(0, 13).replace(/\D/g, "")) % 100000;
+const worldRng = mulberry32(worldSeed);
 draco.setDecoderPath(`${ASSET_BASE}draco/`);
 const carLoader = new GLTFLoader();
 carLoader.setDRACOLoader(draco);
@@ -422,6 +427,7 @@ let dayTime = 0.3; // start in the golden hour
 let nightFactor = 0;
 let hemiBase = 1.7;
 let moonBase = 2.3;
+let fogBase = 0.011;
 
 const PALETTE = {
   day: {
@@ -502,6 +508,7 @@ function updateDayNight(dt) {
   moon.intensity = D.sunI * wDay + K.sunI * wDusk + N.sunI * wNight;
   hemi.intensity = D.hemiI * wDay + K.hemiI * wDusk + N.hemiI * wNight;
   scene.fog.density = D.fogD * wDay + K.fogD * wDusk + N.fogD * wNight;
+  fogBase = scene.fog.density;
 
   // remember the blended levels so a lightning flash can add to them
   hemiBase = hemi.intensity;
@@ -642,13 +649,13 @@ scene.add(terrain);
   const pos = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < GRASS_COUNT; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 27 + Math.random() * 58;
+    const a = worldRng() * Math.PI * 2;
+    const r = 27 + worldRng() * 58;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     pos.set(x, terrainHeight(x, z) - 0.03, z);
-    q.setFromAxisAngle(up, Math.random() * Math.PI * 2);
-    const k = 0.6 + Math.random() * 1.2;
+    q.setFromAxisAngle(up, worldRng() * Math.PI * 2);
+    const k = 0.6 + worldRng() * 1.2;
     sc.set(k, k, k);
     m.compose(pos, q, sc);
     grass.setMatrixAt(i, m);
@@ -669,13 +676,13 @@ scene.add(terrain);
   const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), rockMat, COUNT);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < COUNT; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 30 + Math.random() * 55;
+    const a = worldRng() * Math.PI * 2;
+    const r = 30 + worldRng() * 55;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    const size = 0.5 + Math.random() * 1.8;
+    const size = 0.5 + worldRng() * 1.8;
     dummy.position.set(x, terrainHeight(x, z) + size * 0.4, z);
-    dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    dummy.rotation.set(worldRng() * 3, worldRng() * 3, worldRng() * 3);
     dummy.scale.setScalar(size);
     dummy.updateMatrix();
     rocks.setMatrixAt(i, dummy.matrix);
@@ -755,7 +762,7 @@ const windowTexture = makeWindowTexture();
 /* ------------------------------------------------------------------ */
 
 const buildings = [];
-const rng = mulberry32(7);
+const rng = mulberry32(worldSeed);
 
 const towerStone = new THREE.MeshStandardMaterial({
   color: 0x18222c,
@@ -1212,7 +1219,7 @@ carLoader.load(
           o.material = o.material.clone();
           o.material.color.setHex(0x1a1206);
           o.material.emissive = new THREE.Color(0xfff0c4);
-          o.material.emissiveIntensity = 3.2;
+          o.material.emissiveIntensity = 1.5;
         }
       });
 
@@ -1225,7 +1232,7 @@ carLoader.load(
           map: glowTexture,
           color: st.color,
           transparent: true,
-          opacity: 0.18,
+          opacity: 0.07,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -1240,7 +1247,7 @@ carLoader.load(
         new THREE.MeshStandardMaterial({
           color: 0x000000,
           emissive: new THREE.Color(st.color),
-          emissiveIntensity: 1.7,
+          emissiveIntensity: 0.8,
         })
       );
       rune.rotation.x = Math.PI / 2;
@@ -1285,8 +1292,8 @@ function updateGuides(dt, t) {
     if (g.rune) g.rune.rotation.z += dt * (g.awake ? 1.6 : 0.5);
     if (g.aura) {
       g.aura.material.opacity = g.awake
-        ? 0.34 + Math.sin(t * 5) * 0.08
-        : 0.18 + Math.sin(t * 1.4 + m.position.x) * 0.04;
+        ? 0.16 + Math.sin(t * 5) * 0.04
+        : 0.07 + Math.sin(t * 1.4 + m.position.x) * 0.02;
     }
     if (g.mixer) g.mixer.update(dt);
   }
@@ -1449,6 +1456,57 @@ function buildDoomMonument() {
   jaw.position.set(0, 7.75, 0.95);
   g.add(jaw);
 
+  /* ---- a second detail layer: collar, belt, boots, orb ---- */
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.16, 8, 32), metal);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, 7.6, 0);
+  g.add(collar);
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.32, 0.4, 16), metal);
+  belt.position.y = 3.5;
+  g.add(belt);
+
+  const buckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 0.42, 0.2),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(DOOM_GOLD),
+      emissiveIntensity: 1.8,
+    })
+  );
+  buckle.position.set(0, 3.5, 1.2);
+  g.add(buckle);
+
+  // knee plates and boots
+  for (const sx of [-1, 1]) {
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), metal);
+    knee.position.set(sx * 0.62, 2.35, 0.28);
+    g.add(knee);
+
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.9), metal);
+    boot.position.set(sx * 0.62, 2.1, 0.28);
+    g.add(boot);
+  }
+
+  // a glowing orb held between the hands
+  const orb = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.42, 1),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(DOOM_GOLD),
+      emissiveIntensity: 2.2,
+    })
+  );
+  orb.position.set(0, 3.4, 1.4);
+  g.add(orb);
+
+  // a hood rim so the cowl reads as fabric, not a cone
+  const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.12, 8, 32), metal);
+  hoodRim.rotation.x = Math.PI / 2;
+  hoodRim.position.set(0, 8.05, 0.15);
+  g.add(hoodRim);
+
   return g;
 }
 
@@ -1574,13 +1632,13 @@ function updateBirds(dt, t) {
   const sc = new THREE.Vector3();
   const pos = new THREE.Vector3();
   for (let i = 0; i < BUSH_COUNT; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 29 + Math.random() * 55;
+    const a = worldRng() * Math.PI * 2;
+    const r = 29 + worldRng() * 55;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     pos.set(x, terrainHeight(x, z) + 0.35, z);
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
-    const k = 0.6 + Math.random() * 0.9;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), worldRng() * Math.PI);
+    const k = 0.6 + worldRng() * 0.9;
     sc.set(k, k * 0.7, k);
     m.compose(pos, q, sc);
     bushes.setMatrixAt(i, m);
@@ -1614,11 +1672,11 @@ function updateBirds(dt, t) {
 
   let bi = 0;
   for (let i = 0; i < TREES; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 32 + Math.random() * 50;
+    const a = worldRng() * Math.PI * 2;
+    const r = 32 + worldRng() * 50;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    const h = 3.5 + Math.random() * 4;
+    const h = 3.5 + worldRng() * 4;
     const baseY = terrainHeight(x, z);
 
     dummy.position.set(x, baseY + h / 2, z);
@@ -1628,16 +1686,16 @@ function updateBirds(dt, t) {
     trunks.setMatrixAt(i, dummy.matrix);
 
     for (let b = 0; b < 4; b++) {
-      const len = 1.6 + Math.random();
+      const len = 1.6 + worldRng();
       dummy.position.set(
-        x + (Math.random() - 0.5) * 0.7,
-        baseY + h * (0.55 + Math.random() * 0.4),
-        z + (Math.random() - 0.5) * 0.7
+        x + (worldRng() - 0.5) * 0.7,
+        baseY + h * (0.55 + worldRng() * 0.4),
+        z + (worldRng() - 0.5) * 0.7
       );
       dummy.rotation.set(
-        (Math.random() - 0.5) * 1.4,
+        (worldRng() - 0.5) * 1.4,
         0,
-        (Math.random() - 0.5) * 1.4
+        (worldRng() - 0.5) * 1.4
       );
       dummy.scale.set(0.08, len, 0.08);
       dummy.updateMatrix();
@@ -2000,9 +2058,15 @@ function updateHero(dt) {
 
   // airborne lean, a squash and a puff of dust on landing
   const grounded = charCtrl.computedGrounded();
-  if (grounded && !wasGrounded) {
-    burstAt(t.x, 0.12, t.z, 0xffd9a0);
-    landSquash = 0.26;
+  if (grounded) {
+    // only a real fall kicks up dust — walking over the plaza used to trigger it
+    if (!wasGrounded && airTime > 0.25) {
+      burstAt(t.x, 0.12, t.z, 0xffd9a0);
+      landSquash = 0.26;
+    }
+    airTime = 0;
+  } else {
+    airTime += dt;
   }
   wasGrounded = grounded;
   hero.rotation.x = grounded ? 0 : -0.16;
@@ -2155,6 +2219,7 @@ window.addEventListener("keydown", (e) => {
     toggleHelp(false);
   }
   if (e.code === "KeyH") toggleHelp();
+  if (e.code === "KeyG") setWeather(weather + 1);
   if (e.code === "KeyT") {
     torchOn = !torchOn;
     sfx.torch();
@@ -2493,6 +2558,7 @@ function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
 }
 
 let windSource = null;
+let windGain = null;
 let engineOsc = null;
 let engineGain = null;
 let stepTimer = 0;
@@ -2514,6 +2580,7 @@ function startAmbience() {
   filter.frequency.value = 380;
   const gain = audioCtx.createGain();
   gain.gain.value = 0.045;
+  windGain = gain;
   windSource.connect(filter).connect(gain).connect(audioCtx.destination);
   windSource.start();
 
@@ -2592,14 +2659,17 @@ const sfx = {
 
 /* ---- the six stones ---- */
 
-const STONE_SPOTS = [
-  [-18, 1.4, -18],
-  [18, 1.4, -18],
-  [-21, 1.4, 7],
-  [21, 1.4, 7],
-  [0, 1.4, 24],
-  [0, 1.4, -32],
-];
+// six stones round the plaza, placed from the world seed
+const STONE_SPOTS = [];
+{
+  const sr = mulberry32(worldSeed + 17);
+  const base = sr() * Math.PI * 2;
+  for (let i = 0; i < 6; i++) {
+    const a = base + (i / 6) * Math.PI * 2 + (sr() - 0.5) * 0.55;
+    const r = 13 + sr() * 12;
+    STONE_SPOTS.push([Math.cos(a) * r, 1.4, Math.sin(a) * r]);
+  }
+}
 
 const stoneMat = new THREE.MeshStandardMaterial({
   color: 0x000000,
@@ -2797,6 +2867,52 @@ const rain = new THREE.LineSegments(
   })
 );
 scene.add(rain);
+
+/* ---- weather: clear, rain, storm, fog, snow ---- */
+
+const WEATHERS = ["Clear", "Rain", "Storm", "Fog", "Snow"];
+let weather = 0;
+const weatherEl = document.getElementById("stat-weather");
+
+function setWeather(i) {
+  weather = ((i % WEATHERS.length) + WEATHERS.length) % WEATHERS.length;
+  if (weatherEl) weatherEl.textContent = WEATHERS[weather];
+  rain.visible = weather === 1 || weather === 2;
+  snow.visible = weather === 4;
+}
+
+const SNOW_COUNT = 700;
+const snowGeo = new THREE.BufferGeometry();
+const snowPos = new Float32Array(SNOW_COUNT * 3);
+for (let i = 0; i < SNOW_COUNT; i++) {
+  snowPos[i * 3] = (Math.random() - 0.5) * 70;
+  snowPos[i * 3 + 1] = Math.random() * 30;
+  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+}
+snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+const snow = new THREE.Points(
+  snowGeo,
+  new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 0.16,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  })
+);
+snow.visible = false;
+scene.add(snow);
+
+function driftSnow(dt, t) {
+  if (!snow.visible) return;
+  const arr = snowGeo.attributes.position.array;
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    arr[i * 3 + 1] -= dt * 1.6;
+    arr[i * 3] += Math.sin(t * 0.8 + i) * dt * 0.4;
+    if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 30;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
 
 function driftRain(dt) {
   const arr = rainGeo.attributes.position.array;
@@ -3153,7 +3269,23 @@ function updateGame(dt) {
     if (burstT <= 0) burstRing.visible = false;
   }
 
-  rainGeo.setDrawRange(0, (220 + game.stones * 120) * 2);
+  const rainCount =
+    weather === 1 ? 520 : weather === 2 ? 900 : weather === 3 ? 160 : 0;
+  rainGeo.setDrawRange(0, rainCount * 2);
+
+  // weather tweaks the light: thicker fog, wet tiles, louder wind
+  scene.fog.density =
+    fogBase * (weather === 3 ? 2.8 : weather === 1 || weather === 2 ? 1.3 : 1);
+  if (weather === 1 || weather === 2) {
+    plaza.material.roughness += (0.16 - plaza.material.roughness) * Math.min(1, dt * 2);
+  } else {
+    plaza.material.roughness += (0.45 - plaza.material.roughness) * Math.min(1, dt * 2);
+  }
+  if (windGain) {
+    const target = weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045;
+    windGain.gain.value += (target - windGain.gain.value) * Math.min(1, dt * 2);
+  }
+  driftSnow(dt, clock.elapsedTime);
   driftRain(dt);
   updateHud();
 }
@@ -3388,6 +3520,7 @@ let bobPhase = 0;
 let shake = 0;
 let wasGrounded = true;
 let landSquash = 0;
+let airTime = 0;
 let fovTarget = 70;
 let frameCount = 0;
 let vy = 0;
@@ -3424,8 +3557,8 @@ function animate() {
   // green lightning flickering over the ruins
   flashTimer -= dt;
   if (flashTimer <= 0) {
-    flashTimer = 3 + Math.random() * 7;
-    flashLevel = 1;
+    flashTimer = weather === 2 ? 0.7 + Math.random() * 2 : 4 + Math.random() * 8;
+    flashLevel = weather === 0 ? 0.5 : 1;
   }
   if (flashLevel > 0) {
     flashLevel = Math.max(0, flashLevel - dt * 3.5);
