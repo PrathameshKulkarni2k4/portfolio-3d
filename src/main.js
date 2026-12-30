@@ -246,7 +246,7 @@ for (const st of STATIONS) {
 /* ------------------------------------------------------------------ */
 
 const CAR = {
-  start: new THREE.Vector3(6, 0.95, 15),
+  start: new THREE.Vector3(5.5, 0.95, 8.5),
   maxSpeed: 24,
   reverseSpeed: 8,
   accel: 15,
