@@ -1839,6 +1839,62 @@ function updateClouds(dt) {
 }
 
 /* ------------------------------------------------------------------ */
+/* A relic that only shows itself in fog or snow                       */
+/* ------------------------------------------------------------------ */
+
+const secret = (() => {
+  const sr = mulberry32(worldSeed + 91);
+  const a = sr() * Math.PI * 2;
+  const r = 36 + sr() * 10;
+  const x = Math.cos(a) * r;
+  const z = Math.sin(a) * r;
+
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.55, 1),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0x9fe8ff),
+      emissiveIntensity: 2.4,
+    })
+  );
+  g.add(core);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.04, 8, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0x9fe8ff),
+      emissiveIntensity: 1.4,
+    })
+  );
+  ring.rotation.x = Math.PI / 2;
+  g.add(ring);
+  g.position.set(x, terrainHeight(x, z) + 1.4, z);
+  g.visible = false;
+  scene.add(g);
+  return { group: g, core, ring, taken: false, pos: g.position.clone() };
+})();
+
+function updateSecret(dt, t) {
+  if (secret.taken) return;
+  const visible = weather === 3 || weather === 4;
+  secret.group.visible = visible;
+  if (!visible) return;
+
+  secret.group.rotation.y += dt * 0.9;
+  secret.group.position.y = secret.pos.y + Math.sin(t * 1.6) * 0.2;
+
+  const pt = playerBody.translation();
+  if (Math.hypot(pt.x - secret.pos.x, pt.z - secret.pos.z) < 2.4) {
+    secret.taken = true;
+    secret.group.visible = false;
+    burstAt(secret.pos.x, 0.4, secret.pos.z, 0x9fe8ff);
+    sfx.pickup();
+    setObjective("Secret found — the relic answers only to fog and snow");
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -2346,6 +2402,10 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.code === "KeyH") toggleHelp();
   if (e.code === "KeyG") setWeather(weather + 1);
+  if (e.code === "KeyM") toggleTravel();
+  if (e.code === "KeyP") togglePhoto();
+  if (e.code === "KeyN") toggleMute();
+  if (e.code === "KeyV") toggleFullscreen();
   if (e.code === "KeyT") {
     torchOn = !torchOn;
     sfx.torch();
@@ -2360,6 +2420,59 @@ window.addEventListener("keyup", (e) => keys.delete(e.code));
 const helpEl = document.getElementById("help");
 const helpBtn = document.getElementById("help-btn");
 const helpClose = document.getElementById("help-close");
+
+let photoMode = false;
+const photoHint = document.getElementById("photo-hint");
+
+function togglePhoto() {
+  photoMode = !photoMode;
+  document.body.classList.toggle("photo", photoMode);
+  if (photoHint) photoHint.classList.toggle("hidden", !photoMode);
+}
+
+let muted = false;
+function toggleMute() {
+  if (!audioCtx) return;
+  muted = !muted;
+  if (muted) audioCtx.suspend();
+  else audioCtx.resume();
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+}
+
+const travelEl = document.getElementById("travel");
+const travelList = document.getElementById("travel-list");
+
+function buildTravel() {
+  if (!travelList || travelList.childElementCount) return;
+  STATIONS.forEach((st, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<span>${i + 1} · ${st.label}</span><span>${st.guide}</span>`;
+    b.addEventListener("click", () => travelTo(st));
+    travelList.appendChild(b);
+  });
+}
+
+function toggleTravel(force) {
+  if (!travelEl) return;
+  const show = force !== undefined ? force : travelEl.classList.contains("hidden");
+  buildTravel();
+  travelEl.classList.toggle("hidden", !show);
+  if (show) {
+    if (!mobileActive) controls.unlock();
+  } else if (!mobileActive) {
+    controls.lock();
+  }
+}
+
+function travelTo(st) {
+  playerBody.setTranslation({ x: st.pos[0] + 2.6, y: 1.1, z: st.pos[2] + 2.6 }, true);
+  toggleTravel(false);
+}
 
 function toggleHelp(force) {
   const show = force !== undefined ? force : helpEl.classList.contains("hidden");
@@ -2612,6 +2725,7 @@ const game = {
   dashReady: 0,
   dashUntil: 0,
   portalReady: 0,
+  shieldReadyAt: Infinity,
 };
 
 const POWERS = [
@@ -2640,7 +2754,7 @@ const soundBuffers = {};
 
 async function loadSoundFiles() {
   if (!audioCtx) return;
-  for (const name of ["wind", "step1", "step2", "step3"]) {
+  for (const name of ["wind", "step1", "step2", "step3", "drone"]) {
     try {
       const res = await fetch(`${ASSET_BASE}audio/${name}.wav`);
       const buf = await res.arrayBuffer();
@@ -2649,6 +2763,16 @@ async function loadSoundFiles() {
       /* fall back to the synth */
     }
   }
+  if (soundBuffers.drone) {
+    const music = audioCtx.createBufferSource();
+    music.buffer = soundBuffers.drone;
+    music.loop = true;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.22;
+    music.connect(g).connect(audioCtx.destination);
+    music.start();
+  }
+
   if (soundBuffers.wind) {
     if (windSource) {
       try {
@@ -3109,6 +3233,15 @@ function hurt(amount) {
   const now = performance.now() / 1000;
   if (now - game.lastHurt < 0.9) return;
   game.lastHurt = now;
+
+  // the Aegis shield (stone six) eats one hit, then recharges for 8 s
+  if (game.shieldReadyAt !== undefined && game.shieldReadyAt <= now) {
+    game.shieldReadyAt = now + 8;
+    sfx.dash();
+    setObjective("Aegis shield absorbed the hit — recharging");
+    return;
+  }
+
   game.health -= amount;
   shake = 0.3;
   sfx.hurt();
@@ -3210,7 +3343,8 @@ function collectStone(s) {
     sentinel.visible = true;
     sentinelLight.intensity = 40;
     sfx.sentinel();
-    setObjective("Destroy the sentinel at the castle");
+    game.shieldReadyAt = performance.now() / 1000;
+    setObjective("Aegis shield armed — destroy the sentinel at the castle");
   } else {
     setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
   }
@@ -3353,16 +3487,20 @@ function updateGame(dt) {
     );
     const dist = toP.length();
 
+    // phase two below half health: faster, charges more often, two bolts
+    const enraged = sentinelHp <= 50;
+    sentinelEye.material.emissiveIntensity = enraged ? 9 : 5;
+
     // charge: it winds up, then rushes you
     sentinelChargeTimer -= dt;
     if (sentinelChargeTimer <= 0 && dist < 45) {
-      sentinelChargeTimer = 9;
+      sentinelChargeTimer = enraged ? 5 : 9;
       sentinelCharge = 1.1;
       sfx.sentinel();
     }
     if (sentinelCharge > 0) sentinelCharge -= dt;
 
-    const chaseSpeed = sentinelCharge > 0 ? 13 : 3.2;
+    const chaseSpeed = sentinelCharge > 0 ? 13 : enraged ? 5 : 3.2;
     if (dist < 70 && dist > 3.4) {
       toP.normalize();
       sentinel.position.x += toP.x * chaseSpeed * dt;
@@ -3373,8 +3511,9 @@ function updateGame(dt) {
     // a bolt every few seconds
     sentinelShotTimer -= dt;
     if (sentinelShotTimer <= 0 && dist < 45) {
-      sentinelShotTimer = 2.6;
+      sentinelShotTimer = enraged ? 1.7 : 2.6;
       fireSentinelShot();
+      if (enraged) fireSentinelShot();
     }
   }
 
@@ -3707,6 +3846,12 @@ function animate() {
     moon.intensity = moonBase + flashLevel * 2.2;
   }
 
+  if (photoMode) {
+    // photo mode: the world holds still, the frame keeps rendering
+    composer.render();
+    return;
+  }
+
   if (driving) {
     driveCar(dt);
   } else {
@@ -3719,6 +3864,7 @@ function animate() {
   updateGame(dt);
   updateGuides(dt, clock.elapsedTime);
   updateBirds(dt, clock.elapsedTime);
+  updateSecret(dt, clock.elapsedTime);
   updateHero(dt);
   cinematicCamera(dt);
 
