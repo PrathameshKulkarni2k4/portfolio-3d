@@ -4,6 +4,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 
 /* ------------------------------------------------------------------ */
@@ -98,6 +99,19 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.35;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+
+// software GL (headless, very old devices) skips shadows and depth of field
+const glCtx = renderer.getContext();
+const dbgInfo = glCtx.getExtension("WEBGL_debug_renderer_info");
+const glRenderer = dbgInfo
+  ? String(glCtx.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL))
+  : "";
+const isSoftwareGL = /swiftshader|llvmpipe|software/i.test(glRenderer);
+if (isSoftwareGL) renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03080e);
@@ -154,6 +168,53 @@ const VignetteGrain = {
 };
 const vignette = new ShaderPass(VignetteGrain);
 composer.addPass(vignette);
+
+// colour grade: contrast, saturation, split tone and a touch of chromatic aberration
+const GradePass = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    void main() {
+      vec2 dir = vUv - 0.5;
+      float d = length(dir);
+      vec2 off = dir * d * 0.0045;
+      vec4 c;
+      c.r = texture2D(tDiffuse, vUv + off).r;
+      c.g = texture2D(tDiffuse, vUv).g;
+      c.b = texture2D(tDiffuse, vUv - off).b;
+      c.a = 1.0;
+
+      vec3 col = c.rgb;
+      col = (col - 0.5) * 1.12 + 0.5;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.14);
+      col += (1.0 - l) * vec3(-0.012, 0.0, 0.03);
+      col += l * vec3(0.03, 0.012, -0.01);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+};
+const grade = new ShaderPass(GradePass);
+composer.addPass(grade);
+
+// depth of field on desktop only
+let bokehPass = null;
+if (!isCoarse && !isSoftwareGL) {
+  bokehPass = new BokehPass(scene, camera, {
+    focus: 18,
+    aperture: 0.0005,
+    maxblur: 0.006,
+  });
+  composer.insertPass(bokehPass, 1);
+}
 
 setLoading(25, "Lighting the fog…");
 
@@ -216,6 +277,32 @@ const moonHalo = new THREE.Mesh(
 moonHalo.position.copy(moonDisc.position);
 scene.add(moonHalo);
 
+// an environment map built from the sky, so metals and glass pick up reflections
+{
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(skyDome.geometry, skyDome.material));
+
+  const warm = new THREE.Mesh(
+    new THREE.SphereGeometry(14, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0 })
+  );
+  warm.position.set(40, 12, 20);
+  envScene.add(warm);
+
+  const cool = new THREE.Mesh(
+    new THREE.SphereGeometry(10, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x9fd8ff })
+  );
+  cool.position.set(-40, 30, -40);
+  envScene.add(cool);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(envScene, 0.04, 0.1, 400).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
+}
+
 // a scatter of stars high on the dome
 {
   const starCount = 700;
@@ -253,7 +340,17 @@ const hemi = new THREE.HemisphereLight(0x8fb6c9, 0x0a1418, 1.55);
 scene.add(hemi);
 
 const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
-moon.position.set(-20, 40, 18);
+moon.position.set(-34, 46, 22);
+moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048);
+moon.shadow.camera.left = -70;
+moon.shadow.camera.right = 70;
+moon.shadow.camera.top = 70;
+moon.shadow.camera.bottom = -70;
+moon.shadow.camera.near = 1;
+moon.shadow.camera.far = 220;
+moon.shadow.bias = -0.0006;
+moon.shadow.normalBias = 0.04;
 scene.add(moon);
 
 // a cool rim from the opposite side so silhouettes read
@@ -1608,22 +1705,27 @@ let sentinelHp = 100;
 
 /* ---- rain ---- */
 
-const RAIN_COUNT = 1600;
+const RAIN_COUNT = 900;
 const rainGeo = new THREE.BufferGeometry();
-const rainPos = new Float32Array(RAIN_COUNT * 3);
+const rainPos = new Float32Array(RAIN_COUNT * 6);
 for (let i = 0; i < RAIN_COUNT; i++) {
-  rainPos[i * 3] = (Math.random() - 0.5) * 90;
-  rainPos[i * 3 + 1] = Math.random() * 40;
-  rainPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+  const x = (Math.random() - 0.5) * 90;
+  const y = Math.random() * 40;
+  const z = (Math.random() - 0.5) * 90;
+  rainPos[i * 6] = x;
+  rainPos[i * 6 + 1] = y;
+  rainPos[i * 6 + 2] = z;
+  rainPos[i * 6 + 3] = x;
+  rainPos[i * 6 + 4] = y - 1.1;
+  rainPos[i * 6 + 5] = z;
 }
 rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
-const rain = new THREE.Points(
+const rain = new THREE.LineSegments(
   rainGeo,
-  new THREE.PointsMaterial({
-    color: 0x86efac,
-    size: 0.16,
+  new THREE.LineBasicMaterial({
+    color: 0xa8e8c8,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.22,
     depthWrite: false,
   })
 );
@@ -1631,10 +1733,15 @@ scene.add(rain);
 
 function driftRain(dt) {
   const arr = rainGeo.attributes.position.array;
-  const fall = 26 * dt;
+  const fall = 30 * dt;
   for (let i = 0; i < RAIN_COUNT; i++) {
-    arr[i * 3 + 1] -= fall;
-    if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 40;
+    arr[i * 6 + 1] -= fall;
+    arr[i * 6 + 4] -= fall;
+    if (arr[i * 6 + 4] < 0) {
+      const y = 40;
+      arr[i * 6 + 1] = y;
+      arr[i * 6 + 4] = y - 1.1;
+    }
   }
   rainGeo.attributes.position.needsUpdate = true;
 }
@@ -1853,7 +1960,7 @@ function updateGame(dt) {
     if (dist < 3.4) hurt(14);
   }
 
-  rainGeo.setDrawRange(0, 300 + game.stones * 210);
+  rainGeo.setDrawRange(0, (220 + game.stones * 120) * 2);
   driftRain(dt);
   updateHud();
 }
@@ -2052,6 +2159,12 @@ function animate() {
   updateGame(dt);
   updateGuides(dt, clock.elapsedTime);
   cinematicCamera(dt);
+
+  if (bokehPass) {
+    bokehPass.uniforms["focus"].value = activeGuide
+      ? camera.position.distanceTo(activeGuide.mesh.position)
+      : 16;
+  }
   world.step();
   composer.render();
   drawMinimap();
@@ -2220,6 +2333,40 @@ function syncCarMesh() {
 // small hook so a headless test can drive the car without pointer lock
 const victoryBtn = document.getElementById("victory-btn");
 if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
+
+// every solid mesh casts and receives the moon's shadow
+{
+  const noShadow = new Set([skyDome, moonDisc, moonHalo, plazaRim, gate]);
+  scene.traverse((o) => {
+    if (!o.isMesh || noShadow.has(o)) return;
+    if (o.material && (o.material.transparent || o.material.isShaderMaterial)) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  ground.receiveShadow = true;
+  plaza.receiveShadow = true;
+}
+
+// a few shafts of light falling from the rift
+{
+  const shaftMat = new THREE.MeshBasicMaterial({
+    color: 0x7dffc0,
+    transparent: true,
+    opacity: 0.018,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (const [sx, sz, sr] of [
+    [-14, -6, 7],
+    [12, 4, 9],
+    [0, 16, 8],
+  ]) {
+    const shaft = new THREE.Mesh(new THREE.ConeGeometry(sr, 46, 20, 1, true), shaftMat);
+    shaft.position.set(sx, 24, sz);
+    scene.add(shaft);
+  }
+}
 
 window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
 
