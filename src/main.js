@@ -407,10 +407,105 @@ const windowTexture = makeWindowTexture();
 const buildings = [];
 const rng = mulberry32(worldSeed);
 
+/* ---- procedural brick set: colour + normal + height ---- */
+// The walls are flat boxes; the normal and height maps are what make them read
+// as brick when the light rakes across them.
+
+function makeBrickTextures() {
+  const size = 256;
+  const rows = 8;
+  const cols = 4;
+  const bh = size / rows;
+  const bw = size / cols;
+
+  const heightCanvas = document.createElement("canvas");
+  heightCanvas.width = heightCanvas.height = size;
+  const hx = heightCanvas.getContext("2d");
+  hx.fillStyle = "#202020"; // mortar sits low
+  hx.fillRect(0, 0, size, size);
+
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = colorCanvas.height = size;
+  const cx = colorCanvas.getContext("2d");
+  cx.fillStyle = "#161b22";
+  cx.fillRect(0, 0, size, size);
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (bw / 2);
+    for (let c = -1; c < cols; c++) {
+      const x = c * bw + offset + 2;
+      const y = r * bh + 2;
+      const w = bw - 4;
+      const h = bh - 4;
+
+      hx.fillStyle = "#c8c8c8";
+      hx.fillRect(x, y, w, h);
+
+      const v = 44 + Math.floor(Math.random() * 26);
+      cx.fillStyle = `rgb(${v}, ${v + 6}, ${v + 14})`;
+      cx.fillRect(x, y, w, h);
+      cx.fillStyle = "rgba(255,255,255,0.05)";
+      cx.fillRect(x, y, w, 2);
+    }
+  }
+
+  // normal map straight from the height canvas (sobel)
+  const hdata = hx.getImageData(0, 0, size, size).data;
+  const normalCanvas = document.createElement("canvas");
+  normalCanvas.width = normalCanvas.height = size;
+  const nx = normalCanvas.getContext("2d");
+  const nimg = nx.createImageData(size, size);
+  const H = (x, y) =>
+    hdata[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = H(x + 1, y) - H(x - 1, y);
+      const dy = H(x, y + 1) - H(x, y - 1);
+      const k = 2.4;
+      let nxv = -dx * k;
+      let nyv = -dy * k;
+      let nzv = 1;
+      const len = Math.hypot(nxv, nyv, nzv);
+      nxv /= len;
+      nyv /= len;
+      nzv /= len;
+      const i = (y * size + x) * 4;
+      nimg.data[i] = (nxv * 0.5 + 0.5) * 255;
+      nimg.data[i + 1] = (nyv * 0.5 + 0.5) * 255;
+      nimg.data[i + 2] = (nzv * 0.5 + 0.5) * 255;
+      nimg.data[i + 3] = 255;
+    }
+  }
+  nx.putImageData(nimg, 0, 0);
+
+  const tex = (canvas, srgb) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+
+  return {
+    map: tex(colorCanvas, true),
+    normalMap: tex(normalCanvas, false),
+    bumpMap: tex(heightCanvas, false),
+  };
+}
+
+const brick = makeBrickTextures();
+for (const t of [brick.map, brick.normalMap, brick.bumpMap]) t.repeat.set(2, 3);
+
 const towerStone = new THREE.MeshStandardMaterial({
-  color: 0x18222c,
+  color: 0xb9c4cf,
   roughness: 0.9,
   metalness: 0.1,
+  map: brick.map,
+  normalMap: brick.normalMap,
+  normalScale: new THREE.Vector2(1.1, 1.1),
+  bumpMap: brick.bumpMap,
+  bumpScale: 0.4,
 });
 const roofMat = new THREE.MeshStandardMaterial({
   color: 0x121a22,
@@ -440,9 +535,14 @@ for (let i = 0; i < 46; i++) {
   // one shared facade material for every tower (window map, fixed repeat)
   windowTexture.repeat.set(2, 4);
   const facade = new THREE.MeshStandardMaterial({
-    color: 0x1b2632,
+    color: 0xc8d2dc,
     roughness: 0.82,
     metalness: 0.12,
+    map: brick.map,
+    normalMap: brick.normalMap,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    bumpMap: brick.bumpMap,
+    bumpScale: 0.45,
     emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0.85,
     emissiveMap: windowTexture,
