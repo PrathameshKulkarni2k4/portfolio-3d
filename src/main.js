@@ -11,6 +11,18 @@ import RAPIER from "@dimforge/rapier3d-compat";
 
 const EMAIL = "prathameshkulkarni22092004@gmail.com";
 
+/* Loading screen */
+const loaderEl = document.getElementById("loader");
+const loaderBar = document.getElementById("loader-bar");
+const loaderText = document.getElementById("loader-text");
+
+function setLoading(pct, text) {
+  if (loaderBar) loaderBar.style.width = pct + "%";
+  if (loaderText && text) loaderText.textContent = text;
+}
+
+setLoading(8, "Waking the ruins…");
+
 const STATIONS = [
   {
     id: "about",
@@ -104,6 +116,8 @@ const bloom = new UnrealBloomPass(
 );
 composer.addPass(bloom);
 
+setLoading(25, "Lighting the fog…");
+
 /* ------------------------------------------------------------------ */
 /* Lights + ground                                                     */
 /* ------------------------------------------------------------------ */
@@ -186,6 +200,8 @@ for (let i = 0; i < 46; i++) {
   buildings.push({ x, z, w, d, h });
 }
 
+setLoading(45, "Raising the towers…");
+
 /* ------------------------------------------------------------------ */
 /* Station pads                                                        */
 /* ------------------------------------------------------------------ */
@@ -256,6 +272,8 @@ for (const st of STATIONS) {
 
   st.mesh = pad;
 }
+
+setLoading(60, "Setting the stations…");
 
 /* ------------------------------------------------------------------ */
 /* Doom monument — the hooded mask at the centre of the plaza          */
@@ -336,6 +354,8 @@ function buildDoomMonument() {
 const monument = buildDoomMonument();
 monument.position.set(0, 0, -2);
 scene.add(monument);
+
+setLoading(70, "Raising the monument…");
 
 // the sky rift — a glowing green ring hanging over the plaza
 const rift = new THREE.Mesh(
@@ -466,6 +486,8 @@ scene.add(carMesh.group);
 /* ------------------------------------------------------------------ */
 
 await RAPIER.init();
+
+setLoading(85, "Compiling physics…");
 const world = new RAPIER.World({ x: 0, y: -22, z: 0 });
 
 // ground
@@ -521,6 +543,8 @@ world.createCollider(
 let carYaw = 0;
 let carSpeed = 0;
 let driving = false;
+
+setLoading(93, "Warming the engine…");
 
 /* ------------------------------------------------------------------ */
 /* Controls                                                            */
@@ -911,6 +935,14 @@ function syncCarMesh() {
 window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, state: () => ({ carSpeed, driving, carYaw }) };
 
 animate();
+
+setLoading(100, "Enter the ruins");
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    loaderEl.classList.add("done");
+    setTimeout(() => loaderEl.remove(), 700);
+  });
+});
 
 /* ------------------------------------------------------------------ */
 /* Resize                                                              */
