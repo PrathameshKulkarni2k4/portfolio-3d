@@ -909,7 +909,7 @@ for (const st of STATIONS) {
   scene.add(light);
 
   addGlow(x, 1.2, z, st.color, 7, 0.5);
-  addLightPool(x, z, st.color, 11, 0.3);
+  addLightPool(x, z, st.color, 8, 0.2);
 
   st.mesh = pad;
 }
@@ -1026,7 +1026,7 @@ for (let i = 0; i < 8; i++) {
   scene.add(bulb);
 
   addGlow(x, 4.8, z, 0xffd9a0, 4.2, 0.75);
-  addLightPool(x, z, 0xffd9a0, 9, 0.28);
+  addLightPool(x, z, 0xffd9a0, 7, 0.2);
 
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(1.7, 4.2, 18, 1, true),
@@ -2355,7 +2355,7 @@ function burstAt(x, y, z, color) {
   burstRing.position.set(x, y, z);
   burstRing.material.color.setHex(color);
   burstRing.scale.setScalar(1);
-  burstRing.material.opacity = 0.9;
+  burstRing.material.opacity = 0.55;
   burstRing.visible = true;
   burstT = 0.7;
 }
@@ -2526,8 +2526,8 @@ function updateGame(dt) {
   if (burstT > 0) {
     burstT -= dt;
     const p = 1 - Math.max(burstT, 0) / 0.7;
-    burstRing.scale.setScalar(1 + p * 6);
-    burstRing.material.opacity = Math.max(0, 0.9 * (1 - p));
+    burstRing.scale.setScalar(1 + p * 2.4);
+    burstRing.material.opacity = Math.max(0, 0.55 * (1 - p));
     if (burstT <= 0) burstRing.visible = false;
   }
 
@@ -3046,7 +3046,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   scene.add(beam);
 
   addGlow(0, 9.5, -2, 0xffd9a0, 12, 0.25);
-  addLightPool(0, -2, 0xffd9a0, 26, 0.22);
+  addLightPool(0, -2, 0xffd9a0, 13, 0.12);
 }
 
 window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
