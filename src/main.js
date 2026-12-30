@@ -45,7 +45,7 @@ import {
   toggleFullscreen,
 } from "./ui/overlays.js";
 import { terrainHeight, createTerrain } from "./world/terrain.js";
-import { createCity } from "./world/city.js";
+import { createCity, makeCobbleTextures } from "./world/city.js";
 import { createGuardians, createMonument, DOOM_GOLD } from "./world/props.js";
 import { skyState, createSky, updateDayNight, formatClock } from "./world/sky.js";
 
@@ -232,39 +232,6 @@ const plazaFill = new THREE.PointLight(0xffc27a, 140, 90, 2);
 plazaFill.position.set(0, 26, 0);
 scene.add(plazaFill);
 
-function makeTileTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#141a22";
-  ctx.fillRect(0, 0, 512, 512);
-
-  const n = 4;
-  const size = 512 / n;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const v = 78 + Math.floor(Math.random() * 30);
-      ctx.fillStyle = `rgb(${v}, ${v + 5}, ${v + 12})`;
-      ctx.fillRect(x * size + 3, y * size + 3, size - 6, size - 6);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-      ctx.fillRect(x * size + 3, y * size + 3, size - 6, 3);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
-      ctx.fillRect(x * size + 3, y * size + size - 6, size - 6, 3);
-    }
-  }
-
-  // a little grain so the tiles are not perfectly flat
-  for (let i = 0; i < 5000; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`;
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
-  }
-
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
 
 function makeDirtTexture() {
   const c = document.createElement("canvas");
@@ -283,9 +250,6 @@ function makeDirtTexture() {
   t.anisotropy = 4;
   return t;
 }
-
-const tileTexture = makeTileTexture();
-tileTexture.repeat.set(12, 12);
 
 const dirtTexture = makeDirtTexture();
 dirtTexture.repeat.set(48, 48);
@@ -343,13 +307,18 @@ grid.position.y = 0.01;
 scene.add(grid);
 
 // a stone plaza disc under the monument
+const cobble = makeCobbleTextures();
 const plaza = new THREE.Mesh(
   new THREE.CircleGeometry(26, 64),
   new THREE.MeshStandardMaterial({
-    map: tileTexture,
+    map: cobble.map,
     color: 0xe6edf5,
-    roughness: 0.45,
-    metalness: 0.35,
+    roughness: 0.5,
+    metalness: 0.28,
+    normalMap: cobble.normalMap,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    bumpMap: cobble.bumpMap,
+    bumpScale: 0.35,
   })
 );
 plaza.rotation.x = -Math.PI / 2;
@@ -3012,7 +2981,7 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { cobble, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
