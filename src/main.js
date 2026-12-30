@@ -696,69 +696,123 @@ function buildGuide(color) {
   const g = new THREE.Group();
 
   const armor = new THREE.MeshStandardMaterial({
-    color: 0x0b1512,
-    metalness: 0.55,
-    roughness: 0.45,
+    color: 0x121b1f,
+    metalness: 0.75,
+    roughness: 0.35,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 0.07,
+    emissiveIntensity: 0.05,
+  });
+  const plate = new THREE.MeshStandardMaterial({
+    color: 0x1a252a,
+    metalness: 0.85,
+    roughness: 0.3,
+  });
+  const cloth = new THREE.MeshStandardMaterial({
+    color: 0x08100e,
+    metalness: 0.2,
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+    emissive: new THREE.Color(color),
+    emissiveIntensity: 0.08,
   });
   const glow = new THREE.MeshStandardMaterial({
     color: 0x000000,
     emissive: new THREE.Color(color),
-    emissiveIntensity: 2.2,
+    emissiveIntensity: 2.4,
   });
 
-  for (const x of [-0.22, 0.22]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.7, 4, 8), armor);
-    leg.position.set(x, 0.55, 0);
-    g.add(leg);
+  const add = (mesh, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz);
+    g.add(mesh);
+    return mesh;
+  };
+
+  // legs: boots, shins, knees, thighs
+  for (const sx of [-1, 1]) {
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.42), plate), sx * 0.2, 0.1, 0.07);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.4, 4, 10), armor), sx * 0.2, 0.42, 0);
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), plate), sx * 0.2, 0.74, 0.02);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.34, 4, 10), armor), sx * 0.2, 1.0, 0);
   }
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.95, 8), armor);
-  torso.position.y = 1.35;
-  g.add(torso);
+  // pelvis + belt
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.22, 12), plate), 0, 1.22, 0);
+  add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20), glow), 0, 1.22, 0, Math.PI / 2);
 
-  const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), glow);
-  emblem.position.set(0, 1.45, 0.36);
-  g.add(emblem);
+  // torso + chest plate + emblem
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.62, 12), armor), 0, 1.62, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.3), plate), 0, 1.7, 0.08);
+  add(new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), glow), 0, 1.72, 0.26);
 
-  for (const x of [-0.42, 0.42]) {
-    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), armor);
-    sh.position.set(x, 1.8, 0);
-    g.add(sh);
+  // shoulders, arms, hands
+  for (const sx of [-1, 1]) {
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), plate), sx * 0.42, 1.86, 0);
+    add(
+      new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.34, 4, 10), armor),
+      sx * 0.5,
+      1.6,
+      0,
+      0,
+      0,
+      sx * 0.16
+    );
+    add(
+      new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.32, 4, 10), armor),
+      sx * 0.55,
+      1.22,
+      0.03,
+      0.08,
+      0,
+      sx * 0.05
+    );
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), plate), sx * 0.56, 1.0, 0.06);
   }
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), armor);
-  head.position.y = 2.12;
-  g.add(head);
+  // neck, head, hood
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 10), armor), 0, 1.98, 0);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), plate), 0, 2.16, 0);
 
-  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 8), armor);
-  hood.position.y = 2.42;
+  const hood = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    cloth
+  );
+  hood.position.set(0, 2.2, -0.04);
+  hood.rotation.x = -0.22;
   g.add(hood);
 
-  for (const x of [-0.09, 0.09]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), glow);
-    eye.position.set(x, 2.14, 0.22);
-    g.add(eye);
+  // mask plate and eyes
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.06), plate), 0, 2.14, 0.17);
+  for (const sx of [-1, 1]) {
+    add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.02), glow),
+      sx * 0.07,
+      2.17,
+      0.21
+    );
   }
 
+  // cape: an open cylinder wrapping the back
   const cape = new THREE.Mesh(
-    new THREE.ConeGeometry(0.55, 1.7, 6, 1, true),
-    new THREE.MeshStandardMaterial({
-      color: 0x05100a,
-      side: THREE.DoubleSide,
-      metalness: 0.4,
-      roughness: 0.7,
-      emissive: new THREE.Color(color),
-      emissiveIntensity: 0.12,
-    })
+    new THREE.CylinderGeometry(
+      0.42,
+      0.72,
+      1.5,
+      16,
+      1,
+      true,
+      Math.PI * 0.6,
+      Math.PI * 0.8
+    ),
+    cloth
   );
-  cape.position.set(0, 1.3, -0.32);
+  cape.position.set(0, 1.25, -0.05);
   g.add(cape);
 
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 8, 32), glow);
+  // pedestal ring
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 32), glow);
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.05;
+  ring.position.y = 0.04;
   g.add(ring);
 
   return g;
