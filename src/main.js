@@ -186,6 +186,8 @@ scene.add(grid);
 
 // a stone plaza disc under the monument
 const cobble = makeCobbleTextures();
+// many small medallions across the disc, not one centred on the statue
+for (const t of [cobble.map, cobble.normalMap, cobble.bumpMap]) t.repeat.set(9, 9);
 const plaza = new THREE.Mesh(
   new THREE.CircleGeometry(26, 64),
   new THREE.MeshStandardMaterial({
