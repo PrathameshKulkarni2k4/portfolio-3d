@@ -142,7 +142,7 @@ if (isSoftwareGL) renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03080e);
-scene.fog = new THREE.FogExp2(0x0b1a20, 0.011);
+scene.fog = new THREE.FogExp2(0x0a1726, 0.011);
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -268,9 +268,9 @@ const skyDome = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x03060f) },
-      mid: { value: new THREE.Color(0x07202c) },
-      low: { value: new THREE.Color(0x0f3d4a) },
+      top: { value: new THREE.Color(0x02040c) },
+      mid: { value: new THREE.Color(0x071a2b) },
+      low: { value: new THREE.Color(0x0f3448) },
     },
     vertexShader: `
       varying vec3 vPos;
@@ -388,7 +388,7 @@ scene.add(moonHalo);
 /* Lights + ground                                                     */
 /* ------------------------------------------------------------------ */
 
-const hemi = new THREE.HemisphereLight(0x9fc6d8, 0x0c181c, 2.0);
+const hemi = new THREE.HemisphereLight(0xa8c4e4, 0x0e1a22, 2.0);
 scene.add(hemi);
 
 const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
@@ -627,6 +627,26 @@ function makeGlowTexture() {
 
 const glowTexture = makeGlowTexture();
 
+// a flat glow lying on the floor, reading as a wet reflection of the light above
+function addLightPool(x, z, color, size, opacity) {
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({
+      map: glowTexture,
+      color,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(x, 0.05, z);
+  pool.scale.set(size, size, 1);
+  scene.add(pool);
+  return pool;
+}
+
 function addGlow(x, y, z, color, size, opacity = 0.8) {
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
@@ -709,6 +729,7 @@ for (const st of STATIONS) {
   scene.add(light);
 
   addGlow(x, 1.2, z, st.color, 7, 0.5);
+  addLightPool(x, z, st.color, 11, 0.3);
 
   st.mesh = pad;
 }
@@ -825,6 +846,7 @@ for (let i = 0; i < 8; i++) {
   scene.add(bulb);
 
   addGlow(x, 4.8, z, 0xffd9a0, 4.2, 0.75);
+  addLightPool(x, z, 0xffd9a0, 9, 0.28);
 
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(1.7, 4.2, 18, 1, true),
@@ -1958,6 +1980,7 @@ function hurt(amount) {
   if (now - game.lastHurt < 0.9) return;
   game.lastHurt = now;
   game.health -= amount;
+  shake = 0.3;
   sfx.hurt();
   if (game.health <= 0) {
     game.health = 100;
@@ -1966,12 +1989,38 @@ function hurt(amount) {
   }
 }
 
+const burstRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.6, 0.85, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xffd166,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  })
+);
+burstRing.rotation.x = -Math.PI / 2;
+burstRing.visible = false;
+scene.add(burstRing);
+let burstT = 0;
+
+function burstAt(x, y, z, color) {
+  burstRing.position.set(x, y, z);
+  burstRing.material.color.setHex(color);
+  burstRing.scale.setScalar(1);
+  burstRing.material.opacity = 0.9;
+  burstRing.visible = true;
+  burstT = 0.7;
+}
+
 function collectStone(s) {
   s.taken = true;
   s.group.visible = false;
   game.stones += 1;
   sfx.pickup();
   syncPowerButtons();
+  burstAt(s.pos.x, 0.4, s.pos.z, 0xffd166);
 
   if (game.stones >= game.total) {
     game.gateOpen = true;
@@ -2114,7 +2163,7 @@ function updateGame(dt) {
     sentinel.rotation.y += dt * 0.5;
     sentinelRing.rotation.z += dt * 0.8;
 
-    const toP = new THREE.Vector3(
+    const toP = tmpB.set(
       pt.x - sentinel.position.x,
       0,
       pt.z - sentinel.position.z
@@ -2126,6 +2175,14 @@ function updateGame(dt) {
       sentinel.position.z += toP.z * 3.2 * dt;
     }
     if (dist < 3.4) hurt(14);
+  }
+
+  if (burstT > 0) {
+    burstT -= dt;
+    const p = 1 - Math.max(burstT, 0) / 0.7;
+    burstRing.scale.setScalar(1 + p * 6);
+    burstRing.material.opacity = Math.max(0, 0.9 * (1 - p));
+    if (burstT <= 0) burstRing.visible = false;
   }
 
   rainGeo.setDrawRange(0, (220 + game.stones * 120) * 2);
@@ -2271,7 +2328,7 @@ function cinematicCamera(dt) {
   if (!panelOpen || !activeGuide) return;
   const gp = activeGuide.mesh.position;
   const pp = playerBody.translation();
-  const dir = new THREE.Vector3(pp.x - gp.x, 0, pp.z - gp.z);
+  const dir = tmpA.set(pp.x - gp.x, 0, pp.z - gp.z);
   if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
   dir.normalize();
 
@@ -2295,6 +2352,13 @@ const right = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 const camTarget = new THREE.Vector3();
 const camDesired = new THREE.Vector3();
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
+
+let bobPhase = 0;
+let shake = 0;
+let fovTarget = 70;
+let frameCount = 0;
 let vy = 0;
 
 let flashTimer = 2.5;
@@ -2359,9 +2423,24 @@ function animate() {
       );
     }
   }
+  // field of view eases toward the current target
+  if (Math.abs(camera.fov - fovTarget) > 0.02) {
+    camera.fov += (fovTarget - camera.fov) * (1 - Math.pow(0.004, dt));
+    camera.updateProjectionMatrix();
+  }
+
+  // a short shake when something hits you
+  if (shake > 0) {
+    shake = Math.max(0, shake - dt);
+    const s = shake * 0.5;
+    camera.position.x += (Math.random() - 0.5) * s;
+    camera.position.y += (Math.random() - 0.5) * s;
+  }
+
   world.step();
   composer.render();
-  drawMinimap();
+  frameCount += 1;
+  if (frameCount % 2 === 0) drawMinimap();
 }
 
 function walk(dt) {
@@ -2420,7 +2499,16 @@ function walk(dt) {
   });
 
   const nt = playerBody.translation();
-  camera.position.set(nt.x, nt.y + EYE, nt.z);
+
+  // smoothed follow, with a light head bob while moving
+  if (len > 0) bobPhase += dt * (dashing ? 17 : 11);
+  const bob = len > 0 ? Math.sin(bobPhase) * 0.03 : 0;
+  const k = 1 - Math.pow(0.00004, dt);
+  camera.position.x += (nt.x - camera.position.x) * k;
+  camera.position.z += (nt.z - camera.position.z) * k;
+  camera.position.y += (nt.y + EYE + bob - camera.position.y) * k;
+
+  fovTarget = dashing ? 78 : keys.has("ShiftLeft") ? 74 : 70;
 
   if (mobileActive) camera.rotation.set(lookPitch, lookYaw, 0);
 
@@ -2490,7 +2578,7 @@ function driveCar(dt) {
   const steerFactor = Math.min(Math.abs(carSpeed) / 9, 1);
   carYaw += steer * steerFactor * 1.9 * dt * Math.sign(carSpeed || 1);
 
-  const fwd = new THREE.Vector3(Math.sin(carYaw), 0, Math.cos(carYaw));
+  const fwd = tmpA.set(Math.sin(carYaw), 0, Math.cos(carYaw));
   const lin = carBody.linvel();
   carBody.setLinvel(
     { x: fwd.x * carSpeed, y: lin.y, z: fwd.z * carSpeed },
@@ -2505,6 +2593,8 @@ function driveCar(dt) {
   // wheel spin
   const spin = carSpeed * dt * 2.4;
   for (const w of carMesh.wheels) w.rotation.x += spin;
+
+  fovTarget = 70 + Math.min(Math.abs(carSpeed) / 24, 1) * 4 + (boost > 1 ? 6 : 0);
 
   // chase camera
   const ct = carBody.translation();
@@ -2578,6 +2668,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   scene.add(beam);
 
   addGlow(0, 9.5, -2, 0x7dffc0, 12, 0.25);
+  addLightPool(0, -2, 0x7dffc0, 26, 0.22);
 }
 
 window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
