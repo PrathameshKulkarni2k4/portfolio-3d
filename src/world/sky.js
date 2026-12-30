@@ -149,14 +149,17 @@ export function createSky(scene, renderer) {
   moon.position.set(60, 26, 30);
   moon.castShadow = true;
   moon.shadow.mapSize.set(1024, 1024);
-  moon.shadow.camera.left = -70;
-  moon.shadow.camera.right = 70;
-  moon.shadow.camera.top = 70;
-  moon.shadow.camera.bottom = -70;
+  // a tighter box: the game keeps it centred on the hero, so the same shadow
+  // map resolution buys sharper shadows
+  moon.shadow.camera.left = -35;
+  moon.shadow.camera.right = 35;
+  moon.shadow.camera.top = 35;
+  moon.shadow.camera.bottom = -35;
   moon.shadow.camera.near = 1;
   moon.shadow.camera.far = 220;
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.04;
+  scene.add(moon.target);
   scene.add(moon);
 
   return { skyDome, hemi, moon, moonDisc, moonHalo };
@@ -190,7 +193,12 @@ export function updateDayNight(dt, scene, sky) {
   const elev = Math.sin(ang);
   const az = Math.cos(ang);
 
-  moon.position.set(az * 90, Math.max(5, elev * 60), 30);
+  // the light and its target follow the hero, so the tight shadow box stays on him
+  const tx = sky.targetX || 0;
+  const tz = sky.targetZ || 0;
+  moon.position.set(tx + az * 90, Math.max(5, elev * 60), tz + 30);
+  moon.target.position.set(tx, 0, tz);
+  moon.target.updateMatrixWorld();
   moon.visible = elev > -0.2;
 
   const wDay = Math.max(0, Math.min(1, (elev - 0.05) / 0.3));
