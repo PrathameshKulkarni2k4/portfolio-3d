@@ -1018,3 +1018,18 @@ body.photo #touch {
   color: rgba(255, 255, 255, 0.6);
   pointer-events: none;
 }
+
+.reset-progress {
+  margin-top: 18px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #ffd9a0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reset-progress:hover {
+  border-color: var(--accent);
+}

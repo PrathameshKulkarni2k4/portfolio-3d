@@ -10,23 +10,45 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 
 // one shared glTF loader for the car, the hero and the guardians
 const draco = new DRACOLoader();
-const ASSET_BASE = import.meta.env.BASE_URL;
 
-// the whole layout is seeded from the date and hour, so every run differs
-const worldSeed =
-  Number(new Date().toISOString().slice(0, 13).replace(/\D/g, "")) % 100000;
-const worldRng = mulberry32(worldSeed);
 draco.setDecoderPath(`${ASSET_BASE}draco/`);
 const carLoader = new GLTFLoader();
 carLoader.setDRACOLoader(draco);
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
+import {
+  EMAIL,
+  ASSET_BASE,
+  worldSeed,
+  worldRng,
+  mulberry32,
+  STATIONS,
+  POWERS,
+  WEATHERS,
+} from "./config.js";
+import {
+  initAudio,
+  blip,
+  sfx,
+  footstep,
+  toggleMute,
+  updateFootsteps,
+  updateEngine,
+  setWindLevel,
+} from "./audio.js";
+import {
+  initOverlays,
+  isPhotoMode,
+  toggleHelp,
+  toggleTravel,
+  togglePhoto,
+  toggleFullscreen,
+} from "./ui/overlays.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
 
-const EMAIL = "prathameshkulkarni22092004@gmail.com";
 
 /* Loading screen */
 const loaderEl = document.getElementById("loader");
@@ -38,96 +60,13 @@ function setLoading(pct, text) {
   if (loaderText && text) loaderText.textContent = text;
 }
 
+// a recruiter can skip the game: ?classic opens the plain portfolio
+if (new URLSearchParams(location.search).has("classic")) {
+  location.replace("https://prathamesh-kulkarni-portfolio.vercel.app");
+}
+
 setLoading(8, "Waking the ruins…");
 
-const STATIONS = [
-  {
-    id: "about",
-    label: "About",
-    guide: "The Chronicler",
-    color: 0x38bdf8,
-    pos: [-11, 0, -7],
-    html: `
-      <div class="stat-grid">
-        <div class="stat-card"><b>8.74</b><span>CGPA</span></div>
-        <div class="stat-card"><b>2025</b><span>GATE qualified</span></div>
-        <div class="stat-card"><b>200+</b><span>LeetCode solved</span></div>
-        <div class="stat-card"><b>10</b><span>projects shipped</span></div>
-      </div>
-      <p class="lead">Software Developer at Xperate, Pune. B.Tech CSE (2026).</p>
-      <p>I build full-stack products with the MERN stack and wire in AI where it
-      earns its place — currently building bespoke software for law firms and
-      SME businesses.</p>
-    `,
-  },
-  {
-    id: "projects",
-    label: "Projects",
-    guide: "The Architect",
-    color: 0xf59e0b,
-    pos: [11, 0, -7],
-    html: `
-      <a class="project-card" href="https://roombuddyforstudent.vercel.app" target="_blank" rel="noreferrer">
-        <span class="project-name">RoomBuddy <i>↗</i></span>
-        <span class="project-desc">PG room booking — Socket.IO availability, JWT roles, Razorpay webhook</span>
-      </a>
-      <a class="project-card" href="https://tiffinsplit.vercel.app" target="_blank" rel="noreferrer">
-        <span class="project-name">TiffinSplit <i>↗</i></span>
-        <span class="project-desc">Shared meal-cost splitter on Next.js + Supabase</span>
-      </a>
-      <a class="project-card" href="https://prathameshkulkarni2k4.github.io/cinematch/" target="_blank" rel="noreferrer">
-        <span class="project-name">CineMatch <i>↗</i></span>
-        <span class="project-desc">Content-based movie recommender, 4,806 titles</span>
-      </a>
-      <a class="project-card" href="https://github.com/PrathameshKulkarni2k4/flakeguard" target="_blank" rel="noreferrer">
-        <span class="project-name">flakeguard <i>↗</i></span>
-        <span class="project-desc">CLI that finds and ranks flaky tests</span>
-      </a>
-      <p class="link-row"><a href="https://prathamesh-kulkarni-portfolio.vercel.app" target="_blank" rel="noreferrer">See all ten projects →</a></p>
-    `,
-  },
-  {
-    id: "skills",
-    label: "Skills",
-    guide: "The Smith",
-    color: 0xf97316,
-    pos: [-11, 0, 9],
-    html: `
-      <p class="group-label">Languages</p>
-      <div class="chips"><span class="pill">TypeScript</span><span class="pill">JavaScript</span>
-      <span class="pill">Java</span><span class="pill">Python</span><span class="pill">C++</span><span class="pill">SQL</span></div>
-      <p class="group-label">Frontend</p>
-      <div class="chips"><span class="pill">React</span><span class="pill">Next.js</span>
-      <span class="pill">Angular</span><span class="pill">Tailwind CSS</span><span class="pill">Vite</span></div>
-      <p class="group-label">Backend &amp; data</p>
-      <div class="chips"><span class="pill">Node.js</span><span class="pill">Express</span><span class="pill">.NET</span>
-      <span class="pill">MongoDB</span><span class="pill">PostgreSQL</span><span class="pill">Supabase</span>
-      <span class="pill">Socket.IO</span></div>
-      <p class="group-label">Mobile, AI &amp; tooling</p>
-      <div class="chips"><span class="pill">Flutter</span><span class="pill">Rust</span>
-      <span class="pill">LLM APIs</span><span class="pill">GitHub Actions</span></div>
-    `,
-  },
-  {
-    id: "contact",
-    label: "Contact",
-    guide: "The Herald",
-    color: 0xef4444,
-    pos: [11, 0, 9],
-    html: `
-      <p class="lead">Open to full-stack and AI engineering roles.</p>
-      <div class="cta-row">
-        <a class="cta" href="mailto:${EMAIL}">Email me</a>
-        <a class="cta ghost" href="${ASSET_BASE}Prathamesh_Kulkarni_Resume.pdf" target="_blank" rel="noreferrer">Download resume ↗</a>
-      </div>
-      <p class="link-row">
-        <a href="https://github.com/PrathameshKulkarni2k4" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="https://www.linkedin.com/in/prathameshkulkarni2k4/" target="_blank" rel="noreferrer">LinkedIn</a>
-        <a href="https://leetcode.com/u/PrathameshKulkarni2k4/" target="_blank" rel="noreferrer">LeetCode</a>
-      </p>
-    `,
-  },
-];
 
 /* ------------------------------------------------------------------ */
 /* Renderer, scene, camera                                             */
@@ -478,6 +417,8 @@ function mixThree(a, b, c, wA, wB, wC, out) {
   return out.add(_c1).add(_c2);
 }
 
+const clockEl = document.getElementById("stat-clock");
+
 function updateDayNight(dt) {
   dayTime = (dayTime + dt / DAY_LENGTH) % 1;
 
@@ -509,6 +450,14 @@ function updateDayNight(dt) {
   hemi.intensity = D.hemiI * wDay + K.hemiI * wDusk + N.hemiI * wNight;
   scene.fog.density = D.fogD * wDay + K.fogD * wDusk + N.fogD * wNight;
   fogBase = scene.fog.density;
+
+  // the HUD clock: dayTime 0 = midnight, 0.5 = noon
+  if (clockEl) {
+    const hours = (dayTime * 24) % 24;
+    const h = Math.floor(hours);
+    const m = Math.floor((hours - h) * 60);
+    clockEl.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
 
   // remember the blended levels so a lightning flash can add to them
   hemiBase = hemi.intensity;
@@ -2417,70 +2366,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 
-const helpEl = document.getElementById("help");
-const helpBtn = document.getElementById("help-btn");
-const helpClose = document.getElementById("help-close");
 
-let photoMode = false;
-const photoHint = document.getElementById("photo-hint");
-
-function togglePhoto() {
-  photoMode = !photoMode;
-  document.body.classList.toggle("photo", photoMode);
-  if (photoHint) photoHint.classList.toggle("hidden", !photoMode);
-}
-
-let muted = false;
-function toggleMute() {
-  if (!audioCtx) return;
-  muted = !muted;
-  if (muted) audioCtx.suspend();
-  else audioCtx.resume();
-}
-
-function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
-}
-
-const travelEl = document.getElementById("travel");
-const travelList = document.getElementById("travel-list");
-
-function buildTravel() {
-  if (!travelList || travelList.childElementCount) return;
-  STATIONS.forEach((st, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.innerHTML = `<span>${i + 1} · ${st.label}</span><span>${st.guide}</span>`;
-    b.addEventListener("click", () => travelTo(st));
-    travelList.appendChild(b);
-  });
-}
-
-function toggleTravel(force) {
-  if (!travelEl) return;
-  const show = force !== undefined ? force : travelEl.classList.contains("hidden");
-  buildTravel();
-  travelEl.classList.toggle("hidden", !show);
-  if (show) {
-    if (!mobileActive) controls.unlock();
-  } else if (!mobileActive) {
-    controls.lock();
-  }
-}
-
-function travelTo(st) {
-  playerBody.setTranslation({ x: st.pos[0] + 2.6, y: 1.1, z: st.pos[2] + 2.6 }, true);
-  toggleTravel(false);
-}
-
-function toggleHelp(force) {
-  const show = force !== undefined ? force : helpEl.classList.contains("hidden");
-  helpEl.classList.toggle("hidden", !show);
-}
-
-if (helpBtn) helpBtn.addEventListener("click", () => toggleHelp());
-if (helpClose) helpClose.addEventListener("click", () => toggleHelp(false));
 
 const startEl = document.getElementById("start");
 const startBtn = document.getElementById("start-btn");
@@ -2728,184 +2614,8 @@ const game = {
   shieldReadyAt: Infinity,
 };
 
-const POWERS = [
-  "super jump",
-  "dash",
-  "repulsor blast",
-  "portal hop",
-  "car boost",
-  "the gate",
-];
 
 /* ---- sound: small WebAudio synth, no files ---- */
-
-let audioCtx = null;
-
-function initAudio() {
-  if (audioCtx) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  audioCtx = new AC();
-  startAmbience();
-  loadSoundFiles();
-}
-
-const soundBuffers = {};
-
-async function loadSoundFiles() {
-  if (!audioCtx) return;
-  for (const name of ["wind", "step1", "step2", "step3", "drone"]) {
-    try {
-      const res = await fetch(`${ASSET_BASE}audio/${name}.wav`);
-      const buf = await res.arrayBuffer();
-      soundBuffers[name] = await audioCtx.decodeAudioData(buf);
-    } catch {
-      /* fall back to the synth */
-    }
-  }
-  if (soundBuffers.drone) {
-    const music = audioCtx.createBufferSource();
-    music.buffer = soundBuffers.drone;
-    music.loop = true;
-    const g = audioCtx.createGain();
-    g.gain.value = 0.22;
-    music.connect(g).connect(audioCtx.destination);
-    music.start();
-  }
-
-  if (soundBuffers.wind) {
-    if (windSource) {
-      try {
-        windSource.stop();
-      } catch {
-        /* already stopped */
-      }
-    }
-    const src = audioCtx.createBufferSource();
-    src.buffer = soundBuffers.wind;
-    src.loop = true;
-    const g = audioCtx.createGain();
-    g.gain.value = 0.55;
-    src.connect(g).connect(audioCtx.destination);
-    src.start();
-    windSource = src;
-  }
-}
-
-function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
-  if (!audioCtx) return;
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = type;
-  const t0 = audioCtx.currentTime;
-  o.frequency.setValueAtTime(freq, t0);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-  g.gain.setValueAtTime(vol, t0);
-  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(t0);
-  o.stop(t0 + dur);
-}
-
-let windSource = null;
-let windGain = null;
-let engineOsc = null;
-let engineGain = null;
-let stepTimer = 0;
-
-function startAmbience() {
-  if (!audioCtx || windSource) return;
-
-  const len = Math.floor(audioCtx.sampleRate * 2);
-  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-
-  // wind: looping noise through a low-pass filter
-  windSource = audioCtx.createBufferSource();
-  windSource.buffer = buf;
-  windSource.loop = true;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 380;
-  const gain = audioCtx.createGain();
-  gain.gain.value = 0.045;
-  windGain = gain;
-  windSource.connect(filter).connect(gain).connect(audioCtx.destination);
-  windSource.start();
-
-  // engine: a sawtooth whose pitch follows the car speed
-  engineOsc = audioCtx.createOscillator();
-  engineOsc.type = "sawtooth";
-  engineOsc.frequency.value = 60;
-  engineGain = audioCtx.createGain();
-  engineGain.gain.value = 0;
-  engineOsc.connect(engineGain).connect(audioCtx.destination);
-  engineOsc.start();
-}
-
-function footstep() {
-  if (!audioCtx) return;
-
-  if (soundBuffers.step1) {
-    const names = ["step1", "step2", "step3"].filter((n) => soundBuffers[n]);
-    const src = audioCtx.createBufferSource();
-    src.buffer = soundBuffers[names[Math.floor(Math.random() * names.length)]];
-    src.playbackRate.value = 0.85 + Math.random() * 0.3;
-    const g = audioCtx.createGain();
-    g.gain.value = 0.6;
-    src.connect(g).connect(audioCtx.destination);
-    src.start();
-    return;
-  }
-
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = "triangle";
-  o.frequency.setValueAtTime(90 + Math.random() * 30, audioCtx.currentTime);
-  g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-  o.connect(g).connect(audioCtx.destination);
-  o.start();
-  o.stop(audioCtx.currentTime + 0.12);
-}
-
-const sfx = {
-  pickup() {
-    blip(660, 0.12, "triangle", 0.25);
-    setTimeout(() => blip(990, 0.18, "triangle", 0.22), 90);
-  },
-  jump() {
-    blip(300, 0.18, "sine", 0.16, 620);
-  },
-  dash() {
-    blip(180, 0.2, "sawtooth", 0.12, 520);
-  },
-  blast() {
-    blip(140, 0.22, "square", 0.16, 60);
-  },
-  hurt() {
-    blip(120, 0.25, "sawtooth", 0.2, 60);
-  },
-  thunder() {
-    blip(55, 0.9, "sawtooth", 0.22, 30);
-  },
-  panel() {
-    blip(520, 0.08, "sine", 0.1);
-    setTimeout(() => blip(780, 0.1, "sine", 0.08), 70);
-  },
-  torch() {
-    blip(220, 0.12, "triangle", 0.12, 480);
-  },
-  sentinel() {
-    blip(70, 1.2, "sawtooth", 0.28, 35);
-  },
-  victory() {
-    [523, 659, 784, 1046].forEach((f, i) =>
-      setTimeout(() => blip(f, 0.5, "triangle", 0.2), i * 140)
-    );
-  },
-};
 
 /* ---- the six stones ---- */
 
@@ -3120,7 +2830,6 @@ scene.add(rain);
 
 /* ---- weather: clear, rain, storm, fog, snow ---- */
 
-const WEATHERS = ["Clear", "Rain", "Storm", "Fog", "Snow"];
 let weather = 0;
 const weatherEl = document.getElementById("stat-weather");
 
@@ -3557,10 +3266,7 @@ function updateGame(dt) {
   } else {
     plaza.material.roughness += (0.45 - plaza.material.roughness) * Math.min(1, dt * 2);
   }
-  if (windGain) {
-    const target = weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045;
-    windGain.gain.value += (target - windGain.gain.value) * Math.min(1, dt * 2);
-  }
+  setWindLevel(weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045, dt);
   driftSnow(dt, clock.elapsedTime);
   updateLightning(dt);
   updateClouds(dt);
@@ -3846,7 +3552,7 @@ function animate() {
     moon.intensity = moonBase + flashLevel * 2.2;
   }
 
-  if (photoMode) {
+  if (isPhotoMode()) {
     // photo mode: the world holds still, the frame keeps rendering
     composer.render();
     return;
@@ -3899,20 +3605,11 @@ function animate() {
   }
 
   // footsteps while walking on the ground, engine pitch while driving
-  if (!driving && heroSpeed > 0.5 && charCtrl.computedGrounded()) {
-    stepTimer -= dt;
-    if (stepTimer <= 0) {
-      stepTimer = 0.42;
-      footstep();
-    }
-  } else {
-    stepTimer = 0;
-  }
-
-  if (engineOsc && engineGain) {
-    engineGain.gain.value = driving ? 0.035 : 0;
-    engineOsc.frequency.value = 55 + Math.abs(carSpeed) * 6;
-  }
+  updateFootsteps(
+    dt,
+    !driving && heroSpeed > 0.5 && charCtrl.computedGrounded()
+  );
+  updateEngine(driving, carSpeed);
   world.step();
   composer.render();
   frameCount += 1;
@@ -4178,6 +3875,26 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   addLightPool(0, -2, 0xffd9a0, 15, 0.16);
 }
 
+const resetBtn = document.getElementById("reset-progress");
+if (resetBtn) {
+  resetBtn.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      /* ignore */
+    }
+    location.reload();
+  });
+}
+
+initOverlays({
+  onTravel: (st) =>
+    playerBody.setTranslation({ x: st.pos[0] + 2.6, y: 1.1, z: st.pos[2] + 2.6 }, true),
+  lock: () => controls.lock(),
+  unlock: () => controls.unlock(),
+  isMobile: () => mobileActive,
+});
+
 window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
@@ -4204,11 +3921,3 @@ window.addEventListener("resize", () => {
 
 /* ------------------------------------------------------------------ */
 
-function mulberry32(a) {
-  return function () {
-    let t = (a += 0x6d2b79f5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
