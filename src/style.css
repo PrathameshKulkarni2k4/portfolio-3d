@@ -392,3 +392,165 @@ body {
 .act:active {
   background: rgba(34, 197, 94, 0.35);
 }
+
+/* Game HUD */
+.stats {
+  position: absolute;
+  top: 48px;
+  left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #86efac;
+}
+
+.stat {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.stat span {
+  color: #4b6b58;
+  font-size: 9px;
+}
+
+.stat b {
+  color: #d1fae5;
+  font-weight: 600;
+}
+
+.health {
+  margin-top: 4px;
+  width: 150px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.health i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+  transition: width 0.2s ease;
+}
+
+.objective {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(8, 14, 11, 0.72);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #bbf7d0;
+}
+
+.touch-actions {
+  position: absolute;
+  right: 24px;
+  bottom: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.act.small {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+}
+
+/* Victory card */
+.victory {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 40%, rgba(10, 36, 23, 0.92), rgba(3, 8, 5, 0.96) 70%);
+}
+
+.victory-card {
+  text-align: center;
+  padding: 32px;
+}
+
+.victory-card h2 {
+  margin: 6px 0 12px;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  letter-spacing: -0.02em;
+}
+
+.victory-card p {
+  color: #a7f3d0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+#victory-btn {
+  margin-top: 18px;
+  font: inherit;
+  font-weight: 600;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 0;
+  background: #16a34a;
+  color: white;
+  cursor: pointer;
+}
+
+#victory-btn:hover {
+  background: #15803d;
+}
+
+.touch-actions .act {
+  position: static;
+}
+
+@media (max-width: 640px) {
+  .stats {
+    top: 40px;
+    left: 14px;
+    font-size: 10px;
+  }
+
+  .health {
+    width: 110px;
+  }
+
+  .objective {
+    top: 116px;
+    left: 14px;
+    transform: none;
+    max-width: 150px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-align: left;
+  }
+
+  .touch-actions {
+    right: 16px;
+    bottom: 122px;
+    gap: 10px;
+  }
+
+  .act.small {
+    width: 50px;
+    height: 50px;
+  }
+}
