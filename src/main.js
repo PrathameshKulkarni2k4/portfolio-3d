@@ -1332,6 +1332,14 @@ function setObjective(text) {
   if (hud.objective) hud.objective.textContent = text;
 }
 
+// the ability buttons only exist once the stone that grants them is taken
+function syncPowerButtons() {
+  if (btnJump) btnJump.style.display = game.stones >= 1 ? "" : "none";
+  if (btnDash) btnDash.style.display = game.stones >= 2 ? "" : "none";
+  if (btnBlast) btnBlast.style.display = game.stones >= 3 ? "" : "none";
+}
+syncPowerButtons();
+
 /* ---- damage, pickup, powers ---- */
 
 function hurt(amount) {
@@ -1353,6 +1361,7 @@ function collectStone(s) {
   s.group.visible = false;
   game.stones += 1;
   sfx.pickup();
+  syncPowerButtons();
 
   if (game.stones >= game.total) {
     game.gateOpen = true;
