@@ -1043,11 +1043,16 @@ carLoader.load(
 
     heroMixer = new THREE.AnimationMixer(model);
 
-    // the KayKit rig names its clips differently — map them to the three states
-    const CLIP_ALIAS = { Idle: "Idle", Walk: "Walking_A", Run: "Running_A" };
+    // the cartographer and the soldier name their clips Idle / Walk / Run; the
+    // KayKit rigs use Walking_A and Running_A — accept either name
+    const CLIP_ALIAS = {
+      Idle: ["Idle"],
+      Walk: ["Walk", "Walking_A"],
+      Run: ["Run", "Running_A"],
+    };
     for (const clip of gltf.animations) {
-      for (const [key, name] of Object.entries(CLIP_ALIAS)) {
-        if (clip.name === name) heroActions[key] = heroMixer.clipAction(clip);
+      for (const [key, names] of Object.entries(CLIP_ALIAS)) {
+        if (names.includes(clip.name)) heroActions[key] = heroMixer.clipAction(clip);
       }
     }
     if (heroActions.Idle) {
@@ -2911,7 +2916,7 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { cobble, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { cobble, heroActions, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
