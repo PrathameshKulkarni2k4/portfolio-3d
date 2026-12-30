@@ -7,6 +7,12 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+// one shared glTF loader for the car, the hero and the guardians
+const draco = new DRACOLoader();
+draco.setDecoderPath("/draco/");
+const carLoader = new GLTFLoader();
+carLoader.setDRACOLoader(draco);
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 
@@ -1157,7 +1163,7 @@ function buildCarMesh() {
     new THREE.BoxGeometry(1.75, 0.06, 3.9),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
-      emissive: new THREE.Color(0x22c55e),
+      emissive: new THREE.Color(0x38bdf8),
       emissiveIntensity: 3,
     })
   );
@@ -1224,11 +1230,6 @@ const carMesh = buildCarMesh();
 scene.add(carMesh.group);
 
 // the real car: three.js's Ferrari 458 glb (MIT), swapped in over the placeholder
-const draco = new DRACOLoader();
-draco.setDecoderPath("/draco/");
-const carLoader = new GLTFLoader();
-carLoader.setDRACOLoader(draco);
-
 carLoader.load(
   "/models/car.glb",
   (gltf) => {
@@ -1832,7 +1833,7 @@ const gate = new THREE.Mesh(
   new THREE.BoxGeometry(16, 7, 0.6),
   new THREE.MeshStandardMaterial({
     color: 0x000000,
-    emissive: new THREE.Color(0x22c55e),
+    emissive: new THREE.Color(0xffb347),
     emissiveIntensity: 2.4,
     transparent: true,
     opacity: 0.7,
