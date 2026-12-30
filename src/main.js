@@ -982,7 +982,7 @@ for (const st of STATIONS) {
   scene.add(light);
 
   addGlow(x, 1.2, z, st.color, 7, 0.5);
-  addLightPool(x, z, st.color, 8, 0.2);
+  addLightPool(x, z, st.color, 10, 0.28);
 
   st.mesh = pad;
 }
@@ -1099,7 +1099,7 @@ for (let i = 0; i < 8; i++) {
   scene.add(bulb);
 
   addGlow(x, 4.8, z, 0xffd9a0, 4.2, 0.75);
-  addLightPool(x, z, 0xffd9a0, 7, 0.2);
+  addLightPool(x, z, 0xffd9a0, 11, 0.34);
 
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(1.7, 4.2, 18, 1, true),
@@ -1184,8 +1184,9 @@ carLoader.load(
       model.traverse((o) => {
         if (o.isMesh && o.material && o.material.name === "Black") {
           o.material = o.material.clone();
-          o.material.emissive = new THREE.Color(st.color);
-          o.material.emissiveIntensity = 1.3;
+          o.material.color.setHex(0x1a1206);
+          o.material.emissive = new THREE.Color(0xfff0c4);
+          o.material.emissiveIntensity = 3.2;
         }
       });
 
@@ -1338,6 +1339,90 @@ function buildDoomMonument() {
   light.position.set(0, 4.5, 3.5);
   g.add(light);
 
+  /* ---- extra detail: a proper hooded figure ---- */
+
+  // a lower step and a rune band round the plinth
+  const stepLow = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.5, 0.4, 24), metal);
+  stepLow.position.y = 0.2;
+  g.add(stepLow);
+
+  const runeBand = new THREE.Mesh(
+    new THREE.TorusGeometry(3.72, 0.05, 8, 64),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(DOOM_GOLD),
+      emissiveIntensity: 1.6,
+    })
+  );
+  runeBand.rotation.x = Math.PI / 2;
+  runeBand.position.y = 1.0;
+  g.add(runeBand);
+
+  // cloak folds: a ring of thin vertical ridges down the robe
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const fold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.12, 4.6, 6),
+      metal
+    );
+    fold.position.set(Math.cos(a) * 1.55, 4.4, Math.sin(a) * 1.55);
+    fold.rotation.y = -a;
+    g.add(fold);
+  }
+
+  // chest plate and a golden clasp
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.5), metal);
+  chest.position.set(0, 6.4, 0.85);
+  g.add(chest);
+
+  const clasp = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.3, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(DOOM_GOLD),
+      emissiveIntensity: 2.6,
+    })
+  );
+  clasp.position.set(0, 6.5, 1.15);
+  g.add(clasp);
+
+  // shoulder spikes
+  for (const sx of [-1, 1]) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.4, 8), metal);
+    spike.position.set(sx * 1.5, 7.5, 0);
+    spike.rotation.z = sx * -0.5;
+    g.add(spike);
+
+    // arms hanging at the sides
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.3, 3.2, 8), metal);
+    arm.position.set(sx * 1.75, 5.4, 0.1);
+    arm.rotation.z = sx * 0.12;
+    g.add(arm);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), metal);
+    hand.position.set(sx * 1.95, 3.7, 0.1);
+    g.add(hand);
+  }
+
+  // a crown of spikes round the hood
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 5), metal);
+    spike.position.set(Math.cos(a) * 0.85, 10.1, Math.sin(a) * 0.85 - 0.15);
+    spike.rotation.z = Math.cos(a) * 0.4;
+    spike.rotation.x = -Math.sin(a) * 0.4;
+    g.add(spike);
+  }
+
+  // brow ridge and jaw line on the mask
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.2), metal);
+  brow.position.set(0, 8.95, 1.0);
+  g.add(brow);
+
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.25), metal);
+  jaw.position.set(0, 7.75, 0.95);
+  g.add(jaw);
+
   return g;
 }
 
@@ -1478,6 +1563,50 @@ function updateBirds(dt, t) {
   bushes.castShadow = true;
   bushes.receiveShadow = true;
   scene.add(bushes);
+}
+
+/* ------------------------------------------------------------------ */
+/* Dead trees scattered on the hills                                   */
+/* ------------------------------------------------------------------ */
+
+{
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x2a231c, roughness: 1 });
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 32 + Math.random() * 50;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = 3.5 + Math.random() * 4;
+    const tree = new THREE.Group();
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, h, 6), barkMat);
+    trunk.position.y = h / 2;
+    tree.add(trunk);
+
+    for (let b = 0; b < 4; b++) {
+      const branch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.12, 1.6 + Math.random(), 5),
+        barkMat
+      );
+      branch.position.set(
+        (Math.random() - 0.5) * 0.7,
+        h * (0.55 + Math.random() * 0.4),
+        (Math.random() - 0.5) * 0.7
+      );
+      branch.rotation.z = (Math.random() - 0.5) * 1.4;
+      branch.rotation.x = (Math.random() - 0.5) * 1.4;
+      tree.add(branch);
+    }
+
+    tree.position.set(x, terrainHeight(x, z), z);
+    tree.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    scene.add(tree);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1652,6 +1781,10 @@ const blobTex = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
+// a pool of light on the ground in front of the hero while the torch is lit
+const torchPool = addLightPool(0, 0, 0xffd9a0, 9, 0);
+torchPool.visible = false;
+
 const contactShadow = new THREE.Mesh(
   new THREE.PlaneGeometry(1.7, 1.7),
   new THREE.MeshBasicMaterial({
@@ -1823,6 +1956,13 @@ function updateHero(dt) {
   torchGroup.visible = torchLit;
   torchLight.intensity = torchLit ? 24 + nightFactor * 14 : 0;
 
+  torchPool.visible = torchLit;
+  if (torchLit) {
+    torchPool.position.x = t.x + Math.sin(hero.rotation.y) * 2.2;
+    torchPool.position.z = t.z + Math.cos(hero.rotation.y) * 2.2;
+    torchPool.material.opacity = 0.3 + Math.sin(clock.elapsedTime * 7) * 0.03;
+  }
+
   // face the way you are moving, otherwise the way you are looking
   let targetYaw = hero.rotation.y;
   if (heroSpeed > 0.4) {
@@ -1926,7 +2066,11 @@ const keys = new Set();
 window.addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (e.code === "KeyE") tryInteract();
-  if (e.code === "Escape") closePanel();
+  if (e.code === "Escape") {
+    closePanel();
+    toggleHelp(false);
+  }
+  if (e.code === "KeyH") toggleHelp();
   if (e.code === "KeyT") {
     torchOn = !torchOn;
     sfx.torch();
@@ -1937,6 +2081,18 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "ShiftLeft" && !driving) dash();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
+
+const helpEl = document.getElementById("help");
+const helpBtn = document.getElementById("help-btn");
+const helpClose = document.getElementById("help-close");
+
+function toggleHelp(force) {
+  const show = force !== undefined ? force : helpEl.classList.contains("hidden");
+  helpEl.classList.toggle("hidden", !show);
+}
+
+if (helpBtn) helpBtn.addEventListener("click", () => toggleHelp());
+if (helpClose) helpClose.addEventListener("click", () => toggleHelp(false));
 
 const startEl = document.getElementById("start");
 const startBtn = document.getElementById("start-btn");
@@ -2336,10 +2492,18 @@ for (const [x, y, z] of STONE_SPOTS) {
   );
   ring.rotation.x = Math.PI / 2;
   g.add(ring);
-  g.add(new THREE.PointLight(0xffd166, 12, 12, 2));
+  const stoneLight = new THREE.PointLight(0xffd166, 12, 12, 2);
+  g.add(stoneLight);
   g.position.set(x, y, z);
   scene.add(g);
-  stones.push({ group: g, core, taken: false, pos: new THREE.Vector3(x, y, z) });
+  stones.push({
+    group: g,
+    core,
+    ring,
+    light: stoneLight,
+    taken: false,
+    pos: new THREE.Vector3(x, y, z),
+  });
 }
 
 /* ---- patrol bots ---- */
@@ -2428,7 +2592,8 @@ const sentinelRing = new THREE.Mesh(
 );
 sentinelRing.rotation.x = Math.PI / 2;
 sentinel.add(sentinelRing);
-sentinel.add(new THREE.PointLight(0xff5a3c, 40, 30, 2));
+const sentinelLight = new THREE.PointLight(0xff5a3c, 0, 30, 2);
+sentinel.add(sentinelLight);
 sentinel.position.set(0, 5, -56);
 sentinel.visible = false;
 scene.add(sentinel);
@@ -2559,7 +2724,11 @@ function burstAt(x, y, z, color) {
 
 function collectStone(s) {
   s.taken = true;
-  s.group.visible = false;
+  // hide the meshes but keep the light in the scene: removing a light makes
+  // three.js recompile every shader, which was the hitch on pickup
+  s.core.visible = false;
+  s.ring.visible = false;
+  s.light.intensity = 0;
   game.stones += 1;
   sfx.pickup();
   syncPowerButtons();
@@ -2571,6 +2740,7 @@ function collectStone(s) {
     world.removeCollider(gateCollider, true);
     sentinelActive = true;
     sentinel.visible = true;
+    sentinelLight.intensity = 40;
     sfx.sentinel();
     setObjective("Destroy the sentinel at the castle");
   } else {
@@ -3249,7 +3419,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   scene.add(beam);
 
   addGlow(0, 9.5, -2, 0xffd9a0, 12, 0.25);
-  addLightPool(0, -2, 0xffd9a0, 13, 0.12);
+  addLightPool(0, -2, 0xffd9a0, 15, 0.16);
 }
 
 window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
