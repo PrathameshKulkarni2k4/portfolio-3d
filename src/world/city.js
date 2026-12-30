@@ -537,10 +537,24 @@ export function createCity(scene, setLoading) {
     winTex.needsUpdate = true;
     winTex.repeat.set(6, 6);
 
+    // the castle stone uses the same brick set as the towers, tiled finer
+    const castleMap = brick.map.clone();
+    const castleNormal = brick.normalMap.clone();
+    const castleBump = brick.bumpMap.clone();
+    for (const t of [castleMap, castleNormal, castleBump]) {
+      t.needsUpdate = true;
+      t.repeat.set(7, 7);
+    }
+
     const stone = new THREE.MeshStandardMaterial({
-      color: 0x0a1410,
-      roughness: 0.7,
-      metalness: 0.45,
+      color: 0xc4ccd6,
+      roughness: 0.85,
+      metalness: 0.15,
+      map: castleMap,
+      normalMap: castleNormal,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      bumpMap: castleBump,
+      bumpScale: 0.45,
       emissive: new THREE.Color(0x9dffc4),
       emissiveIntensity: 0.55,
       emissiveMap: winTex,
@@ -596,6 +610,110 @@ export function createCity(scene, setLoading) {
     const glow = new THREE.PointLight(0xffb347, 90, 70, 2);
     glow.position.set(0, 24, 12);
     g.add(glow);
+
+    /* ---- old-castle dressing ---- */
+
+    // battlements along the keep roof
+    const merlonGeo = new THREE.BoxGeometry(1.5, 1.8, 1.0);
+    const merlonSideGeo = new THREE.BoxGeometry(1.0, 1.8, 1.5);
+    for (let i = 0; i < 14; i++) {
+      const x = -11.7 + i * 1.8;
+      for (const z of [-7.6, 7.6]) {
+        const m = new THREE.Mesh(merlonGeo, stone);
+        m.position.set(x, 22.9, z);
+        g.add(m);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const z = -6.3 + i * 1.8;
+      for (const x of [-12.6, 12.6]) {
+        const m = new THREE.Mesh(merlonSideGeo, stone);
+        m.position.set(x, 22.9, z);
+        g.add(m);
+      }
+    }
+
+    // a crenellated ring round each tower top
+    for (const [x, h, r] of towers) {
+      for (const z of [-7, 7]) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const m = new THREE.Mesh(merlonGeo, stone);
+          m.position.set(
+            x + Math.cos(a) * r * 0.92,
+            h + 0.9,
+            z + Math.sin(a) * r * 0.92
+          );
+          m.rotation.y = -a;
+          g.add(m);
+        }
+      }
+    }
+
+    // arrow slits across the keep face
+    const slitMat = new THREE.MeshStandardMaterial({ color: 0x02060a, roughness: 1 });
+    for (let i = -2; i <= 2; i++) {
+      for (const y of [11, 16.5]) {
+        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.4, 0.15), slitMat);
+        slit.position.set(i * 4.4, y, 8.06);
+        g.add(slit);
+      }
+    }
+
+    // gatehouse: two flanking turrets with a pointed roof and a lintel
+    const turretRoofMat = new THREE.MeshStandardMaterial({
+      color: 0x060f0b,
+      roughness: 0.5,
+      metalness: 0.6,
+      emissive: new THREE.Color(0x16a34a),
+      emissiveIntensity: 0.9,
+    });
+    for (const sx of [-1, 1]) {
+      const turret = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.9, 16, 12), stone);
+      turret.position.set(sx * 5.4, 8, 10.2);
+      g.add(turret);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 5.5, 12), turretRoofMat);
+      roof.position.set(sx * 5.4, 18.7, 10.2);
+      g.add(roof);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 1.6), stone);
+    lintel.position.set(0, 9.4, 10.2);
+    g.add(lintel);
+
+    // the dark arch of the gate
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.6, 0.4), slitMat);
+    arch.position.set(0, 4.4, 10.3);
+    g.add(arch);
+
+    // two torches either side of the gate
+    const torchMat = new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0xffb347),
+      emissiveIntensity: 4,
+    });
+    for (const sx of [-1, 1]) {
+      const torch = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), torchMat);
+      torch.position.set(sx * 3.2, 9.8, 11.2);
+      g.add(torch);
+      const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.4, 6), stone);
+      bracket.position.set(sx * 3.2, 8.9, 11.2);
+      g.add(bracket);
+    }
+
+    // banners hanging on the keep
+    const bannerMat = new THREE.MeshStandardMaterial({
+      color: 0x2a0a0a,
+      roughness: 0.9,
+      metalness: 0.1,
+      emissive: new THREE.Color(0x7f1d1d),
+      emissiveIntensity: 0.6,
+      side: THREE.DoubleSide,
+    });
+    for (const sx of [-1, 1]) {
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6), bannerMat);
+      banner.position.set(sx * 8.5, 17.5, 8.15);
+      g.add(banner);
+    }
 
     return g;
   }
