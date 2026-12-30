@@ -17,6 +17,13 @@
 
     <div id="hud">
       <div class="brand">PK<span>·</span>3D</div>
+      <div id="stats" class="stats">
+        <div class="stat"><span>STONES</span><b id="stat-stones">0 / 6</b></div>
+        <div class="stat"><span>TIME</span><b id="stat-time">0:00</b></div>
+        <div class="stat"><span>BEST</span><b id="stat-best">—</b></div>
+        <div class="health"><i id="health-bar"></i></div>
+      </div>
+      <div id="objective" class="objective">Collect the six stones</div>
       <div id="minimap-wrap">
         <canvas id="minimap" aria-label="Minimap showing the stations, the car and you"></canvas>
         <span class="minimap-n">N</span>
@@ -27,7 +34,21 @@
 
     <div id="touch" class="touch hidden" aria-hidden="true">
       <div id="stick" class="stick"><span id="knob" class="knob"></span></div>
+      <div class="touch-actions">
+        <button id="btn-blast" class="act small" type="button" aria-label="Blast">✦</button>
+        <button id="btn-dash" class="act small" type="button" aria-label="Dash">»</button>
+        <button id="btn-jump" class="act small" type="button" aria-label="Jump">⤒</button>
+      </div>
       <button id="act" class="act" type="button" aria-label="Interact">E</button>
+    </div>
+
+    <div id="victory" class="victory hidden" role="dialog" aria-modal="true">
+      <div class="victory-card">
+        <p class="eyebrow">DOOMSDAY CLEARED</p>
+        <h2>The sentinel falls.</h2>
+        <p id="victory-stats"></p>
+        <button id="victory-btn" type="button">Play again</button>
+      </div>
     </div>
 
     <div id="panel" class="panel hidden" role="dialog" aria-modal="true">

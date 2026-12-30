@@ -851,12 +851,21 @@ window.addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Escape") closePanel();
+  if (e.code === "KeyF") blast();
+  if (e.code === "KeyQ") portalHop();
+  if (e.code === "Space" && !driving) jump();
+  if (e.code === "ShiftLeft" && !driving) dash();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 
 const startEl = document.getElementById("start");
 const startBtn = document.getElementById("start-btn");
 startBtn.addEventListener("click", () => {
+  initAudio();
+  if (!game.started) {
+    game.started = true;
+    game.startAt = performance.now();
+  }
   if (isTouch) startMobile();
   else controls.lock();
 });
@@ -961,6 +970,13 @@ canvas.addEventListener("pointercancel", (e) => {
 
 actBtn.addEventListener("click", () => tryInteract());
 
+const btnJump = document.getElementById("btn-jump");
+const btnBlast = document.getElementById("btn-blast");
+const btnDash = document.getElementById("btn-dash");
+if (btnJump) btnJump.addEventListener("click", () => jump());
+if (btnBlast) btnBlast.addEventListener("click", () => blast());
+if (btnDash) btnDash.addEventListener("click", () => dash());
+
 const E_VERB = isTouch ? "Tap" : "Press";
 
 /* ------------------------------------------------------------------ */
@@ -1028,6 +1044,474 @@ function tryInteract() {
     return;
   }
   if (nearStation) openPanel(nearStation);
+}
+
+/* ------------------------------------------------------------------ */
+/* Game: stones, powers, patrols, the sentinel, the timer              */
+/* ------------------------------------------------------------------ */
+
+const hud = {
+  stones: document.getElementById("stat-stones"),
+  time: document.getElementById("stat-time"),
+  best: document.getElementById("stat-best"),
+  health: document.getElementById("health-bar"),
+  objective: document.getElementById("objective"),
+  victory: document.getElementById("victory"),
+  victoryStats: document.getElementById("victory-stats"),
+};
+
+const game = {
+  stones: 0,
+  total: 6,
+  health: 100,
+  started: false,
+  startAt: 0,
+  finishAt: 0,
+  finished: false,
+  best: Number(localStorage.getItem("p3d-best") || 0),
+  gateOpen: false,
+  lastHurt: -10,
+  blastReady: 0,
+  dashReady: 0,
+  dashUntil: 0,
+  portalReady: 0,
+};
+
+const POWERS = [
+  "super jump",
+  "dash",
+  "repulsor blast",
+  "portal hop",
+  "car boost",
+  "the gate",
+];
+
+/* ---- sound: small WebAudio synth, no files ---- */
+
+let audioCtx = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+}
+
+function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  const t0 = audioCtx.currentTime;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t0);
+  o.stop(t0 + dur);
+}
+
+const sfx = {
+  pickup() {
+    blip(660, 0.12, "triangle", 0.25);
+    setTimeout(() => blip(990, 0.18, "triangle", 0.22), 90);
+  },
+  jump() {
+    blip(300, 0.18, "sine", 0.16, 620);
+  },
+  dash() {
+    blip(180, 0.2, "sawtooth", 0.12, 520);
+  },
+  blast() {
+    blip(140, 0.22, "square", 0.16, 60);
+  },
+  hurt() {
+    blip(120, 0.25, "sawtooth", 0.2, 60);
+  },
+  thunder() {
+    blip(55, 0.9, "sawtooth", 0.22, 30);
+  },
+  victory() {
+    [523, 659, 784, 1046].forEach((f, i) =>
+      setTimeout(() => blip(f, 0.5, "triangle", 0.2), i * 140)
+    );
+  },
+};
+
+/* ---- the six stones ---- */
+
+const STONE_SPOTS = [
+  [-18, 1.4, -18],
+  [18, 1.4, -18],
+  [-21, 1.4, 7],
+  [21, 1.4, 7],
+  [0, 1.4, 24],
+  [0, 1.4, -32],
+];
+
+const stoneMat = new THREE.MeshStandardMaterial({
+  color: 0x000000,
+  emissive: new THREE.Color(0xffd166),
+  emissiveIntensity: 3.2,
+});
+
+const stones = [];
+for (const [x, y, z] of STONE_SPOTS) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), stoneMat);
+  g.add(core);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.1, 0.05, 8, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0xffd166),
+      emissiveIntensity: 2.2,
+    })
+  );
+  ring.rotation.x = Math.PI / 2;
+  g.add(ring);
+  g.add(new THREE.PointLight(0xffd166, 12, 12, 2));
+  g.position.set(x, y, z);
+  scene.add(g);
+  stones.push({ group: g, core, taken: false, pos: new THREE.Vector3(x, y, z) });
+}
+
+/* ---- patrol bots ---- */
+
+const bots = [];
+const botMat = new THREE.MeshStandardMaterial({
+  color: 0x0b1410,
+  metalness: 0.7,
+  roughness: 0.4,
+  emissive: new THREE.Color(0xef4444),
+  emissiveIntensity: 0.8,
+});
+const botEyeMat = new THREE.MeshStandardMaterial({
+  color: 0x000000,
+  emissive: new THREE.Color(0xff2d55),
+  emissiveIntensity: 4,
+});
+
+for (let i = 0; i < 4; i++) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), botMat));
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), botEyeMat);
+  eye.position.set(0, 0.1, 0.5);
+  g.add(eye);
+  scene.add(g);
+  bots.push({
+    group: g,
+    angle: (i / 4) * Math.PI * 2,
+    radius: 13 + i * 3,
+    speed: 0.22 + i * 0.05,
+    height: 1.3,
+    dead: false,
+    respawnAt: 0,
+  });
+}
+
+/* ---- the gate and the sentinel ---- */
+
+const gate = new THREE.Mesh(
+  new THREE.BoxGeometry(16, 7, 0.6),
+  new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0x22c55e),
+    emissiveIntensity: 2.4,
+    transparent: true,
+    opacity: 0.7,
+  })
+);
+gate.position.set(0, 3.5, -50);
+scene.add(gate);
+
+const gateCollider = world.createCollider(
+  RAPIER.ColliderDesc.cuboid(8, 3.5, 0.4).setTranslation(0, 3.5, -50)
+);
+
+const sentinel = new THREE.Group();
+sentinel.add(
+  new THREE.Mesh(
+    new THREE.IcosahedronGeometry(2.2, 1),
+    new THREE.MeshStandardMaterial({
+      color: 0x0a1410,
+      metalness: 0.8,
+      roughness: 0.3,
+      emissive: new THREE.Color(0x22c55e),
+      emissiveIntensity: 0.7,
+    })
+  )
+);
+const sentinelEye = new THREE.Mesh(
+  new THREE.SphereGeometry(0.6, 12, 10),
+  new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0x22c55e),
+    emissiveIntensity: 5,
+  })
+);
+sentinelEye.position.set(0, 0, 2);
+sentinel.add(sentinelEye);
+const sentinelRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.2, 0.1, 8, 48),
+  new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0x22c55e),
+    emissiveIntensity: 2.2,
+  })
+);
+sentinelRing.rotation.x = Math.PI / 2;
+sentinel.add(sentinelRing);
+sentinel.add(new THREE.PointLight(0x22c55e, 40, 30, 2));
+sentinel.position.set(0, 5, -56);
+sentinel.visible = false;
+scene.add(sentinel);
+
+let sentinelActive = false;
+let sentinelHp = 100;
+
+/* ---- rain ---- */
+
+const RAIN_COUNT = 1600;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(RAIN_COUNT * 3);
+for (let i = 0; i < RAIN_COUNT; i++) {
+  rainPos[i * 3] = (Math.random() - 0.5) * 90;
+  rainPos[i * 3 + 1] = Math.random() * 40;
+  rainPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+}
+rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.Points(
+  rainGeo,
+  new THREE.PointsMaterial({
+    color: 0x86efac,
+    size: 0.16,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  })
+);
+scene.add(rain);
+
+function driftRain(dt) {
+  const arr = rainGeo.attributes.position.array;
+  const fall = 26 * dt;
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    arr[i * 3 + 1] -= fall;
+    if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 40;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---- HUD helpers ---- */
+
+function fmtTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+let lastHudKey = "";
+
+function updateHud() {
+  const ms = game.started
+    ? (game.finished ? game.finishAt : performance.now()) - game.startAt
+    : 0;
+  const key = `${game.stones}|${Math.floor(ms / 1000)}|${Math.round(game.health)}`;
+  if (key === lastHudKey) return;
+  lastHudKey = key;
+  hud.stones.textContent = `${game.stones} / ${game.total}`;
+  hud.time.textContent = fmtTime(ms);
+  hud.best.textContent = game.best ? fmtTime(game.best) : "—";
+  hud.health.style.width = `${Math.max(0, game.health)}%`;
+}
+
+function setObjective(text) {
+  if (hud.objective) hud.objective.textContent = text;
+}
+
+/* ---- damage, pickup, powers ---- */
+
+function hurt(amount) {
+  if (game.finished) return;
+  const now = performance.now() / 1000;
+  if (now - game.lastHurt < 0.9) return;
+  game.lastHurt = now;
+  game.health -= amount;
+  sfx.hurt();
+  if (game.health <= 0) {
+    game.health = 100;
+    playerBody.setTranslation({ x: 0, y: 1.1, z: 12 }, true);
+    setObjective("You were overwhelmed — back at the plaza");
+  }
+}
+
+function collectStone(s) {
+  s.taken = true;
+  s.group.visible = false;
+  game.stones += 1;
+  sfx.pickup();
+
+  if (game.stones >= game.total) {
+    game.gateOpen = true;
+    gate.visible = false;
+    world.removeCollider(gateCollider, true);
+    sentinelActive = true;
+    sentinel.visible = true;
+    setObjective("Destroy the sentinel at the castle");
+  } else {
+    setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
+  }
+}
+
+function jump() {
+  if (game.stones < 1 || driving) return;
+  if (!charCtrl.computedGrounded()) return;
+  vy = 12.5;
+  sfx.jump();
+}
+
+function dash() {
+  if (game.stones < 2 || driving) return;
+  const now = performance.now() / 1000;
+  if (now < game.dashReady) return;
+  game.dashReady = now + 1.2;
+  game.dashUntil = now + 0.3;
+  sfx.dash();
+}
+
+function blast() {
+  if (game.stones < 3 || game.finished) return;
+  const now = performance.now() / 1000;
+  if (now < game.blastReady) return;
+  game.blastReady = now + 0.55;
+  sfx.blast();
+
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const origin = camera.position.clone();
+
+  if (sentinelActive) {
+    const to = sentinel.position.clone().sub(origin);
+    const dist = to.length();
+    if (dist < 45 && to.normalize().dot(dir) > 0.82) {
+      sentinelHp -= 25;
+      sentinelEye.material.emissiveIntensity = 9;
+      setTimeout(() => {
+        sentinelEye.material.emissiveIntensity = 5;
+      }, 120);
+      if (sentinelHp <= 0) win();
+    }
+  }
+
+  for (const b of bots) {
+    if (b.dead) continue;
+    const to = b.group.position.clone().sub(origin);
+    const dist = to.length();
+    if (dist < 26 && to.normalize().dot(dir) > 0.8) {
+      b.dead = true;
+      b.group.visible = false;
+      b.respawnAt = now + 9;
+    }
+  }
+}
+
+function portalHop() {
+  if (game.stones < 4) return;
+  const now = performance.now() / 1000;
+  if (now < game.portalReady) return;
+  game.portalReady = now + 3;
+
+  const t = playerBody.translation();
+  let nearest = 0;
+  let bestD = Infinity;
+  STATIONS.forEach((st, i) => {
+    const d = Math.hypot(t.x - st.pos[0], t.z - st.pos[2]);
+    if (d < bestD) {
+      bestD = d;
+      nearest = i;
+    }
+  });
+  const next = STATIONS[(nearest + 1) % STATIONS.length];
+  playerBody.setTranslation(
+    { x: next.pos[0] + 2.6, y: 1.1, z: next.pos[2] + 2.6 },
+    true
+  );
+  sfx.dash();
+}
+
+function win() {
+  if (game.finished) return;
+  game.finished = true;
+  game.finishAt = performance.now();
+  sentinelActive = false;
+  sentinel.visible = false;
+  sfx.victory();
+
+  const ms = game.finishAt - game.startAt;
+  if (!game.best || ms < game.best) {
+    game.best = ms;
+    localStorage.setItem("p3d-best", String(ms));
+  }
+  hud.victoryStats.textContent = `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}`;
+  hud.victory.classList.remove("hidden");
+}
+
+/* ---- per-frame game update ---- */
+
+function updateGame(dt) {
+  const t = clock.elapsedTime;
+  const now = performance.now() / 1000;
+  const pt = playerBody.translation();
+
+  for (const s of stones) {
+    if (s.taken) continue;
+    s.group.rotation.y += dt * 1.1;
+    s.core.rotation.x += dt * 0.8;
+    s.group.position.y = s.pos.y + Math.sin(t * 2 + s.pos.x) * 0.22;
+    if (Math.hypot(pt.x - s.pos.x, pt.z - s.pos.z) < 1.9) collectStone(s);
+  }
+
+  for (const b of bots) {
+    if (b.dead) {
+      if (now > b.respawnAt) {
+        b.dead = false;
+        b.group.visible = true;
+      }
+      continue;
+    }
+    b.angle += b.speed * dt;
+    const x = Math.cos(b.angle) * b.radius;
+    const z = Math.sin(b.angle) * b.radius;
+    b.group.position.set(x, b.height + Math.sin(t * 3 + b.angle) * 0.12, z);
+    b.group.rotation.y = -b.angle;
+    if (Math.hypot(pt.x - x, pt.z - z) < 1.5) hurt(12);
+  }
+
+  if (sentinelActive) {
+    sentinel.position.y = 5 + Math.sin(t * 1.4) * 0.4;
+    sentinel.rotation.y += dt * 0.5;
+    sentinelRing.rotation.z += dt * 0.8;
+
+    const toP = new THREE.Vector3(
+      pt.x - sentinel.position.x,
+      0,
+      pt.z - sentinel.position.z
+    );
+    const dist = toP.length();
+    if (dist < 70 && dist > 3.4) {
+      toP.normalize();
+      sentinel.position.x += toP.x * 3.2 * dt;
+      sentinel.position.z += toP.z * 3.2 * dt;
+    }
+    if (dist < 3.4) hurt(14);
+  }
+
+  rainGeo.setDrawRange(0, 300 + game.stones * 210);
+  driftRain(dt);
+  updateHud();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1122,6 +1606,29 @@ function drawMinimap() {
     }
   }
 
+  // the six stones
+  for (const st of stones) {
+    if (st.taken) continue;
+    const sx = mapX(st.pos.x);
+    const sy = mapY(st.pos.z);
+    if (Math.hypot(sx - S / 2, sy - S / 2) < S / 2 - 2) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, S * 0.022, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd166";
+      ctx.fill();
+    }
+  }
+
+  // the sentinel
+  if (sentinelActive) {
+    const sx = mapX(sentinel.position.x);
+    const sy = mapY(sentinel.position.z);
+    ctx.beginPath();
+    ctx.arc(sx, sy, S * 0.03, 0, Math.PI * 2);
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+  }
+
   // the heading arrow, always at the centre
   ctx.save();
   ctx.translate(S / 2, S / 2);
@@ -1176,6 +1683,7 @@ function animate() {
 
   driftEmbers(dt);
   driftDebris(dt, clock.elapsedTime);
+  updateGame(dt);
   world.step();
   composer.render();
   drawMinimap();
@@ -1189,7 +1697,8 @@ function walk(dt) {
   forward.normalize();
   right.crossVectors(forward, up).normalize();
 
-  const speed = keys.has("ShiftLeft") ? 9 : 5.5;
+  const dashing = performance.now() / 1000 < game.dashUntil;
+  const speed = (keys.has("ShiftLeft") ? 9 : 5.5) * (dashing ? 3 : 1);
   let dx = 0;
   let dz = 0;
 
@@ -1294,7 +1803,11 @@ function driveCar(dt) {
   carSpeed *= Math.pow(1 - CAR.drag, dt);
   if (Math.abs(carSpeed) < 0.05 && throttle === 0) carSpeed = 0;
 
-  carSpeed = Math.max(-CAR.reverseSpeed, Math.min(CAR.maxSpeed, carSpeed));
+  const boost = keys.has("ShiftLeft") && game.stones >= 5 ? 1.5 : 1;
+  carSpeed = Math.max(
+    -CAR.reverseSpeed,
+    Math.min(CAR.maxSpeed * boost, carSpeed)
+  );
 
   // steering only bites when the car is moving
   const steerFactor = Math.min(Math.abs(carSpeed) / 9, 1);
@@ -1335,7 +1848,10 @@ function syncCarMesh() {
 }
 
 // small hook so a headless test can drive the car without pointer lock
-window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, state: () => ({ carSpeed, driving, carYaw }) };
+const victoryBtn = document.getElementById("victory-btn");
+if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
+
+window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
 
 animate();
 
