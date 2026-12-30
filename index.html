@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prathamesh Kulkarni — 3D Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="hud">
+      <div class="brand">PK<span>·</span>3D</div>
+      <div id="prompt" class="prompt hidden"></div>
+      <div class="hint">WASD move · mouse look · E interact · Esc release</div>
+    </div>
+
+    <div id="panel" class="panel hidden" role="dialog" aria-modal="true">
+      <button id="panel-close" aria-label="Close panel">×</button>
+      <h2 id="panel-title"></h2>
+      <div id="panel-body"></div>
+    </div>
+
+    <div id="start" class="start">
+      <div class="start-card">
+        <p class="eyebrow">3D PORTFOLIO</p>
+        <h1>Prathamesh Kulkarni</h1>
+        <p class="sub">
+          Full-stack &amp; AI engineer. Walk the plaza, read the four stations.
+        </p>
+        <button id="start-btn">Click to enter</button>
+        <p class="small">WASD to move · mouse to look · E to open a station</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
