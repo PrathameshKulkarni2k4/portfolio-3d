@@ -17,6 +17,8 @@ body {
   color: var(--ink);
   font-family: Inter, system-ui, sans-serif;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 #scene {
@@ -25,6 +27,12 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  /* without this the browser turns a swipe into a scroll and cancels the
+     pointer stream (pointercancel), so drag-to-look dies after a few pixels */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .hidden {
