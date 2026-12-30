@@ -1669,6 +1669,7 @@ const CAR = {
 
 function buildCarMesh() {
   const group = new THREE.Group();
+  const tails = [];
 
   const paint = new THREE.MeshStandardMaterial({
     color: 0x141824,
@@ -1732,6 +1733,7 @@ function buildCarMesh() {
     );
     tail.position.set(x, 0.02, -2.12);
     group.add(tail);
+    tails.push(tail);
   }
 
   // wheels
@@ -1762,7 +1764,7 @@ function buildCarMesh() {
   group.add(beam);
   group.add(beam.target);
 
-  return { group, wheels };
+  return { group, wheels, tails };
 }
 
 const carMesh = buildCarMesh();
@@ -1996,10 +1998,27 @@ function updateHero(dt) {
   hero.position.set(t.x, t.y - 0.95, t.z);
   hero.visible = !driving;
 
+  // airborne lean, a squash and a puff of dust on landing
+  const grounded = charCtrl.computedGrounded();
+  if (grounded && !wasGrounded) {
+    burstAt(t.x, 0.12, t.z, 0xffd9a0);
+    landSquash = 0.26;
+  }
+  wasGrounded = grounded;
+  hero.rotation.x = grounded ? 0 : -0.16;
+  if (landSquash > 0) {
+    landSquash -= dt;
+    hero.scale.y = 1 - Math.sin(Math.max(landSquash, 0) * 12) * 0.12;
+  } else {
+    hero.scale.y = 1;
+  }
+
   // the torch comes out once the sun is down, or whenever you switch it on
   const torchLit = torchOn && nightFactor > 0.15 && !driving;
   torchGroup.visible = torchLit;
-  torchLight.intensity = torchLit ? 24 + nightFactor * 14 : 0;
+  torchLight.intensity = torchLit
+    ? (24 + nightFactor * 14) * (0.88 + Math.random() * 0.24)
+    : 0;
 
   torchPool.visible = torchLit;
   if (torchLit) {
@@ -2423,6 +2442,39 @@ function initAudio() {
   if (!AC) return;
   audioCtx = new AC();
   startAmbience();
+  loadSoundFiles();
+}
+
+const soundBuffers = {};
+
+async function loadSoundFiles() {
+  if (!audioCtx) return;
+  for (const name of ["wind", "step1", "step2", "step3"]) {
+    try {
+      const res = await fetch(`${ASSET_BASE}audio/${name}.wav`);
+      const buf = await res.arrayBuffer();
+      soundBuffers[name] = await audioCtx.decodeAudioData(buf);
+    } catch {
+      /* fall back to the synth */
+    }
+  }
+  if (soundBuffers.wind) {
+    if (windSource) {
+      try {
+        windSource.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = soundBuffers.wind;
+    src.loop = true;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.55;
+    src.connect(g).connect(audioCtx.destination);
+    src.start();
+    windSource = src;
+  }
 }
 
 function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
@@ -2477,6 +2529,19 @@ function startAmbience() {
 
 function footstep() {
   if (!audioCtx) return;
+
+  if (soundBuffers.step1) {
+    const names = ["step1", "step2", "step3"].filter((n) => soundBuffers[n]);
+    const src = audioCtx.createBufferSource();
+    src.buffer = soundBuffers[names[Math.floor(Math.random() * names.length)]];
+    src.playbackRate.value = 0.85 + Math.random() * 0.3;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.6;
+    src.connect(g).connect(audioCtx.destination);
+    src.start();
+    return;
+  }
+
   const o = audioCtx.createOscillator();
   const g = audioCtx.createGain();
   o.type = "triangle";
@@ -2664,6 +2729,45 @@ sentinel.visible = false;
 scene.add(sentinel);
 
 let sentinelActive = false;
+let sentinelShotTimer = 3;
+let sentinelChargeTimer = 9;
+let sentinelCharge = 0;
+
+// glowing bolts the sentinel fires at you
+const sentinelShots = [];
+{
+  const shotGeo = new THREE.SphereGeometry(0.32, 10, 8);
+  const shotMat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0xff5a3c),
+    emissiveIntensity: 4,
+  });
+  for (let i = 0; i < 6; i++) {
+    const mesh = new THREE.Mesh(shotGeo, shotMat);
+    mesh.visible = false;
+    scene.add(mesh);
+    sentinelShots.push({ mesh, active: false, vel: new THREE.Vector3(), life: 0 });
+  }
+}
+
+// everything the restore needs is declared by now
+const SAVE_KEY = "p3d-save-v1";
+restoreProgress();
+
+function fireSentinelShot() {
+  const shot = sentinelShots.find((x) => !x.active);
+  if (!shot) return;
+  const pt = playerBody.translation();
+  shot.active = true;
+  shot.life = 3;
+  shot.mesh.visible = true;
+  shot.mesh.position.copy(sentinel.position);
+  shot.vel
+    .set(pt.x - sentinel.position.x, pt.y + 0.6 - sentinel.position.y, pt.z - sentinel.position.z)
+    .normalize()
+    .multiplyScalar(18);
+  blip(180, 0.18, "square", 0.14, 80);
+}
 let sentinelHp = 100;
 
 /* ---- rain ---- */
@@ -2787,6 +2891,52 @@ function burstAt(x, y, z, color) {
   burstT = 0.7;
 }
 
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        taken: stones.map((st) => st.taken),
+        best: game.best,
+      })
+    );
+  } catch {
+    /* storage may be blocked */
+  }
+}
+
+function restoreProgress() {
+  let data = null;
+  try {
+    data = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+  } catch {
+    data = null;
+  }
+  if (!data || !Array.isArray(data.taken)) return;
+
+  stones.forEach((st, i) => {
+    if (!data.taken[i]) return;
+    st.taken = true;
+    st.core.visible = false;
+    st.ring.visible = false;
+    st.light.intensity = 0;
+  });
+  game.stones = stones.filter((st) => st.taken).length;
+  syncPowerButtons();
+
+  if (game.stones >= game.total) {
+    game.gateOpen = true;
+    gate.visible = false;
+    world.removeCollider(gateCollider, true);
+    sentinelActive = true;
+    sentinel.visible = true;
+    sentinelLight.intensity = 40;
+    setObjective("Destroy the sentinel at the castle");
+  } else if (game.stones > 0) {
+    setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
+  }
+}
+
 function collectStone(s) {
   s.taken = true;
   // hide the meshes but keep the light in the scene: removing a light makes
@@ -2811,6 +2961,7 @@ function collectStone(s) {
   } else {
     setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
   }
+  saveProgress();
 }
 
 function jump() {
@@ -2948,12 +3099,50 @@ function updateGame(dt) {
       pt.z - sentinel.position.z
     );
     const dist = toP.length();
+
+    // charge: it winds up, then rushes you
+    sentinelChargeTimer -= dt;
+    if (sentinelChargeTimer <= 0 && dist < 45) {
+      sentinelChargeTimer = 9;
+      sentinelCharge = 1.1;
+      sfx.sentinel();
+    }
+    if (sentinelCharge > 0) sentinelCharge -= dt;
+
+    const chaseSpeed = sentinelCharge > 0 ? 13 : 3.2;
     if (dist < 70 && dist > 3.4) {
       toP.normalize();
-      sentinel.position.x += toP.x * 3.2 * dt;
-      sentinel.position.z += toP.z * 3.2 * dt;
+      sentinel.position.x += toP.x * chaseSpeed * dt;
+      sentinel.position.z += toP.z * chaseSpeed * dt;
     }
     if (dist < 3.4) hurt(14);
+
+    // a bolt every few seconds
+    sentinelShotTimer -= dt;
+    if (sentinelShotTimer <= 0 && dist < 45) {
+      sentinelShotTimer = 2.6;
+      fireSentinelShot();
+    }
+  }
+
+  // bolts in flight
+  for (const shot of sentinelShots) {
+    if (!shot.active) continue;
+    shot.life -= dt;
+    shot.mesh.position.addScaledVector(shot.vel, dt);
+    const d = Math.hypot(
+      shot.mesh.position.x - pt.x,
+      shot.mesh.position.y - (pt.y + 0.6),
+      shot.mesh.position.z - pt.z
+    );
+    if (d < 1.2) {
+      hurt(10);
+      shot.active = false;
+      shot.mesh.visible = false;
+    } else if (shot.life <= 0) {
+      shot.active = false;
+      shot.mesh.visible = false;
+    }
   }
 
   if (burstT > 0) {
@@ -2985,6 +3174,67 @@ function sizeMinimap() {
 sizeMinimap();
 
 const MM_RANGE = 42; // world units from the centre to the edge
+
+const markerEl = document.getElementById("marker");
+const markerArrow = document.getElementById("marker-arrow");
+const markerDist = document.getElementById("marker-dist");
+
+function updateMarker() {
+  if (!markerEl) return;
+  const pt = playerBody.translation();
+
+  let target = null;
+  if (sentinelActive) {
+    target = tmpB.copy(sentinel.position);
+  } else {
+    let best = null;
+    let bd = Infinity;
+    for (const s of stones) {
+      if (s.taken) continue;
+      const d = Math.hypot(s.pos.x - pt.x, s.pos.z - pt.z);
+      if (d < bd) {
+        bd = d;
+        best = s;
+      }
+    }
+    if (best) target = tmpB.copy(best.pos);
+  }
+
+  if (!target) {
+    markerEl.classList.add("hidden");
+    return;
+  }
+  markerEl.classList.remove("hidden");
+
+  const dist = Math.hypot(target.x - pt.x, target.z - pt.z);
+  markerDist.textContent = `${Math.round(dist)} m`;
+
+  const v = tmpA.copy(target).project(camera);
+  let x = v.x;
+  let y = v.y;
+  const behind = v.z > 1;
+  if (behind) {
+    x = -x;
+    y = -y;
+  }
+
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const onScreen = !behind && Math.abs(x) < 0.85 && Math.abs(y) < 0.8;
+
+  if (onScreen) {
+    markerEl.style.transform = `translate(${(x * 0.5 + 0.5) * W}px, ${(-y * 0.5 + 0.5) * H}px)`;
+    markerArrow.style.transform = "rotate(0deg)";
+    markerEl.classList.add("onscreen");
+  } else {
+    const ang = Math.atan2(y, x);
+    const sx = W / 2 + Math.cos(ang) * W * 0.42;
+    const sy = H / 2 - Math.sin(ang) * H * 0.38;
+    markerEl.style.transform = `translate(${sx}px, ${sy}px)`;
+    markerArrow.style.transform = `rotate(${90 - (ang * 180) / Math.PI}deg)`;
+    markerEl.classList.remove("onscreen");
+  }
+}
 
 function drawMinimap() {
   const S = mm.width;
@@ -3136,6 +3386,8 @@ const tmpB = new THREE.Vector3();
 
 let bobPhase = 0;
 let shake = 0;
+let wasGrounded = true;
+let landSquash = 0;
 let fovTarget = 70;
 let frameCount = 0;
 let vy = 0;
@@ -3244,7 +3496,10 @@ function animate() {
   world.step();
   composer.render();
   frameCount += 1;
-  if (frameCount % 2 === 0) drawMinimap();
+  if (frameCount % 2 === 0) {
+    drawMinimap();
+    updateMarker();
+  }
 }
 
 function walk(dt) {
@@ -3411,6 +3666,13 @@ function driveCar(dt) {
   for (const w of carMesh.wheels) w.rotation.x += spin;
 
   fovTarget = 70 + Math.min(Math.abs(carSpeed) / 24, 1) * 4 + (boost > 1 ? 6 : 0);
+
+  if (carMesh.tails) {
+    const braking = keys.has("Space");
+    for (const tail of carMesh.tails) {
+      tail.material.emissiveIntensity = braking ? 8 : 3;
+    }
+  }
 
   // chase camera
   const ct = carBody.translation();
