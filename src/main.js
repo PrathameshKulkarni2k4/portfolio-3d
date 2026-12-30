@@ -4,6 +4,8 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 
@@ -1222,6 +1224,7 @@ function buildCarMesh() {
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 4.2), paint);
   body.position.y = 0;
+  body.userData.placeholder = true;
   group.add(body);
 
   const cabin = new THREE.Mesh(
@@ -1235,6 +1238,7 @@ function buildCarMesh() {
     })
   );
   cabin.position.set(0, 0.5, -0.15);
+  cabin.userData.placeholder = true;
   group.add(cabin);
 
   // underglow
@@ -1290,6 +1294,7 @@ function buildCarMesh() {
   ]) {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
     w.position.set(x, -0.15, z);
+    w.userData.placeholder = true;
     group.add(w);
     wheels.push(w);
   }
@@ -1306,6 +1311,52 @@ function buildCarMesh() {
 
 const carMesh = buildCarMesh();
 scene.add(carMesh.group);
+
+// the real car: three.js's Ferrari 458 glb (MIT), swapped in over the placeholder
+const draco = new DRACOLoader();
+draco.setDecoderPath("/draco/");
+const carLoader = new GLTFLoader();
+carLoader.setDRACOLoader(draco);
+
+carLoader.load(
+  "/models/car.glb",
+  (gltf) => {
+    const model = gltf.scene;
+
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const scale = 4.2 / Math.max(size.x, size.z);
+    model.scale.setScalar(scale);
+    model.rotation.y = Math.PI; // the model faces -z, our car faces +z
+
+    const box2 = new THREE.Box3().setFromObject(model);
+    const centre = new THREE.Vector3();
+    box2.getCenter(centre);
+    model.position.x -= centre.x;
+    model.position.z -= centre.z;
+    model.position.y -= box2.min.y + 0.45; // wheels on the ground
+
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material) o.material.envMapIntensity = 1.4;
+    });
+
+    model.traverse((o) => {
+      if (/^wheel_(fl|fr|rl|rr)$/.test(o.name)) carMesh.wheels.push(o);
+    });
+
+    carMesh.group.traverse((o) => {
+      if (o.userData.placeholder) o.visible = false;
+    });
+
+    carMesh.group.add(model);
+  },
+  undefined,
+  (err) => console.warn("car model failed to load", err)
+);
 
 /* ------------------------------------------------------------------ */
 /* Rapier physics (WASM)                                               */
@@ -2529,7 +2580,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   addGlow(0, 9.5, -2, 0x7dffc0, 12, 0.25);
 }
 
-window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
+window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
 
 animate();
 
