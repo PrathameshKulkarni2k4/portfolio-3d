@@ -3,6 +3,7 @@ import { PointerLockControls } from "three/examples/jsm/controls/PointerLockCont
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 
 /* ------------------------------------------------------------------ */
@@ -96,11 +97,11 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.35;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x04130c);
-scene.fog = new THREE.FogExp2(0x0a2418, 0.013);
+scene.background = new THREE.Color(0x03080e);
+scene.fog = new THREE.FogExp2(0x08181c, 0.013);
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -115,11 +116,44 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.9,
-  0.6,
-  0.15
+  0.55,
+  0.55,
+  0.34
 );
 composer.addPass(bloom);
+
+// filmic finish: vignette + a little grain
+const VignetteGrain = {
+  uniforms: {
+    tDiffuse: { value: null },
+    time: { value: 0 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float time;
+    varying vec2 vUv;
+    float rand(vec2 co) {
+      return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float d = distance(vUv, vec2(0.5));
+      float vig = smoothstep(0.9, 0.25, d);
+      c.rgb *= mix(0.78, 1.0, vig);
+      c.rgb += (rand(vUv + fract(time)) - 0.5) * 0.02;
+      gl_FragColor = c;
+    }
+  `,
+};
+const vignette = new ShaderPass(VignetteGrain);
+composer.addPass(vignette);
 
 setLoading(25, "Lighting the fog…");
 
@@ -133,9 +167,9 @@ const skyDome = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x02060a) },
-      mid: { value: new THREE.Color(0x073024) },
-      low: { value: new THREE.Color(0x1c6b45) },
+      top: { value: new THREE.Color(0x02050c) },
+      mid: { value: new THREE.Color(0x061c26) },
+      low: { value: new THREE.Color(0x0d3a3c) },
     },
     vertexShader: `
       varying vec3 vPos;
@@ -160,6 +194,27 @@ const skyDome = new THREE.Mesh(
 );
 skyDome.renderOrder = -1;
 scene.add(skyDome);
+
+// the moon, low over the towers
+const moonDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(9, 24, 18),
+  new THREE.MeshBasicMaterial({ color: 0xdfe9ff })
+);
+moonDisc.position.set(-90, 90, -190);
+scene.add(moonDisc);
+
+const moonHalo = new THREE.Mesh(
+  new THREE.SphereGeometry(22, 24, 18),
+  new THREE.MeshBasicMaterial({
+    color: 0x9fc6ff,
+    transparent: true,
+    opacity: 0.07,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+);
+moonHalo.position.copy(moonDisc.position);
+scene.add(moonHalo);
 
 // a scatter of stars high on the dome
 {
@@ -194,10 +249,10 @@ scene.add(skyDome);
 /* Lights + ground                                                     */
 /* ------------------------------------------------------------------ */
 
-const hemi = new THREE.HemisphereLight(0x7ef0b4, 0x0a1a12, 1.25);
+const hemi = new THREE.HemisphereLight(0x8fb6c9, 0x0a1418, 1.55);
 scene.add(hemi);
 
-const moon = new THREE.DirectionalLight(0x9ff5c0, 1.5);
+const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
 moon.position.set(-20, 40, 18);
 scene.add(moon);
 
@@ -213,14 +268,39 @@ scene.add(plazaFill);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(240, 240),
-  new THREE.MeshStandardMaterial({ color: 0x08170f, roughness: 0.42, metalness: 0.35 })
+  new THREE.MeshStandardMaterial({ color: 0x121d25, roughness: 0.45, metalness: 0.4 })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(240, 60, 0x1f5c3a, 0x0d2418);
+const grid = new THREE.GridHelper(240, 60, 0x1c3a44, 0x0d1b22);
 grid.position.y = 0.01;
 scene.add(grid);
+
+// a stone plaza disc under the monument
+const plaza = new THREE.Mesh(
+  new THREE.CircleGeometry(26, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x1b2832,
+    roughness: 0.42,
+    metalness: 0.45,
+  })
+);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.y = 0.02;
+scene.add(plaza);
+
+const plazaRim = new THREE.Mesh(
+  new THREE.RingGeometry(25.5, 26, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0x2dd4bf),
+    emissiveIntensity: 0.9,
+  })
+);
+plazaRim.rotation.x = -Math.PI / 2;
+plazaRim.position.y = 0.03;
+scene.add(plazaRim);
 
 /* ------------------------------------------------------------------ */
 /* Buildings ring                                                      */
@@ -228,20 +308,26 @@ scene.add(grid);
 
 function makeWindowTexture() {
   const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 128;
+  c.width = 128;
+  c.height = 256;
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, 64, 128);
+  ctx.fillRect(0, 0, 128, 256);
+
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 8; x++) {
-      if (Math.random() < 0.42) {
-        const a = 0.45 + Math.random() * 0.55;
-        ctx.fillStyle = `rgba(150, 255, 190, ${a})`;
-        ctx.fillRect(x * 8 + 1.5, y * 8 + 2, 5, 4);
+      const r = Math.random();
+      if (r < 0.42) {
+        const warm = Math.random() < 0.78;
+        const a = 0.3 + Math.random() * 0.55;
+        ctx.fillStyle = warm
+          ? `rgba(255, 214, 150, ${a})`
+          : `rgba(170, 220, 255, ${a})`;
+        ctx.fillRect(x * 16 + 4, y * 16 + 4, 9, 9);
       }
     }
   }
+
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
@@ -257,60 +343,116 @@ const windowTexture = makeWindowTexture();
 const buildings = [];
 const rng = mulberry32(7);
 
+const towerStone = new THREE.MeshStandardMaterial({
+  color: 0x18222c,
+  roughness: 0.9,
+  metalness: 0.1,
+});
+const roofMat = new THREE.MeshStandardMaterial({
+  color: 0x121a22,
+  roughness: 0.8,
+  metalness: 0.2,
+});
+
 for (let i = 0; i < 46; i++) {
   const angle = (i / 46) * Math.PI * 2 + rng() * 0.25;
   const radius = 22 + rng() * 22;
-  const w = 3 + rng() * 4;
-  const d = 3 + rng() * 4;
-  const h = 6 + rng() * 22;
+  const w = 3.2 + rng() * 3.6;
+  const d = 3.2 + rng() * 3.6;
+  const h = 7 + rng() * 22;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
 
   const winTex = windowTexture.clone();
   winTex.needsUpdate = true;
-  winTex.repeat.set(Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 4)));
+  winTex.repeat.set(
+    Math.max(1, Math.round(w / 3.2)),
+    Math.max(1, Math.round(h / 3.2))
+  );
 
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x0a1410,
-    roughness: 0.6,
-    metalness: 0.55,
-    emissive: new THREE.Color(0x9dffc4),
-    emissiveIntensity: 0.62,
+  const facade = new THREE.MeshStandardMaterial({
+    color: 0x1b2632,
+    roughness: 0.82,
+    metalness: 0.12,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.85,
     emissiveMap: winTex,
   });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  const x = Math.cos(angle) * radius;
-  const z = Math.sin(angle) * radius;
-  mesh.position.set(x, h / 2, z);
-  mesh.rotation.y = rng() * Math.PI;
-  scene.add(mesh);
 
-  // neon window band near the top
-  const bandColor = [0x22c55e, 0x84cc16, 0xf59e0b, 0x16a34a][i % 4];
-  const band = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 0.12, 0.2, d + 0.12),
+  // shaft
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), facade);
+  shaft.position.set(x, h / 2, z);
+  scene.add(shaft);
+
+  // stone plinth at the base
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 1.1, 2.2, d + 1.1),
+    towerStone
+  );
+  plinth.position.set(x, 1.1, z);
+  scene.add(plinth);
+
+  // cornice under the roof line
+  const cornice = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5),
+    towerStone
+  );
+  cornice.position.set(x, h - 0.5, z);
+  scene.add(cornice);
+
+  // a stepped setback on the taller towers
+  let top = h;
+  if (h > 16) {
+    const tierH = 2.5 + rng() * 3;
+    const tier = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.72, tierH, d * 0.72),
+      facade
+    );
+    tier.position.set(x, h + tierH / 2, z);
+    scene.add(tier);
+    top = h + tierH;
+  }
+
+  // roof box, then a mast with a beacon
+  const roofBox = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.45, 1.1, d * 0.45),
+    roofMat
+  );
+  roofBox.position.set(x, top + 0.55, z);
+  scene.add(roofBox);
+
+  const mastH = 3 + rng() * 4;
+  const mast = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.07, mastH, 6),
+    roofMat
+  );
+  mast.position.set(x, top + 1.1 + mastH / 2, z);
+  scene.add(mast);
+
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 8, 6),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
-      emissive: new THREE.Color(bandColor),
-      emissiveIntensity: 2.2,
+      emissive: new THREE.Color(0xff5a3c),
+      emissiveIntensity: 3.5,
     })
   );
-  band.position.set(x, h - 0.8, z);
-  band.rotation.y = mesh.rotation.y;
-  scene.add(band);
+  beacon.position.set(x, top + 1.1 + mastH, z);
+  scene.add(beacon);
 
-  // a dark spire crowning each tower
-  const spire = new THREE.Mesh(
-    new THREE.ConeGeometry(Math.min(w, d) * 0.42, 4 + rng() * 5, 6),
-    new THREE.MeshStandardMaterial({
-      color: 0x08110d,
-      roughness: 0.5,
-      metalness: 0.7,
-      emissive: new THREE.Color(0x0a2a19),
-      emissiveIntensity: 0.8,
-    })
-  );
-  spire.position.set(x, h + 2, z);
-  spire.rotation.y = mesh.rotation.y;
-  scene.add(spire);
+  // one thin warm light band on some towers
+  if (i % 3 === 0) {
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.08, 0.12, d + 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0x000000,
+        emissive: new THREE.Color(i % 2 ? 0xffc27a : 0x7dd3fc),
+        emissiveIntensity: 1.4,
+      })
+    );
+    band.position.set(x, h - 1.4, z);
+    scene.add(band);
+  }
 
   buildings.push({ x, z, w, d, h });
 }
@@ -348,18 +490,18 @@ for (const st of STATIONS) {
     new THREE.MeshStandardMaterial({
       color: 0x0a0c14,
       emissive: new THREE.Color(st.color),
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.3,
     })
   );
   pad.position.set(x, 0.06, z);
   scene.add(pad);
 
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.9, 0.05, 12, 64),
+    new THREE.TorusGeometry(1.9, 0.04, 12, 64),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
       emissive: new THREE.Color(st.color),
-      emissiveIntensity: 2.4,
+      emissiveIntensity: 1.1,
     })
   );
   ring.rotation.x = Math.PI / 2;
@@ -367,11 +509,11 @@ for (const st of STATIONS) {
   scene.add(ring);
 
   const pillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8),
+    new THREE.CylinderGeometry(0.04, 0.04, 3.2, 8),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
       emissive: new THREE.Color(st.color),
-      emissiveIntensity: 1.6,
+      emissiveIntensity: 0.8,
     })
   );
   pillar.position.set(x, 1.6, z);
@@ -381,7 +523,7 @@ for (const st of STATIONS) {
   label.position.set(x, 3.9, z);
   scene.add(label);
 
-  const light = new THREE.PointLight(st.color, 14, 20, 2);
+  const light = new THREE.PointLight(st.color, 9, 18, 2);
   light.position.set(x, 3.2, z);
   scene.add(light);
 
@@ -471,8 +613,18 @@ scene.add(castle);
 // lamps round the plaza
 const lampMat = new THREE.MeshStandardMaterial({
   color: 0x000000,
-  emissive: new THREE.Color(0x86efac),
+  emissive: new THREE.Color(0xffd9a0),
   emissiveIntensity: 3.2,
+});
+
+// soft additive cone under each lamp so the light reads as volume
+const lampConeMat = new THREE.MeshBasicMaterial({
+  color: 0xffd9a0,
+  transparent: true,
+  opacity: 0.022,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  side: THREE.DoubleSide,
 });
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x0b1510, roughness: 0.6, metalness: 0.7 });
 
@@ -489,8 +641,15 @@ for (let i = 0; i < 8; i++) {
   bulb.position.set(x, 4.8, z);
   scene.add(bulb);
 
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(1.7, 4.2, 18, 1, true),
+    lampConeMat
+  );
+  cone.position.set(x, 2.5, z);
+  scene.add(cone);
+
   if (i % 2 === 0) {
-    const l = new THREE.PointLight(0x86efac, 22, 26, 2);
+    const l = new THREE.PointLight(0xffd9a0, 22, 26, 2);
     l.position.set(x, 4.8, z);
     scene.add(l);
   }
@@ -655,11 +814,11 @@ function buildDoomMonument() {
   g.add(step);
 
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(3.4, 0.08, 12, 64),
+    new THREE.TorusGeometry(3.4, 0.06, 12, 64),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
       emissive: new THREE.Color(DOOM_GREEN),
-      emissiveIntensity: 3,
+      emissiveIntensity: 1.3,
     })
   );
   ring.rotation.x = Math.PI / 2;
@@ -699,7 +858,7 @@ function buildDoomMonument() {
     g.add(eye);
   }
 
-  const light = new THREE.PointLight(DOOM_GREEN, 24, 30, 2);
+  const light = new THREE.PointLight(DOOM_GREEN, 14, 26, 2);
   light.position.set(0, 4.5, 3.5);
   g.add(light);
 
@@ -729,7 +888,7 @@ scene.add(rift);
 /* Embers drifting up through the ruins                                */
 /* ------------------------------------------------------------------ */
 
-const EMBER_COUNT = 600;
+const EMBER_COUNT = 320;
 const emberGeo = new THREE.BufferGeometry();
 const emberPos = new Float32Array(EMBER_COUNT * 3);
 const emberSpeed = new Float32Array(EMBER_COUNT);
@@ -745,10 +904,10 @@ emberGeo.setAttribute("position", new THREE.BufferAttribute(emberPos, 3));
 const embers = new THREE.Points(
   emberGeo,
   new THREE.PointsMaterial({
-    color: 0x4ade80,
-    size: 0.42,
+    color: 0x9be8c0,
+    size: 0.3,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.5,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
