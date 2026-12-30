@@ -1444,6 +1444,129 @@ function updateSecret(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Lore notes: eight pages hidden round the ruins                      */
+/* ------------------------------------------------------------------ */
+
+const NOTES = [
+  {
+    title: "TiffinSplit",
+    text: "A calculator-only tiffin splitter. Supabase and Vercel, no payments, built because splitting a mess bill should not need an app store.",
+  },
+  {
+    title: "RoomBuddy",
+    text: "Student room booking around PCMC and Pune — listings, map, booking flow, modelled on Stanza Living and Zolo.",
+  },
+  {
+    title: "DigiPanchayat",
+    text: "A panchayat portal: grievances with NLP, scheme eligibility, OCR form filling, a voice assistant and tax payments.",
+  },
+  {
+    title: "This ruin",
+    text: "three.js, Rapier physics in WASM, a day-night cycle, weather, a boss fight — built free and deployed on GitHub Pages.",
+  },
+  {
+    title: "Lamplighter",
+    text: "A Rust and Bevy roguelike. You carry a lamp and plant it to hold back shadows; oil is the only currency.",
+  },
+  {
+    title: "Wanderer",
+    text: "A GTA-like Lohagad fort game in Rust and Bevy, compiled to WASM and played in the browser.",
+  },
+  {
+    title: "Freefall",
+    text: "An open-source Windows automation agent. I work on the Rust port and the Windows verification path.",
+  },
+  {
+    title: "The plain portfolio",
+    text: "The fast, recruiter-first site — the escape hatch from this ruin. Add ?classic to the URL to jump to it.",
+  },
+];
+
+const noteItems = [];
+{
+  const nr = mulberry32(worldSeed + 55);
+  const pageGeo = new THREE.PlaneGeometry(0.5, 0.66);
+  const pageMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1a22,
+    emissive: new THREE.Color(0x7dd3fc),
+    emissiveIntensity: 1.4,
+    side: THREE.DoubleSide,
+  });
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0x7dd3fc),
+    emissiveIntensity: 1.1,
+  });
+
+  for (let i = 0; i < NOTES.length; i++) {
+    const a = (i / NOTES.length) * Math.PI * 2 + nr() * 0.6;
+    const r = 15 + nr() * 9;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(pageGeo, pageMat));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 6, 24), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+    g.position.set(x, 1.5, z);
+    scene.add(g);
+
+    noteItems.push({
+      group: g,
+      taken: false,
+      pos: new THREE.Vector3(x, 1.5, z),
+      title: NOTES[i].title,
+      text: NOTES[i].text,
+    });
+  }
+}
+
+const notePanel = document.getElementById("note-panel");
+const noteTitleEl = document.getElementById("note-title");
+const noteTextEl = document.getElementById("note-text");
+const noteStatEl = document.getElementById("stat-notes");
+let noteTimer = 0;
+
+function showNote(note) {
+  if (!notePanel) return;
+  if (noteTitleEl) noteTitleEl.textContent = note.title;
+  if (noteTextEl) noteTextEl.textContent = note.text;
+  notePanel.classList.remove("hidden");
+  noteTimer = 8;
+}
+
+function updateNotes(dt, t) {
+  const pt = playerBody.translation();
+  let found = 0;
+
+  for (const n of noteItems) {
+    if (n.taken) {
+      found += 1;
+      continue;
+    }
+    n.group.rotation.y += dt * 0.8;
+    n.group.position.y = n.pos.y + Math.sin(t * 1.5 + n.pos.x) * 0.15;
+
+    if (Math.hypot(pt.x - n.pos.x, pt.z - n.pos.z) < 2.2) {
+      n.taken = true;
+      n.group.visible = false;
+      burstAt(n.pos.x, 0.4, n.pos.z, 0x7dd3fc);
+      sfx.pickup();
+      showNote(n);
+      saveProgress();
+    }
+  }
+
+  if (noteStatEl) noteStatEl.textContent = `${found} / ${noteItems.length}`;
+
+  if (noteTimer > 0) {
+    noteTimer -= dt;
+    if (noteTimer <= 0 && notePanel) notePanel.classList.add("hidden");
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -2627,6 +2750,7 @@ function saveProgress() {
       SAVE_KEY,
       JSON.stringify({
         taken: stones.map((st) => st.taken),
+        notes: noteItems.map((n) => n.taken),
         best: game.best,
       })
     );
@@ -2651,6 +2775,15 @@ function restoreProgress() {
     st.ring.visible = false;
     st.light.intensity = 0;
   });
+  if (Array.isArray(data.notes)) {
+    data.notes.forEach((taken, i) => {
+      if (taken && noteItems[i]) {
+        noteItems[i].taken = true;
+        noteItems[i].group.visible = false;
+      }
+    });
+  }
+
   game.stones = stones.filter((st) => st.taken).length;
   syncPowerButtons();
 
@@ -3208,6 +3341,7 @@ function animate() {
   updateGuides(dt, clock.elapsedTime);
   updateBirds(dt, clock.elapsedTime);
   updateSecret(dt, clock.elapsedTime);
+  updateNotes(dt, clock.elapsedTime);
   updateHero(dt);
   cinematicCamera(dt);
 
@@ -3227,7 +3361,7 @@ function animate() {
   }
 
   // a short shake when something hits you
-  if (shake > 0) {
+  if (shake > 0 && !settings.reduceMotion) {
     shake = Math.max(0, shake - dt);
     const s = shake * 0.5;
     camera.position.x += (Math.random() - 0.5) * s;
@@ -3337,7 +3471,7 @@ function walk(dt) {
 
   // third-person camera: behind the hero, along the way you are looking
   if (len > 0) bobPhase += dt * (dashing ? 17 : 11);
-  const bob = len > 0 ? Math.sin(bobPhase) * 0.03 : 0;
+  const bob = len > 0 && !settings.reduceMotion ? Math.sin(bobPhase) * 0.03 : 0;
 
   camera.getWorldDirection(tmpA);
   tmpA.y = 0;
@@ -3520,6 +3654,56 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   addGlow(0, 9.5, -2, 0xffd9a0, 12, 0.25);
   addLightPool(0, -2, 0xffd9a0, 15, 0.16);
 }
+
+/* ---- accessibility settings, kept in localStorage ---- */
+
+const SETTINGS_KEY = "p3d-settings";
+const settings = { sens: 1, reduceMotion: false, bigText: false };
+{
+  try {
+    Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
+  } catch {
+    /* ignore */
+  }
+}
+
+const sensEl = document.getElementById("set-sens");
+const motionEl = document.getElementById("set-motion");
+const bigEl = document.getElementById("set-big");
+
+function applySettings() {
+  controls.pointerSpeed = settings.sens;
+  document.body.classList.toggle("big-text", !!settings.bigText);
+  if (sensEl) sensEl.value = String(settings.sens);
+  if (motionEl) motionEl.checked = !!settings.reduceMotion;
+  if (bigEl) bigEl.checked = !!settings.bigText;
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    /* ignore */
+  }
+}
+
+if (sensEl) {
+  sensEl.addEventListener("input", () => {
+    settings.sens = Number(sensEl.value);
+    applySettings();
+  });
+}
+if (motionEl) {
+  motionEl.addEventListener("change", () => {
+    settings.reduceMotion = motionEl.checked;
+    applySettings();
+  });
+}
+if (bigEl) {
+  bigEl.addEventListener("change", () => {
+    settings.bigText = bigEl.checked;
+    applySettings();
+  });
+}
+
+applySettings();
 
 const resetBtn = document.getElementById("reset-progress");
 if (resetBtn) {
