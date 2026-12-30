@@ -1381,6 +1381,103 @@ carLoader.load(
 );
 
 /* ------------------------------------------------------------------ */
+/* The hero — an animated character (three.js Soldier, MIT)            */
+/* ------------------------------------------------------------------ */
+
+let hero = null;
+let heroMixer = null;
+const heroActions = {};
+let heroState = "Idle";
+let heroSpeed = 0;
+let heroDirX = 0;
+let heroDirZ = 0;
+
+carLoader.load(
+  "/models/hero.glb",
+  (gltf) => {
+    const model = gltf.scene;
+
+    // work out which way the model faces from where the visor sits
+    const rootBox = new THREE.Box3().setFromObject(model);
+    const visor = model.getObjectByName("vanguard_visor");
+    let facesPlusZ = true;
+    if (visor) {
+      const vb = new THREE.Box3().setFromObject(visor);
+      const vc = vb.getCenter(new THREE.Vector3());
+      const rc = rootBox.getCenter(new THREE.Vector3());
+      facesPlusZ = vc.z >= rc.z;
+    }
+
+    const height = rootBox.max.y - rootBox.min.y;
+    const scale = 1.85 / height;
+    model.scale.setScalar(scale);
+    model.position.y = -rootBox.min.y * scale;
+
+    if (!facesPlusZ) model.rotation.y = Math.PI;
+
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        if (o.material) o.material.envMapIntensity = 1.2;
+      }
+    });
+
+    hero = new THREE.Group();
+    hero.add(model);
+    scene.add(hero);
+
+    heroMixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) {
+      if (clip.name === "Idle" || clip.name === "Walk" || clip.name === "Run") {
+        heroActions[clip.name] = heroMixer.clipAction(clip);
+      }
+    }
+    if (heroActions.Idle) {
+      heroActions.Idle.play();
+      heroState = "Idle";
+    }
+  },
+  undefined,
+  (err) => console.warn("hero model failed to load", err)
+);
+
+function updateHero(dt) {
+  if (!hero) return;
+
+  const t = playerBody.translation();
+  hero.position.set(t.x, t.y - 0.95, t.z);
+  hero.visible = !driving;
+
+  // face the way you are moving, otherwise the way you are looking
+  let targetYaw = hero.rotation.y;
+  if (heroSpeed > 0.4) {
+    targetYaw = Math.atan2(heroDirX, heroDirZ);
+  } else if (!driving) {
+    camera.getWorldDirection(tmpA);
+    tmpA.y = 0;
+    if (tmpA.lengthSq() > 0.001) targetYaw = Math.atan2(tmpA.x, tmpA.z);
+  }
+
+  let diff = targetYaw - hero.rotation.y;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  hero.rotation.y += diff * Math.min(1, dt * 12);
+
+  // pick the clip that matches the speed
+  const want = heroSpeed > 5.8 ? "Run" : heroSpeed > 0.4 ? "Walk" : "Idle";
+  if (want !== heroState && heroActions[want]) {
+    const from = heroActions[heroState];
+    const to = heroActions[want];
+    to.reset().play();
+    if (from) to.crossFadeFrom(from, 0.2, false);
+    heroState = want;
+  }
+
+  if (heroMixer) heroMixer.update(dt);
+}
+
+/* ------------------------------------------------------------------ */
 /* Rapier physics (WASM)                                               */
 /* ------------------------------------------------------------------ */
 
@@ -2412,6 +2509,7 @@ function animate() {
   driftDebris(dt, clock.elapsedTime);
   updateGame(dt);
   updateGuides(dt, clock.elapsedTime);
+  updateHero(dt);
   cinematicCamera(dt);
 
   if (bokehPass) {
@@ -2500,13 +2598,25 @@ function walk(dt) {
 
   const nt = playerBody.translation();
 
-  // smoothed follow, with a light head bob while moving
+  heroSpeed = Math.hypot(moved.x, moved.z) / Math.max(dt, 0.0001);
+  heroDirX = moved.x;
+  heroDirZ = moved.z;
+
+  // third-person camera: behind the hero, along the way you are looking
   if (len > 0) bobPhase += dt * (dashing ? 17 : 11);
   const bob = len > 0 ? Math.sin(bobPhase) * 0.03 : 0;
-  const k = 1 - Math.pow(0.00004, dt);
-  camera.position.x += (nt.x - camera.position.x) * k;
-  camera.position.z += (nt.z - camera.position.z) * k;
-  camera.position.y += (nt.y + EYE + bob - camera.position.y) * k;
+
+  camera.getWorldDirection(tmpA);
+  tmpA.y = 0;
+  if (tmpA.lengthSq() < 0.0001) tmpA.set(0, 0, -1);
+  tmpA.normalize();
+
+  camDesired.set(
+    nt.x - tmpA.x * 4.4,
+    nt.y + 1.55 + bob,
+    nt.z - tmpA.z * 4.4
+  );
+  camera.position.lerp(camDesired, 1 - Math.pow(0.0004, dt));
 
   fovTarget = dashing ? 78 : keys.has("ShiftLeft") ? 74 : 70;
 
@@ -2671,7 +2781,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   addLightPool(0, -2, 0x7dffc0, 26, 0.22);
 }
 
-window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, state: () => ({ carSpeed, driving, carYaw }) };
+window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
