@@ -1101,12 +1101,11 @@ carLoader.load(
         }
       });
 
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      box.getSize(size);
-      const scale = 2.1 / size.y;
+      // the skinned bounding box of this rig reads far too large, so use a
+      // fixed scale instead (the armature carries a 100x scale internally)
+      const scale = 0.82;
       model.scale.setScalar(scale);
-      model.position.y = -box.min.y * scale;
+      model.position.y = 0;
 
       const group = new THREE.Group();
       group.add(model);
@@ -1286,6 +1285,51 @@ function driftEmbers(dt) {
     }
   }
   emberGeo.attributes.position.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Birds circling over the plaza                                       */
+/* ------------------------------------------------------------------ */
+
+const birds = [];
+{
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x1b1b1b, side: THREE.DoubleSide });
+  const wingGeo = new THREE.PlaneGeometry(0.9, 0.22);
+
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    const left = new THREE.Mesh(wingGeo, birdMat);
+    left.position.x = -0.45;
+    const right = new THREE.Mesh(wingGeo, birdMat);
+    right.position.x = 0.45;
+    g.add(left, right);
+
+    birds.push({
+      g,
+      left,
+      right,
+      radius: 26 + Math.random() * 34,
+      height: 22 + Math.random() * 16,
+      angle: Math.random() * Math.PI * 2,
+      speed: 0.12 + Math.random() * 0.1,
+      flap: Math.random() * Math.PI * 2,
+    });
+    scene.add(g);
+  }
+}
+
+function updateBirds(dt, t) {
+  for (const b of birds) {
+    b.angle += b.speed * dt;
+    const x = Math.cos(b.angle) * b.radius;
+    const z = Math.sin(b.angle) * b.radius;
+    b.g.position.set(x, b.height + Math.sin(t * 0.7 + b.flap) * 1.2, z);
+    b.g.rotation.y = -b.angle;
+
+    const f = Math.sin(t * 9 + b.flap) * 0.7;
+    b.left.rotation.z = f;
+    b.right.rotation.z = -f;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1884,6 +1928,7 @@ function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   audioCtx = new AC();
+  startAmbience();
 }
 
 function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
@@ -1899,6 +1944,54 @@ function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
   o.connect(g).connect(audioCtx.destination);
   o.start(t0);
   o.stop(t0 + dur);
+}
+
+let windSource = null;
+let engineOsc = null;
+let engineGain = null;
+let stepTimer = 0;
+
+function startAmbience() {
+  if (!audioCtx || windSource) return;
+
+  const len = Math.floor(audioCtx.sampleRate * 2);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+  // wind: looping noise through a low-pass filter
+  windSource = audioCtx.createBufferSource();
+  windSource.buffer = buf;
+  windSource.loop = true;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 380;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.045;
+  windSource.connect(filter).connect(gain).connect(audioCtx.destination);
+  windSource.start();
+
+  // engine: a sawtooth whose pitch follows the car speed
+  engineOsc = audioCtx.createOscillator();
+  engineOsc.type = "sawtooth";
+  engineOsc.frequency.value = 60;
+  engineGain = audioCtx.createGain();
+  engineGain.gain.value = 0;
+  engineOsc.connect(engineGain).connect(audioCtx.destination);
+  engineOsc.start();
+}
+
+function footstep() {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(90 + Math.random() * 30, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+  o.connect(g).connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + 0.12);
 }
 
 const sfx = {
@@ -2579,6 +2672,7 @@ function animate() {
   driftDebris(dt, clock.elapsedTime);
   updateGame(dt);
   updateGuides(dt, clock.elapsedTime);
+  updateBirds(dt, clock.elapsedTime);
   updateHero(dt);
   cinematicCamera(dt);
 
@@ -2606,6 +2700,22 @@ function animate() {
   }
 
   if (frameCount % 6 === 0) updateDayNight(dt * 6);
+
+  // footsteps while walking on the ground, engine pitch while driving
+  if (!driving && heroSpeed > 0.5 && charCtrl.computedGrounded()) {
+    stepTimer -= dt;
+    if (stepTimer <= 0) {
+      stepTimer = 0.42;
+      footstep();
+    }
+  } else {
+    stepTimer = 0;
+  }
+
+  if (engineOsc && engineGain) {
+    engineGain.gain.value = driving ? 0.035 : 0;
+    engineOsc.frequency.value = 55 + Math.abs(carSpeed) * 6;
+  }
   world.step();
   composer.render();
   frameCount += 1;
@@ -2852,7 +2962,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   addLightPool(0, -2, 0xffd9a0, 26, 0.22);
 }
 
-window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
