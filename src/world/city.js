@@ -14,71 +14,78 @@ import { STATIONS, mulberry32, worldSeed } from "../config.js";
 
 export function makeCobbleTextures() {
   const size = 512;
-  const cx = size / 2;
-  const cy = size / 2;
-  const R = size / 2;
+  const cells = 4; // 4 x 4 small medallions in one tile
+  const cell = size / cells;
+  const pad = 2; // mortar gap round each medallion
 
   const colorC = document.createElement("canvas");
   colorC.width = colorC.height = size;
   const cc = colorC.getContext("2d");
-  cc.fillStyle = "#10161c"; // the mortar between the stones
+  cc.fillStyle = "#0e141a";
   cc.fillRect(0, 0, size, size);
 
   const heightC = document.createElement("canvas");
   heightC.width = heightC.height = size;
   const hc = heightC.getContext("2d");
-  hc.fillStyle = "#1c1c1c";
+  hc.fillStyle = "#181818";
   hc.fillRect(0, 0, size, size);
 
-  const sector = (ctx, r0, r1, a0, a1) => {
+  const disc = (ctx, cx, cy, r) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const sector = (ctx, cx, cy, r0, r1, a0, a1) => {
     ctx.beginPath();
     ctx.arc(cx, cy, r1, a0, a1);
-    if (r0 > 0.5) ctx.arc(cx, cy, r0, a1, a0, true);
-    else ctx.lineTo(cx, cy);
+    ctx.arc(cx, cy, r0, a1, a0, true);
     ctx.closePath();
     ctx.fill();
   };
 
-  // centre stone
-  {
-    const v = 70 + Math.floor(Math.random() * 26);
-    cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-    cc.beginPath();
-    cc.arc(cx, cy, 22, 0, Math.PI * 2);
-    cc.fill();
-    const hv = 190 + Math.floor(Math.random() * 40);
-    hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
-    hc.beginPath();
-    hc.arc(cx, cy, 22, 0, Math.PI * 2);
-    hc.fill();
-  }
+  for (let gy = 0; gy < cells; gy++) {
+    for (let gx = 0; gx < cells; gx++) {
+      const cx = gx * cell + cell / 2;
+      const cy = gy * cell + cell / 2;
+      const R = cell / 2 - pad;
 
-  // concentric rings of stones
-  let r = 25;
-  let ring = 0;
-  while (r < R - 4) {
-    const r1 = Math.min(r + 20 + ring * 1.6, R - 1);
-    const n = Math.max(6, Math.round(((r + r1) / 2) * 0.24));
-    const gap = 2.2;
+      // the centre stone of the medallion
+      {
+        const v = 66 + Math.floor(Math.random() * 26);
+        cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+        disc(cc, cx, cy, R * 0.26);
 
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2 + gap / Math.max(r, 8);
-      const a1 = ((i + 1) / n) * Math.PI * 2 - gap / Math.max(r, 8);
-      const r0 = r + gap;
-      const rOut = r1 - gap;
-      if (rOut <= r0 || a1 <= a0) continue;
+        const hv = 185 + Math.floor(Math.random() * 40);
+        hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+        disc(hc, cx, cy, R * 0.26);
+      }
 
-      const v = 62 + Math.floor(Math.random() * 30);
-      cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-      sector(cc, r0, rOut, a0, a1);
+      // two rings of small stones round it
+      const rings = [
+        { r0: 0.3, r1: 0.66, n: 8 },
+        { r0: 0.7, r1: 0.99, n: 15 },
+      ];
 
-      const hv = 180 + Math.floor(Math.random() * 45);
-      hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
-      sector(hc, r0, rOut, a0, a1);
+      for (const ring of rings) {
+        const r0 = R * ring.r0;
+        const r1 = R * ring.r1;
+        const gapA = 1.5 / Math.max(r0, 6);
+
+        for (let i = 0; i < ring.n; i++) {
+          const a0 = (i / ring.n) * Math.PI * 2 + gapA;
+          const a1 = ((i + 1) / ring.n) * Math.PI * 2 - gapA;
+
+          const v = 60 + Math.floor(Math.random() * 30);
+          cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+          sector(cc, cx, cy, r0, r1, a0, a1);
+
+          const hv = 178 + Math.floor(Math.random() * 45);
+          hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+          sector(hc, cx, cy, r0, r1, a0, a1);
+        }
+      }
     }
-
-    r = r1;
-    ring += 1;
   }
 
   // normal map from the height canvas (sobel)
@@ -94,7 +101,7 @@ export function makeCobbleTextures() {
     for (let x = 0; x < size; x++) {
       const dx = H(x + 1, y) - H(x - 1, y);
       const dy = H(x, y + 1) - H(x, y - 1);
-      const k = 2.2;
+      const k = 2.0;
       let nx = -dx * k;
       let ny = -dy * k;
       let nz = 1;
@@ -113,7 +120,7 @@ export function makeCobbleTextures() {
 
   const tex = (canvas, srgb) => {
     const t = new THREE.CanvasTexture(canvas);
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
@@ -698,6 +705,67 @@ export function createCity(scene, setLoading) {
       const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.4, 6), stone);
       bracket.position.set(sx * 3.2, 8.9, 11.2);
       g.add(bracket);
+    }
+
+    /* ---- curtain wall round the whole castle ---- */
+
+    const wallH = 9;
+    const wallT = 1.5;
+    const hw = 17; // half width
+    const hd = 11.5; // half depth
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, wallH, wallT), stone);
+    backWall.position.set(0, wallH / 2, -hd);
+    g.add(backWall);
+
+    for (const sx of [-1, 1]) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(hw - 5.6, wallH, wallT), stone);
+      seg.position.set(sx * ((hw + 5.6) / 2), wallH / 2, hd);
+      g.add(seg);
+    }
+
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, hd * 2), stone);
+      side.position.set(sx * hw, wallH / 2, 0);
+      g.add(side);
+    }
+
+    // battlements along the wall tops
+    const wallMerlon = new THREE.BoxGeometry(1.3, 1.4, 1.0);
+    for (let i = 0; i < 18; i++) {
+      const x = -hw + 1 + i * 1.95;
+      for (const z of [-hd, hd]) {
+        if (z === hd && Math.abs(x) < 6) continue; // leave the gate clear
+        const m = new THREE.Mesh(wallMerlon, stone);
+        m.position.set(x, wallH + 0.7, z);
+        g.add(m);
+      }
+    }
+    const wallMerlonSide = new THREE.BoxGeometry(1.0, 1.4, 1.3);
+    for (let i = 0; i < 12; i++) {
+      const z = -hd + 1 + i * 1.95;
+      for (const x of [-hw, hw]) {
+        const m = new THREE.Mesh(wallMerlonSide, stone);
+        m.position.set(x, wallH + 0.7, z);
+        g.add(m);
+      }
+    }
+
+    // four corner towers with pointed roofs
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.5, 15, 14), stone);
+        tower.position.set(sx * hw, 7.5, sz * hd);
+        g.add(tower);
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(3.9, 6.5, 14), turretRoofMat);
+        roof.position.set(sx * hw, 18.2, sz * hd);
+        g.add(roof);
+
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), torchMat);
+        tip.position.set(sx * hw, 21.6, sz * hd);
+        g.add(tip);
+      }
     }
 
     // banners hanging on the keep
