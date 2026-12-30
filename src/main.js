@@ -105,6 +105,7 @@ const camera = new THREE.PerspectiveCamera(
   400
 );
 camera.position.set(0, 1.7, 12);
+camera.rotation.order = "YXZ";
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -607,12 +608,111 @@ window.addEventListener("keyup", (e) => keys.delete(e.code));
 const startEl = document.getElementById("start");
 const startBtn = document.getElementById("start-btn");
 startBtn.addEventListener("click", () => {
-  controls.lock();
+  if (isTouch) startMobile();
+  else controls.lock();
 });
 controls.addEventListener("lock", () => startEl.classList.add("hidden"));
 controls.addEventListener("unlock", () => {
   if (!panelOpen && !driving) startEl.classList.remove("hidden");
 });
+
+/* ------------------------------------------------------------------ */
+/* Touch controls (phones)                                             */
+/* ------------------------------------------------------------------ */
+
+const isTouch =
+  window.matchMedia("(pointer: coarse)").matches ||
+  "ontouchstart" in window;
+
+const touchEl = document.getElementById("touch");
+const stickEl = document.getElementById("stick");
+const knobEl = document.getElementById("knob");
+const actBtn = document.getElementById("act");
+
+let mobileActive = false;
+let moveX = 0;
+let moveZ = 0;
+let lookYaw = 0;
+let lookPitch = 0;
+
+function startMobile() {
+  mobileActive = true;
+  startEl.classList.add("hidden");
+  touchEl.classList.remove("hidden");
+}
+
+if (isTouch) {
+  startBtn.textContent = "Tap to enter";
+  const small = document.querySelector(".start .small");
+  if (small) small.textContent = "left stick to move · drag to look · E to act";
+  const hint = document.querySelector(".hint");
+  if (hint) hint.style.display = "none";
+}
+
+// left thumb stick → moveX / moveZ in [-1, 1]
+let stickPointer = null;
+function updateStick(e) {
+  const r = stickEl.getBoundingClientRect();
+  const max = r.width / 2 - 14;
+  let dx = e.clientX - (r.left + r.width / 2);
+  let dy = e.clientY - (r.top + r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > max) {
+    dx = (dx / len) * max;
+    dy = (dy / len) * max;
+  }
+  knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+  moveX = dx / max;
+  moveZ = -dy / max;
+}
+
+function endStick() {
+  stickPointer = null;
+  knobEl.style.transform = "translate(0, 0)";
+  moveX = 0;
+  moveZ = 0;
+}
+
+stickEl.addEventListener("pointerdown", (e) => {
+  stickPointer = e.pointerId;
+  stickEl.setPointerCapture(e.pointerId);
+  updateStick(e);
+});
+stickEl.addEventListener("pointermove", (e) => {
+  if (e.pointerId === stickPointer) updateStick(e);
+});
+stickEl.addEventListener("pointerup", endStick);
+stickEl.addEventListener("pointercancel", endStick);
+
+// drag on the scene to look around
+let lookPointer = null;
+let lookLastX = 0;
+let lookLastY = 0;
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (!mobileActive || e.pointerId === stickPointer) return;
+  lookPointer = e.pointerId;
+  lookLastX = e.clientX;
+  lookLastY = e.clientY;
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== lookPointer) return;
+  lookYaw -= (e.clientX - lookLastX) * 0.0045;
+  lookPitch -= (e.clientY - lookLastY) * 0.0045;
+  lookPitch = Math.max(-1.15, Math.min(1.15, lookPitch));
+  lookLastX = e.clientX;
+  lookLastY = e.clientY;
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (e.pointerId === lookPointer) lookPointer = null;
+});
+canvas.addEventListener("pointercancel", (e) => {
+  if (e.pointerId === lookPointer) lookPointer = null;
+});
+
+actBtn.addEventListener("click", () => tryInteract());
+
+const E_VERB = isTouch ? "Tap" : "Press";
 
 /* ------------------------------------------------------------------ */
 /* Interaction                                                         */
@@ -641,16 +741,16 @@ function closePanel() {
   panelEl.classList.add("hidden");
   panelOpen = false;
   startEl.classList.add("hidden");
-  controls.lock();
+  if (!mobileActive) controls.lock();
 }
 
 function enterCar() {
   driving = true;
   keys.clear();
-  promptEl.textContent = "Press E — exit car";
+  promptEl.textContent = `${E_VERB} E — exit car`;
   promptEl.classList.remove("hidden");
   // keep pointer lock so Esc still works, but stop the walking body
-  if (!controls.isLocked) controls.lock();
+  if (!mobileActive && !controls.isLocked) controls.lock();
 }
 
 function exitCar() {
@@ -843,7 +943,11 @@ function walk(dt) {
   let dx = 0;
   let dz = 0;
 
-  if (controls.isLocked && !panelOpen) {
+  if ((controls.isLocked || mobileActive) && !panelOpen) {
+    if (mobileActive) {
+      dx += forward.x * moveZ + right.x * moveX;
+      dz += forward.z * moveZ + right.z * moveX;
+    }
     if (keys.has("KeyW") || keys.has("ArrowUp")) {
       dx += forward.x;
       dz += forward.z;
@@ -884,6 +988,8 @@ function walk(dt) {
   const nt = playerBody.translation();
   camera.position.set(nt.x, nt.y + EYE, nt.z);
 
+  if (mobileActive) camera.rotation.set(lookPitch, lookYaw, 0);
+
   // proximity: stations first, then the car
   let found = null;
   for (const st of STATIONS) {
@@ -902,10 +1008,10 @@ function walk(dt) {
   }
 
   if (nearCar) {
-    promptEl.textContent = "Press E — drive";
+    promptEl.textContent = `${E_VERB} E — drive`;
     promptEl.classList.remove("hidden");
   } else if (nearStation) {
-    promptEl.textContent = `Press E — ${nearStation.label}`;
+    promptEl.textContent = `${E_VERB} E — ${nearStation.label}`;
     promptEl.classList.remove("hidden");
   } else {
     promptEl.classList.add("hidden");
@@ -918,10 +1024,12 @@ function walk(dt) {
 function driveCar(dt) {
   const throttle =
     (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
-    (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+    (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) +
+    (mobileActive ? Math.round(moveZ) : 0);
   const steer =
     (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) -
-    (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0);
+    (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
+    (mobileActive ? Math.round(moveX) : 0);
   const braking = keys.has("Space");
 
   if (braking) {
