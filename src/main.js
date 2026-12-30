@@ -10,7 +10,8 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 
 // one shared glTF loader for the car, the hero and the guardians
 const draco = new DRACOLoader();
-draco.setDecoderPath("/draco/");
+const ASSET_BASE = import.meta.env.BASE_URL;
+draco.setDecoderPath(`${ASSET_BASE}draco/`);
 const carLoader = new GLTFLoader();
 carLoader.setDRACOLoader(draco);
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
@@ -112,7 +113,7 @@ const STATIONS = [
       <p class="lead">Open to full-stack and AI engineering roles.</p>
       <div class="cta-row">
         <a class="cta" href="mailto:${EMAIL}">Email me</a>
-        <a class="cta ghost" href="/Prathamesh_Kulkarni_Resume.pdf" target="_blank" rel="noreferrer">Download resume ↗</a>
+        <a class="cta ghost" href="${ASSET_BASE}Prathamesh_Kulkarni_Resume.pdf" target="_blank" rel="noreferrer">Download resume ↗</a>
       </div>
       <p class="link-row">
         <a href="https://github.com/PrathameshKulkarni2k4" target="_blank" rel="noreferrer">GitHub</a>
@@ -1154,7 +1155,7 @@ const guides = [];
 let activeGuide = null;
 
 carLoader.load(
-  "/models/guardian.glb",
+  `${ASSET_BASE}models/guardian.glb`,
   (gltf) => {
     for (const st of STATIONS) {
       const model = cloneSkinned(gltf.scene);
@@ -1549,7 +1550,7 @@ scene.add(carMesh.group);
 
 // the real car: three.js's Ferrari 458 glb (MIT), swapped in over the placeholder
 carLoader.load(
-  "/models/car.glb",
+  `${ASSET_BASE}models/car.glb`,
   (gltf) => {
     const model = gltf.scene;
 
@@ -1676,7 +1677,7 @@ let heroDirX = 0;
 let heroDirZ = 0;
 
 carLoader.load(
-  "/models/hero.glb",
+  `${ASSET_BASE}models/hero.glb`,
   (gltf) => {
     const model = gltf.scene;
 
