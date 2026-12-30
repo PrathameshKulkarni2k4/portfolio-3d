@@ -1713,6 +1713,132 @@ function updateBirds(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Lightning strikes and clouds                                        */
+/* ------------------------------------------------------------------ */
+
+const boltGeo = new THREE.BufferGeometry();
+const boltMat = new THREE.LineBasicMaterial({
+  color: 0xdfefff,
+  transparent: true,
+  opacity: 0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+const bolt = new THREE.Line(boltGeo, boltMat);
+bolt.visible = false;
+bolt.frustumCulled = false;
+scene.add(bolt);
+
+const strikeLight = new THREE.PointLight(0xcfe4ff, 0, 70, 2);
+scene.add(strikeLight);
+
+let strikeT = 0;
+let strikeTimer = 2;
+
+function lightningStrike() {
+  const pt = playerBody.translation();
+  const a = Math.random() * Math.PI * 2;
+  const r = 8 + Math.random() * 18;
+  const x = pt.x + Math.cos(a) * r;
+  const z = pt.z + Math.sin(a) * r;
+
+  // a jagged bolt from the sky down to the ground
+  const pts = [];
+  const segs = 9;
+  for (let i = 0; i <= segs; i++) {
+    const k = i / segs;
+    const jitter = (1 - k) * 5;
+    pts.push(
+      new THREE.Vector3(
+        x + (Math.random() - 0.5) * jitter,
+        60 * (1 - k),
+        z + (Math.random() - 0.5) * jitter
+      )
+    );
+  }
+  boltGeo.setFromPoints(pts);
+  bolt.visible = true;
+  boltMat.opacity = 1;
+
+  strikeLight.position.set(x, 5, z);
+  strikeLight.intensity = 260;
+  strikeT = 0.3;
+  flashLevel = 1;
+  sfx.thunder();
+}
+
+function updateLightning(dt) {
+  if (strikeT > 0) {
+    strikeT -= dt;
+    const k = Math.max(strikeT, 0) / 0.3;
+    boltMat.opacity = k;
+    strikeLight.intensity = 260 * k;
+    if (strikeT <= 0) bolt.visible = false;
+  }
+
+  if (weather === 2) {
+    strikeTimer -= dt;
+    if (strikeTimer <= 0) {
+      strikeTimer = 1.1 + Math.random() * 1.8;
+      lightningStrike();
+    }
+  }
+}
+
+// cloud layer: a drifting noise sheet high over the plaza
+const cloudTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const ctx = c.getContext("2d");
+  for (let i = 0; i < 110; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 30 + Math.random() * 110;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(255,255,255,0.16)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  return t;
+})();
+
+const clouds = new THREE.Mesh(
+  new THREE.PlaneGeometry(700, 700),
+  new THREE.MeshBasicMaterial({
+    map: cloudTex,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  })
+);
+clouds.rotation.x = -Math.PI / 2;
+clouds.position.y = 95;
+scene.add(clouds);
+
+function updateClouds(dt) {
+  cloudTex.offset.x += dt * 0.004;
+  cloudTex.offset.y += dt * 0.0015;
+
+  const target =
+    weather === 2 ? 0.9 : weather === 1 ? 0.62 : weather === 3 ? 0.55 : weather === 4 ? 0.6 : 0.28;
+  clouds.material.opacity += (target - clouds.material.opacity) * Math.min(1, dt * 1.5);
+
+  // the clouds take the colour of the sky at dusk / night
+  clouds.material.color.setRGB(
+    0.55 + nightFactor * -0.25,
+    0.6 + nightFactor * -0.28,
+    0.7 + nightFactor * -0.3
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -2953,6 +3079,17 @@ function updateHud() {
   hud.health.style.width = `${Math.max(0, game.health)}%`;
 }
 
+const sentinelBar = document.getElementById("sentinel-bar");
+const sentinelFill = document.getElementById("sentinel-fill");
+
+function updateSentinelBar() {
+  if (!sentinelBar) return;
+  sentinelBar.classList.toggle("hidden", !sentinelActive);
+  if (sentinelActive && sentinelFill) {
+    sentinelFill.style.width = `${Math.max(0, Math.min(100, sentinelHp))}%`;
+  }
+}
+
 function setObjective(text) {
   if (hud.objective) hud.objective.textContent = text;
 }
@@ -3286,6 +3423,8 @@ function updateGame(dt) {
     windGain.gain.value += (target - windGain.gain.value) * Math.min(1, dt * 2);
   }
   driftSnow(dt, clock.elapsedTime);
+  updateLightning(dt);
+  updateClouds(dt);
   driftRain(dt);
   updateHud();
 }
@@ -3524,6 +3663,8 @@ let airTime = 0;
 let fovTarget = 70;
 let frameCount = 0;
 let vy = 0;
+let moveVX = 0;
+let moveVZ = 0;
 
 let flashTimer = 2.5;
 let flashLevel = 0;
@@ -3632,6 +3773,7 @@ function animate() {
   if (frameCount % 2 === 0) {
     drawMinimap();
     updateMarker();
+    updateSentinelBar();
   }
 }
 
@@ -3671,11 +3813,19 @@ function walk(dt) {
     }
   }
 
+  // ease into and out of movement instead of snapping to full speed
   const len = Math.hypot(dx, dz);
+  let tvx = 0;
+  let tvz = 0;
   if (len > 0) {
-    dx = (dx / len) * speed * dt;
-    dz = (dz / len) * speed * dt;
+    tvx = (dx / len) * speed;
+    tvz = (dz / len) * speed;
   }
+  const ease = 1 - Math.pow(0.0009, dt);
+  moveVX += (tvx - moveVX) * ease;
+  moveVZ += (tvz - moveVZ) * ease;
+  dx = moveVX * dt;
+  dz = moveVZ * dt;
 
   vy -= 22 * dt;
   let dy = vy * dt;
