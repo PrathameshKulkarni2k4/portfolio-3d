@@ -13,79 +13,77 @@ import { STATIONS, mulberry32, worldSeed } from "../config.js";
 // a normal map generated from that height, so the light catches every joint.
 
 export function makeCobbleTextures() {
-  const size = 512;
-  const cells = 4; // 4 x 4 small medallions in one tile
-  const cell = size / cells;
-  const pad = 2; // mortar gap round each medallion
+  // One continuous radial cobble covering the whole disc: rings of small stones
+  // packed from the centre out to the rim, with no square tiling.
+  const size = 1024;
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size / 2;
 
   const colorC = document.createElement("canvas");
   colorC.width = colorC.height = size;
   const cc = colorC.getContext("2d");
-  cc.fillStyle = "#0e141a";
+  cc.fillStyle = "#0d1319"; // mortar
   cc.fillRect(0, 0, size, size);
 
   const heightC = document.createElement("canvas");
   heightC.width = heightC.height = size;
   const hc = heightC.getContext("2d");
-  hc.fillStyle = "#181818";
+  hc.fillStyle = "#161616";
   hc.fillRect(0, 0, size, size);
 
-  const disc = (ctx, cx, cy, r) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-  };
-
-  const sector = (ctx, cx, cy, r0, r1, a0, a1) => {
+  const sector = (ctx, r0, r1, a0, a1) => {
     ctx.beginPath();
     ctx.arc(cx, cy, r1, a0, a1);
-    ctx.arc(cx, cy, r0, a1, a0, true);
+    if (r0 > 0.5) ctx.arc(cx, cy, r0, a1, a0, true);
+    else ctx.lineTo(cx, cy);
     ctx.closePath();
     ctx.fill();
   };
 
-  for (let gy = 0; gy < cells; gy++) {
-    for (let gx = 0; gx < cells; gx++) {
-      const cx = gx * cell + cell / 2;
-      const cy = gy * cell + cell / 2;
-      const R = cell / 2 - pad;
+  // the centre stone
+  {
+    const v = 68 + Math.floor(Math.random() * 26);
+    cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+    cc.beginPath();
+    cc.arc(cx, cy, 9, 0, Math.PI * 2);
+    cc.fill();
+    const hv = 186 + Math.floor(Math.random() * 40);
+    hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+    hc.beginPath();
+    hc.arc(cx, cy, 9, 0, Math.PI * 2);
+    hc.fill();
+  }
 
-      // the centre stone of the medallion
-      {
-        const v = 66 + Math.floor(Math.random() * 26);
-        cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-        disc(cc, cx, cy, R * 0.26);
+  // rings of small stones out to the rim
+  let r = 9;
+  let ring = 0;
+  while (r < R) {
+    const width = 11 + ring * 0.55;
+    const r1 = Math.min(r + width, R);
+    const mid = (r + r1) / 2;
+    const n = Math.max(6, Math.round((2 * Math.PI * mid) / 15));
+    const gapR = 1.1;
+    const gapA = 1.1 / Math.max(r, 8);
 
-        const hv = 185 + Math.floor(Math.random() * 40);
-        hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
-        disc(hc, cx, cy, R * 0.26);
-      }
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2 + gapA;
+      const a1 = ((i + 1) / n) * Math.PI * 2 - gapA;
+      const r0 = r + gapR;
+      const rOut = r1 - gapR;
+      if (rOut <= r0 || a1 <= a0) continue;
 
-      // two rings of small stones round it
-      const rings = [
-        { r0: 0.3, r1: 0.66, n: 8 },
-        { r0: 0.7, r1: 0.99, n: 15 },
-      ];
+      const v = 60 + Math.floor(Math.random() * 32);
+      cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+      sector(cc, r0, rOut, a0, a1);
 
-      for (const ring of rings) {
-        const r0 = R * ring.r0;
-        const r1 = R * ring.r1;
-        const gapA = 1.5 / Math.max(r0, 6);
-
-        for (let i = 0; i < ring.n; i++) {
-          const a0 = (i / ring.n) * Math.PI * 2 + gapA;
-          const a1 = ((i + 1) / ring.n) * Math.PI * 2 - gapA;
-
-          const v = 60 + Math.floor(Math.random() * 30);
-          cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-          sector(cc, cx, cy, r0, r1, a0, a1);
-
-          const hv = 178 + Math.floor(Math.random() * 45);
-          hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
-          sector(hc, cx, cy, r0, r1, a0, a1);
-        }
-      }
+      const hv = 178 + Math.floor(Math.random() * 46);
+      hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+      sector(hc, r0, rOut, a0, a1);
     }
+
+    r = r1;
+    ring += 1;
   }
 
   // normal map from the height canvas (sobel)
@@ -101,7 +99,7 @@ export function makeCobbleTextures() {
     for (let x = 0; x < size; x++) {
       const dx = H(x + 1, y) - H(x - 1, y);
       const dy = H(x, y + 1) - H(x, y - 1);
-      const k = 2.0;
+      const k = 1.8;
       let nx = -dx * k;
       let ny = -dy * k;
       let nz = 1;
@@ -120,7 +118,7 @@ export function makeCobbleTextures() {
 
   const tex = (canvas, srgb) => {
     const t = new THREE.CanvasTexture(canvas);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
@@ -781,6 +779,96 @@ export function createCity(scene, setLoading) {
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6), bannerMat);
       banner.position.set(sx * 8.5, 17.5, 8.15);
       g.add(banner);
+    }
+
+    /* ---- the moat, the drawbridge, and ivy up the walls ---- */
+
+    const moatMat = new THREE.MeshStandardMaterial({
+      color: 0x07141c,
+      roughness: 0.12,
+      metalness: 0.9,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const moat = new THREE.Mesh(new THREE.RingGeometry(19, 30, 48), moatMat);
+    moat.rotation.x = -Math.PI / 2;
+    moat.scale.set(1.2, 0.85, 1);
+    moat.position.set(0, 0.12, 0);
+    g.add(moat);
+
+    // a low stone lip round the moat
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(19, 0.5, 8, 48), stone);
+    lip.rotation.x = Math.PI / 2;
+    lip.scale.set(1.2, 0.85, 1);
+    lip.position.set(0, 0.2, 0);
+    g.add(lip);
+
+    // the drawbridge, out from the gate over the water
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x3a2414,
+      roughness: 0.95,
+      metalness: 0.05,
+    });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.4, 15), woodMat);
+    bridge.position.set(0, 0.55, 18);
+    g.add(bridge);
+
+    for (let i = 0; i < 9; i++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 1.1), woodMat);
+      plank.position.set(0, 0.8, 11.5 + i * 1.6);
+      g.add(plank);
+    }
+
+    // two chain posts either side of the bridge
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 3.4, 8), woodMat);
+      post.position.set(sx * 2.9, 1.7, 10.9);
+      g.add(post);
+
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6.4, 6), stone);
+      chain.position.set(sx * 2.9, 3.4, 14.2);
+      chain.rotation.x = 1.35;
+      g.add(chain);
+    }
+
+    // ivy and moss creeping up the curtain wall and the keep
+    const ivyMat = new THREE.MeshStandardMaterial({ color: 0x1f3a1a, roughness: 1 });
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x2b3d1c, roughness: 1 });
+    const ivyGeo = new THREE.IcosahedronGeometry(1, 0);
+
+    for (let i = 0; i < 48; i++) {
+      const side = i % 4;
+      const t = Math.random();
+      let x = 0;
+      let z = 0;
+      if (side === 0) {
+        x = -hw + t * hw * 2;
+        z = hd + 0.2;
+      } else if (side === 1) {
+        x = -hw + t * hw * 2;
+        z = -hd - 0.2;
+      } else if (side === 2) {
+        x = hw + 0.2;
+        z = -hd + t * hd * 2;
+      } else {
+        x = -hw - 0.2;
+        z = -hd + t * hd * 2;
+      }
+
+      const blob = new THREE.Mesh(ivyGeo, i % 3 === 0 ? mossMat : ivyMat);
+      const k = 0.7 + Math.random() * 1.2;
+      blob.scale.set(k, k * (1.1 + Math.random()), k * 0.35);
+      blob.position.set(x, 0.5 + Math.random() * 4.2, z);
+      blob.rotation.y = side < 2 ? 0 : Math.PI / 2;
+      g.add(blob);
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const blob = new THREE.Mesh(ivyGeo, i % 2 ? mossMat : ivyMat);
+      const k = 0.8 + Math.random() * 1.1;
+      blob.scale.set(k, k * 1.4, k * 0.4);
+      blob.position.set(-12 + Math.random() * 24, 0.8 + Math.random() * 5, 8.2);
+      g.add(blob);
     }
 
     return g;
