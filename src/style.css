@@ -1033,3 +1033,62 @@ body.photo #touch {
 .reset-progress:hover {
   border-color: var(--accent);
 }
+
+/* lore note card */
+.note-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 44;
+  width: min(520px, 90vw);
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(8, 12, 18, 0.92);
+  backdrop-filter: blur(12px);
+  color: #dbeafe;
+}
+
+.note-panel b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: #7dd3fc;
+}
+
+.note-panel p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b9c8d6;
+}
+
+/* accessibility settings in the help panel */
+.settings {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #c9d4d0;
+}
+
+.setting input[type="range"] {
+  flex: 1;
+  accent-color: #ffb347;
+}
+
+body.big-text #hud,
+body.big-text .help,
+body.big-text .travel,
+body.big-text .note-panel {
+  zoom: 1.15;
+}

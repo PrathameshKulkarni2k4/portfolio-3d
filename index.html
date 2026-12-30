@@ -23,6 +23,7 @@
         <div class="stat"><span>BEST</span><b id="stat-best">—</b></div>
         <div class="stat"><span>WEATHER</span><b id="stat-weather">Clear</b></div>
         <div class="stat"><span>CLOCK</span><b id="stat-clock">06:00</b></div>
+        <div class="stat"><span>NOTES</span><b id="stat-notes">0 / 8</b></div>
         <div class="health"><i id="health-bar"></i></div>
       </div>
       <div id="objective" class="objective">Collect the six stones</div>
@@ -69,6 +70,11 @@
 
     <div id="photo-hint" class="photo-hint hidden">PHOTO MODE · P to exit</div>
 
+    <div id="note-panel" class="note-panel hidden">
+      <b id="note-title"></b>
+      <p id="note-text"></p>
+    </div>
+
     <div id="help" class="help hidden" role="dialog" aria-modal="true">
       <button id="help-close" aria-label="Close help">×</button>
       <h2>How to play</h2>
@@ -91,6 +97,20 @@
         <div class="help-row"><kbd>Gamepad</kbd><span>Left stick moves · A interact · B jump · X dash · Y blast · RB torch</span></div>
         <div class="help-row"><kbd>H</kbd><span>This help</span></div>
         <div class="help-row"><kbd>Esc</kbd><span>Release the mouse</span></div>
+      </div>
+      <div class="settings">
+        <label class="setting">
+          <span>Look sensitivity</span>
+          <input id="set-sens" type="range" min="0.4" max="2" step="0.1" value="1" />
+        </label>
+        <label class="setting">
+          <input id="set-motion" type="checkbox" />
+          <span>Reduce motion (no camera bob or shake)</span>
+        </label>
+        <label class="setting">
+          <input id="set-big" type="checkbox" />
+          <span>Bigger text</span>
+        </label>
       </div>
       <button id="reset-progress" class="reset-progress" type="button">Reset progress</button>
     </div>
