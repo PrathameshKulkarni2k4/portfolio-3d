@@ -8,6 +8,124 @@
 import * as THREE from "three";
 import { STATIONS, mulberry32, worldSeed } from "../config.js";
 
+/* ---- round cobblestone floor: colour + height + normal ---- */
+// Same trick as the brick walls: a flat disc with a colour map, a height map and
+// a normal map generated from that height, so the light catches every joint.
+
+export function makeCobbleTextures() {
+  const size = 512;
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size / 2;
+
+  const colorC = document.createElement("canvas");
+  colorC.width = colorC.height = size;
+  const cc = colorC.getContext("2d");
+  cc.fillStyle = "#10161c"; // the mortar between the stones
+  cc.fillRect(0, 0, size, size);
+
+  const heightC = document.createElement("canvas");
+  heightC.width = heightC.height = size;
+  const hc = heightC.getContext("2d");
+  hc.fillStyle = "#1c1c1c";
+  hc.fillRect(0, 0, size, size);
+
+  const sector = (ctx, r0, r1, a0, a1) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1, a0, a1);
+    if (r0 > 0.5) ctx.arc(cx, cy, r0, a1, a0, true);
+    else ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  // centre stone
+  {
+    const v = 70 + Math.floor(Math.random() * 26);
+    cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+    cc.beginPath();
+    cc.arc(cx, cy, 22, 0, Math.PI * 2);
+    cc.fill();
+    const hv = 190 + Math.floor(Math.random() * 40);
+    hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+    hc.beginPath();
+    hc.arc(cx, cy, 22, 0, Math.PI * 2);
+    hc.fill();
+  }
+
+  // concentric rings of stones
+  let r = 25;
+  let ring = 0;
+  while (r < R - 4) {
+    const r1 = Math.min(r + 20 + ring * 1.6, R - 1);
+    const n = Math.max(6, Math.round(((r + r1) / 2) * 0.24));
+    const gap = 2.2;
+
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2 + gap / Math.max(r, 8);
+      const a1 = ((i + 1) / n) * Math.PI * 2 - gap / Math.max(r, 8);
+      const r0 = r + gap;
+      const rOut = r1 - gap;
+      if (rOut <= r0 || a1 <= a0) continue;
+
+      const v = 62 + Math.floor(Math.random() * 30);
+      cc.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+      sector(cc, r0, rOut, a0, a1);
+
+      const hv = 180 + Math.floor(Math.random() * 45);
+      hc.fillStyle = `rgb(${hv}, ${hv}, ${hv})`;
+      sector(hc, r0, rOut, a0, a1);
+    }
+
+    r = r1;
+    ring += 1;
+  }
+
+  // normal map from the height canvas (sobel)
+  const hdata = hc.getImageData(0, 0, size, size).data;
+  const normalC = document.createElement("canvas");
+  normalC.width = normalC.height = size;
+  const nc = normalC.getContext("2d");
+  const nimg = nc.createImageData(size, size);
+  const H = (x, y) =>
+    hdata[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = H(x + 1, y) - H(x - 1, y);
+      const dy = H(x, y + 1) - H(x, y - 1);
+      const k = 2.2;
+      let nx = -dx * k;
+      let ny = -dy * k;
+      let nz = 1;
+      const len = Math.hypot(nx, ny, nz);
+      nx /= len;
+      ny /= len;
+      nz /= len;
+      const i = (y * size + x) * 4;
+      nimg.data[i] = (nx * 0.5 + 0.5) * 255;
+      nimg.data[i + 1] = (ny * 0.5 + 0.5) * 255;
+      nimg.data[i + 2] = (nz * 0.5 + 0.5) * 255;
+      nimg.data[i + 3] = 255;
+    }
+  }
+  nc.putImageData(nimg, 0, 0);
+
+  const tex = (canvas, srgb) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+
+  return {
+    map: tex(colorC, true),
+    normalMap: tex(normalC, false),
+    bumpMap: tex(heightC, false),
+  };
+}
+
 export function createCity(scene, setLoading) {
   /* ------------------------------------------------------------------ */
   /* Buildings ring                                                      */
