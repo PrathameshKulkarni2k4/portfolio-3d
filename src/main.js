@@ -27,6 +27,7 @@ const STATIONS = [
   {
     id: "about",
     label: "About",
+    guide: "The Chronicler",
     color: 0x22c55e,
     pos: [-11, 0, -7],
     html: `
@@ -41,6 +42,7 @@ const STATIONS = [
   {
     id: "projects",
     label: "Projects",
+    guide: "The Architect",
     color: 0xf59e0b,
     pos: [11, 0, -7],
     html: `
@@ -56,6 +58,7 @@ const STATIONS = [
   {
     id: "skills",
     label: "Skills",
+    guide: "The Smith",
     color: 0x84cc16,
     pos: [-11, 0, 9],
     html: `
@@ -71,6 +74,7 @@ const STATIONS = [
   {
     id: "contact",
     label: "Contact",
+    guide: "The Herald",
     color: 0xef4444,
     pos: [11, 0, 9],
     html: `
@@ -344,7 +348,7 @@ for (const st of STATIONS) {
     new THREE.MeshStandardMaterial({
       color: 0x0a0c14,
       emissive: new THREE.Color(st.color),
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.55,
     })
   );
   pad.position.set(x, 0.06, z);
@@ -377,7 +381,7 @@ for (const st of STATIONS) {
   label.position.set(x, 3.9, z);
   scene.add(label);
 
-  const light = new THREE.PointLight(st.color, 40, 22, 2);
+  const light = new THREE.PointLight(st.color, 14, 20, 2);
   light.position.set(x, 3.2, z);
   scene.add(light);
 
@@ -522,6 +526,107 @@ function driftDebris(dt, t) {
     r.rotation.y += r.userData.spin * dt;
     r.rotation.x += r.userData.spin * 0.5 * dt;
     r.position.y = r.userData.baseY + Math.sin(t * 0.4 + r.userData.phase) * 0.8;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Station guardians — an armoured hero standing on each pad          */
+/* ------------------------------------------------------------------ */
+
+function buildGuide(color) {
+  const g = new THREE.Group();
+
+  const armor = new THREE.MeshStandardMaterial({
+    color: 0x0b1512,
+    metalness: 0.55,
+    roughness: 0.45,
+    emissive: new THREE.Color(color),
+    emissiveIntensity: 0.07,
+  });
+  const glow = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(color),
+    emissiveIntensity: 2.2,
+  });
+
+  for (const x of [-0.22, 0.22]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.7, 4, 8), armor);
+    leg.position.set(x, 0.55, 0);
+    g.add(leg);
+  }
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.95, 8), armor);
+  torso.position.y = 1.35;
+  g.add(torso);
+
+  const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), glow);
+  emblem.position.set(0, 1.45, 0.36);
+  g.add(emblem);
+
+  for (const x of [-0.42, 0.42]) {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), armor);
+    sh.position.set(x, 1.8, 0);
+    g.add(sh);
+  }
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), armor);
+  head.position.y = 2.12;
+  g.add(head);
+
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 8), armor);
+  hood.position.y = 2.42;
+  g.add(hood);
+
+  for (const x of [-0.09, 0.09]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), glow);
+    eye.position.set(x, 2.14, 0.22);
+    g.add(eye);
+  }
+
+  const cape = new THREE.Mesh(
+    new THREE.ConeGeometry(0.55, 1.7, 6, 1, true),
+    new THREE.MeshStandardMaterial({
+      color: 0x05100a,
+      side: THREE.DoubleSide,
+      metalness: 0.4,
+      roughness: 0.7,
+      emissive: new THREE.Color(color),
+      emissiveIntensity: 0.12,
+    })
+  );
+  cape.position.set(0, 1.3, -0.32);
+  g.add(cape);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 8, 32), glow);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.05;
+  g.add(ring);
+
+  return g;
+}
+
+const guides = [];
+
+for (const st of STATIONS) {
+  const mesh = buildGuide(st.color);
+  mesh.position.set(st.pos[0], 0, st.pos[2]);
+  scene.add(mesh);
+  guides.push({ st, mesh, awake: false });
+}
+
+let activeGuide = null;
+
+function updateGuides(dt, t) {
+  const pt = playerBody.translation();
+  for (const g of guides) {
+    const m = g.mesh;
+    if (g.awake) {
+      m.rotation.y = Math.atan2(pt.x - m.position.x, pt.z - m.position.z);
+      m.position.y = 0.06 + Math.sin(t * 3) * 0.03;
+    } else {
+      m.rotation.y += dt * 0.25;
+      m.position.y = Math.sin(t * 1.2 + m.position.x) * 0.04;
+    }
   }
 }
 
@@ -984,6 +1089,8 @@ const E_VERB = isTouch ? "Tap" : "Press";
 /* ------------------------------------------------------------------ */
 
 const promptEl = document.getElementById("prompt");
+const panelGuideEl = document.getElementById("panel-guide");
+const panelEmblemEl = document.getElementById("panel-emblem");
 const panelEl = document.getElementById("panel");
 const panelTitle = document.getElementById("panel-title");
 const panelBody = document.getElementById("panel-body");
@@ -995,9 +1102,20 @@ let panelOpen = false;
 
 function openPanel(st) {
   panelTitle.textContent = st.label;
+  panelGuideEl.textContent = st.guide || "";
+  panelEmblemEl.textContent = st.label[0];
+  panelEl.style.setProperty(
+    "--accent",
+    "#" + st.color.toString(16).padStart(6, "0")
+  );
   panelBody.innerHTML = st.html;
   panelEl.classList.remove("hidden");
   panelOpen = true;
+
+  activeGuide = guides.find((g) => g.st === st) || null;
+  if (activeGuide) activeGuide.awake = true;
+  promptEl.classList.add("hidden");
+
   controls.unlock();
 }
 
@@ -1005,6 +1123,10 @@ function closePanel() {
   if (!panelOpen) return;
   panelEl.classList.add("hidden");
   panelOpen = false;
+  if (activeGuide) {
+    activeGuide.awake = false;
+    activeGuide = null;
+  }
   startEl.classList.add("hidden");
   if (!mobileActive) controls.lock();
 }
@@ -1657,6 +1779,28 @@ function drawMinimap() {
 /* Loop                                                                */
 /* ------------------------------------------------------------------ */
 
+function cinematicCamera(dt) {
+  if (!panelOpen || !activeGuide) return;
+  const gp = activeGuide.mesh.position;
+  const pp = playerBody.translation();
+  const dir = new THREE.Vector3(pp.x - gp.x, 0, pp.z - gp.z);
+  if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
+  dir.normalize();
+
+  // stand off to one side of the guide, and aim right of them so the
+  // guardian sits in the left half while the panel takes the right
+  const perpX = dir.z;
+  const perpZ = -dir.x;
+  camDesired.set(
+    gp.x + dir.x * 4.2 + perpX * 2.0,
+    2.35,
+    gp.z + dir.z * 4.2 + perpZ * 2.0
+  );
+  camera.position.lerp(camDesired, 1 - Math.pow(0.002, dt));
+  camTarget.set(gp.x + perpX * 1.0, 1.45, gp.z + perpZ * 1.0);
+  camera.lookAt(camTarget);
+}
+
 const clock = new THREE.Clock();
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
@@ -1693,6 +1837,8 @@ function animate() {
   driftEmbers(dt);
   driftDebris(dt, clock.elapsedTime);
   updateGame(dt);
+  updateGuides(dt, clock.elapsedTime);
+  cinematicCamera(dt);
   world.step();
   composer.render();
   drawMinimap();
@@ -1775,7 +1921,9 @@ function walk(dt) {
     nearStation = found;
   }
 
-  if (nearCar) {
+  if (panelOpen) {
+    promptEl.classList.add("hidden");
+  } else if (nearCar) {
     promptEl.textContent = `${E_VERB} E — drive`;
     promptEl.classList.remove("hidden");
   } else if (nearStation) {

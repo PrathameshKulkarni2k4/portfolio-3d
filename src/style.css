@@ -562,3 +562,74 @@ body {
     height: 50px;
   }
 }
+
+/* Station guide panel */
+.panel {
+  --accent: #22c55e;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 0 60px -10px var(--accent),
+    0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.emblem {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 22px;
+  color: #03110a;
+  background: var(--accent);
+  box-shadow: 0 0 28px -4px var(--accent);
+}
+
+.panel-guide {
+  margin: 0 0 2px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.panel p {
+  margin: 0 0 12px;
+}
+
+.panel ul {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}
+
+.panel a {
+  color: var(--accent);
+}
+
+/* Desktop: park the panel to the right so the guardian stays in view */
+@media (min-width: 900px) {
+  .panel {
+    left: auto;
+    right: 5vw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(500px, 42vw);
+  }
+}
