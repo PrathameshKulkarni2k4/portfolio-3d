@@ -1027,6 +1027,8 @@ function updateGuides(dt, t) {
   const pt = playerBody.translation();
   for (const g of guides) {
     const m = g.mesh;
+    // skip the animation work for guardians far behind you
+    if (Math.hypot(pt.x - m.position.x, pt.z - m.position.z) > 70) continue;
     if (g.awake) {
       m.rotation.y = Math.atan2(pt.x - m.position.x, pt.z - m.position.z);
     } else {
@@ -3370,6 +3372,8 @@ const tmpB = new THREE.Vector3();
 
 let bobPhase = 0;
 let shake = 0;
+const FIXED_DT = 1 / 60;
+let physAcc = 0;
 let wasGrounded = true;
 let landSquash = 0;
 let airTime = 0;
@@ -3405,6 +3409,9 @@ function animate() {
       qualityStep = 2;
       renderer.shadowMap.enabled = false;
       bloom.strength = 0.4;
+    } else if (fps < 20 && qualityStep === 2) {
+      qualityStep = 3;
+      bloom.enabled = false;
     }
   }
 
@@ -3428,10 +3435,16 @@ function animate() {
     return;
   }
 
-  if (driving) {
-    driveCar(dt);
-  } else {
-    walk(dt);
+  // fixed timestep: the simulation always advances in 1/60 s slices, so the
+  // hero and the car behave the same at 30 fps and at 144 fps
+  physAcc = Math.min(physAcc + dt, 0.1);
+  let physSteps = 0;
+  while (physAcc >= FIXED_DT && physSteps < 5) {
+    if (driving) driveCar(FIXED_DT);
+    else walk(FIXED_DT);
+    world.step();
+    physAcc -= FIXED_DT;
+    physSteps += 1;
   }
 
   driftEmbers(dt);
@@ -3473,6 +3486,13 @@ function animate() {
     if (clockEl) clockEl.textContent = formatClock();
   }
 
+  // the shadow box follows the hero
+  {
+    const pt = playerBody.translation();
+    sky.targetX = pt.x;
+    sky.targetZ = pt.z;
+  }
+
   // a quiet cricket chirp after dark
   if (skyState.nightFactor > 0.5 && Math.random() < dt * 0.7) {
     blip(1700 + Math.random() * 900, 0.05, "sine", 0.02);
@@ -3484,7 +3504,6 @@ function animate() {
     !driving && heroSpeed > 0.5 && charCtrl.computedGrounded()
   );
   updateEngine(driving, carSpeed);
-  world.step();
   composer.render();
   frameCount += 1;
   if (frameCount % 2 === 0) {
