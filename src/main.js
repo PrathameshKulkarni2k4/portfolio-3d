@@ -419,6 +419,7 @@ scene.add(moon);
 
 const DAY_LENGTH = 300; // seconds for a full day
 let dayTime = 0.3; // start in the golden hour
+let nightFactor = 0;
 
 const PALETTE = {
   day: {
@@ -482,6 +483,7 @@ function updateDayNight(dt) {
   const wDay = Math.max(0, Math.min(1, (elev - 0.05) / 0.3));
   const wNight = Math.max(0, Math.min(1, (-elev - 0.05) / 0.3));
   const wDusk = Math.max(0, 1 - wDay - wNight);
+  nightFactor = Math.min(1, wNight + wDusk * 0.35);
 
   const D = PALETTE.day;
   const K = PALETTE.dusk;
@@ -1178,8 +1180,46 @@ carLoader.load(
       model.scale.setScalar(scale);
       model.position.y = 0;
 
+      // glowing eyes: the rig's dark material picks up the station colour
+      model.traverse((o) => {
+        if (o.isMesh && o.material && o.material.name === "Black") {
+          o.material = o.material.clone();
+          o.material.emissive = new THREE.Color(st.color);
+          o.material.emissiveIntensity = 1.3;
+        }
+      });
+
       const group = new THREE.Group();
       group.add(model);
+
+      // soft aura behind the figure
+      const aura = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: st.color,
+          transparent: true,
+          opacity: 0.18,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      aura.position.set(0, 1.25, -0.1);
+      aura.scale.set(3.4, 3.4, 1);
+      group.add(aura);
+
+      // a rune ring turning slowly above the head
+      const rune = new THREE.Mesh(
+        new THREE.TorusGeometry(0.8, 0.018, 6, 48),
+        new THREE.MeshStandardMaterial({
+          color: 0x000000,
+          emissive: new THREE.Color(st.color),
+          emissiveIntensity: 1.7,
+        })
+      );
+      rune.rotation.x = Math.PI / 2;
+      rune.position.y = 2.45;
+      group.add(rune);
+
       group.position.set(st.pos[0], 0, st.pos[2]);
       scene.add(group);
 
@@ -1190,7 +1230,7 @@ carLoader.load(
       }
       if (clips.Idle) clips.Idle.play();
 
-      guides.push({ st, mesh: group, mixer, clips, awake: false, state: "Idle" });
+      guides.push({ st, mesh: group, mixer, clips, aura, rune, awake: false, state: "Idle" });
     }
   },
   undefined,
@@ -1214,6 +1254,12 @@ function updateGuides(dt, t) {
       m.rotation.y = Math.atan2(pt.x - m.position.x, pt.z - m.position.z);
     } else {
       m.rotation.y += dt * 0.25;
+    }
+    if (g.rune) g.rune.rotation.z += dt * (g.awake ? 1.6 : 0.5);
+    if (g.aura) {
+      g.aura.material.opacity = g.awake
+        ? 0.34 + Math.sin(t * 5) * 0.08
+        : 0.18 + Math.sin(t * 1.4 + m.position.x) * 0.04;
     }
     if (g.mixer) g.mixer.update(dt);
   }
@@ -1676,6 +1722,31 @@ let heroSpeed = 0;
 let heroDirX = 0;
 let heroDirZ = 0;
 
+/* a torch the hero carries once the light goes */
+let torchOn = true;
+const torchGroup = new THREE.Group();
+{
+  const handle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.05, 0.55, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.85, metalness: 0.3 })
+  );
+  const head = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.075, 0.05, 0.14, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      emissive: new THREE.Color(0xffb347),
+      emissiveIntensity: 2.4,
+    })
+  );
+  head.position.y = 0.33;
+  torchGroup.add(handle, head);
+  torchGroup.position.set(0.36, 1.02, 0.26);
+  torchGroup.rotation.x = 0.4;
+}
+const torchLight = new THREE.SpotLight(0xffd9a0, 0, 30, 0.52, 0.45, 1.1);
+torchLight.position.set(0.3, 1.25, 0.3);
+torchLight.target.position.set(0.3, 0.5, 10);
+
 carLoader.load(
   `${ASSET_BASE}models/hero.glb`,
   (gltf) => {
@@ -1709,6 +1780,9 @@ carLoader.load(
 
     hero = new THREE.Group();
     hero.add(model);
+    hero.add(torchGroup);
+    hero.add(torchLight);
+    hero.add(torchLight.target);
     scene.add(hero);
 
     heroMixer = new THREE.AnimationMixer(model);
@@ -1743,6 +1817,11 @@ function updateHero(dt) {
 
   hero.position.set(t.x, t.y - 0.95, t.z);
   hero.visible = !driving;
+
+  // the torch comes out once the sun is down, or whenever you switch it on
+  const torchLit = torchOn && nightFactor > 0.15 && !driving;
+  torchGroup.visible = torchLit;
+  torchLight.intensity = torchLit ? 24 + nightFactor * 14 : 0;
 
   // face the way you are moving, otherwise the way you are looking
   let targetYaw = hero.rotation.y;
@@ -1848,6 +1927,10 @@ window.addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (e.code === "KeyE") tryInteract();
   if (e.code === "Escape") closePanel();
+  if (e.code === "KeyT") {
+    torchOn = !torchOn;
+    sfx.torch();
+  }
   if (e.code === "KeyF") blast();
   if (e.code === "KeyQ") portalHop();
   if (e.code === "Space" && !driving) jump();
@@ -2003,6 +2086,7 @@ function openPanel(st) {
   panelBody.innerHTML = st.html;
   panelEl.classList.remove("hidden");
   panelOpen = true;
+  sfx.panel();
 
   activeGuide = guides.find((g) => g.st === st) || null;
   if (activeGuide) {
@@ -2018,6 +2102,7 @@ function closePanel() {
   if (!panelOpen) return;
   panelEl.classList.add("hidden");
   panelOpen = false;
+  sfx.panel();
   if (activeGuide) {
     activeGuide.awake = false;
     setGuideClip(activeGuide, "Idle");
@@ -2201,6 +2286,16 @@ const sfx = {
   },
   thunder() {
     blip(55, 0.9, "sawtooth", 0.22, 30);
+  },
+  panel() {
+    blip(520, 0.08, "sine", 0.1);
+    setTimeout(() => blip(780, 0.1, "sine", 0.08), 70);
+  },
+  torch() {
+    blip(220, 0.12, "triangle", 0.12, 480);
+  },
+  sentinel() {
+    blip(70, 1.2, "sawtooth", 0.28, 35);
   },
   victory() {
     [523, 659, 784, 1046].forEach((f, i) =>
@@ -2476,6 +2571,7 @@ function collectStone(s) {
     world.removeCollider(gateCollider, true);
     sentinelActive = true;
     sentinel.visible = true;
+    sfx.sentinel();
     setObjective("Destroy the sentinel at the castle");
   } else {
     setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
@@ -2889,6 +2985,11 @@ function animate() {
   }
 
   if (frameCount % 6 === 0) updateDayNight(dt * 6);
+
+  // a quiet cricket chirp after dark
+  if (nightFactor > 0.5 && Math.random() < dt * 0.7) {
+    blip(1700 + Math.random() * 900, 0.05, "sine", 0.02);
+  }
 
   // footsteps while walking on the ground, engine pitch while driving
   if (!driving && heroSpeed > 0.5 && charCtrl.computedGrounded()) {
