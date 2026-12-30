@@ -420,6 +420,8 @@ scene.add(moon);
 const DAY_LENGTH = 300; // seconds for a full day
 let dayTime = 0.3; // start in the golden hour
 let nightFactor = 0;
+let hemiBase = 1.7;
+let moonBase = 2.3;
 
 const PALETTE = {
   day: {
@@ -500,6 +502,10 @@ function updateDayNight(dt) {
   moon.intensity = D.sunI * wDay + K.sunI * wDusk + N.sunI * wNight;
   hemi.intensity = D.hemiI * wDay + K.hemiI * wDusk + N.hemiI * wNight;
   scene.fog.density = D.fogD * wDay + K.fogD * wDusk + N.fogD * wNight;
+
+  // remember the blended levels so a lightning flash can add to them
+  hemiBase = hemi.intensity;
+  moonBase = moon.intensity;
 }
 
 // a cool rim from the opposite side so silhouettes read
@@ -652,26 +658,32 @@ scene.add(terrain);
   scene.add(grass);
 }
 
-// a scatter of rocks
+// a scatter of rocks, instanced
 {
   const rockMat = new THREE.MeshStandardMaterial({
     color: 0x3a3a36,
     roughness: 0.95,
     metalness: 0.05,
   });
-  for (let i = 0; i < 46; i++) {
+  const COUNT = 46;
+  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), rockMat, COUNT);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < COUNT; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 30 + Math.random() * 55;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     const size = 0.5 + Math.random() * 1.8;
-    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), rockMat);
-    rock.position.set(x, terrainHeight(x, z) + size * 0.4, z);
-    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    rock.castShadow = true;
-    rock.receiveShadow = true;
-    scene.add(rock);
+    dummy.position.set(x, terrainHeight(x, z) + size * 0.4, z);
+    dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    dummy.scale.setScalar(size);
+    dummy.updateMatrix();
+    rocks.setMatrixAt(i, dummy.matrix);
   }
+  rocks.instanceMatrix.needsUpdate = true;
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
+  scene.add(rocks);
 }
 
 const grid = new THREE.GridHelper(240, 60, 0x1c3a44, 0x0d1b22);
@@ -756,6 +768,7 @@ const roofMat = new THREE.MeshStandardMaterial({
   metalness: 0.2,
 });
 
+const towerSpecs = [];
 for (let i = 0; i < 46; i++) {
   const angle = (i / 46) * Math.PI * 2 + rng() * 0.25;
   const radius = 22 + rng() * 22;
@@ -764,99 +777,112 @@ for (let i = 0; i < 46; i++) {
   const h = 7 + rng() * 22;
   const x = Math.cos(angle) * radius;
   const z = Math.sin(angle) * radius;
+  const tierH = h > 16 ? 2.5 + rng() * 3 : 0;
+  const top = h + tierH;
+  const mastH = 3 + rng() * 4;
+  towerSpecs.push({ x, z, w, d, h, tierH, top, mastH, i });
+  buildings.push({ x, z, w, d, h });
+}
 
-  const winTex = windowTexture.clone();
-  winTex.needsUpdate = true;
-  winTex.repeat.set(
-    Math.max(1, Math.round(w / 3.2)),
-    Math.max(1, Math.round(h / 3.2))
-  );
+{
+  const dummy = new THREE.Object3D();
 
+  // one shared facade material for every tower (window map, fixed repeat)
+  windowTexture.repeat.set(2, 4);
   const facade = new THREE.MeshStandardMaterial({
     color: 0x1b2632,
     roughness: 0.82,
     metalness: 0.12,
     emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0.85,
-    emissiveMap: winTex,
+    emissiveMap: windowTexture,
   });
 
-  // shaft
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), facade);
-  shaft.position.set(x, h / 2, z);
-  scene.add(shaft);
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const cylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
+  const sphereGeo = new THREE.SphereGeometry(1, 8, 6);
 
-  // stone plinth at the base
-  const plinth = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 1.1, 2.2, d + 1.1),
-    towerStone
+  const make = (geo, mat, count) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, count);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  const place = (mesh, index, x, y, z, sx, sy, sz, ry = 0) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.set(sx, sy, sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  };
+
+  const n = towerSpecs.length;
+  const shafts = make(boxGeo, facade, n);
+  const plinths = make(boxGeo, towerStone, n);
+  const cornices = make(boxGeo, towerStone, n);
+  const roofs = make(boxGeo, roofMat, n);
+  const masts = make(cylinderGeo, roofMat, n);
+
+  const tiers = make(
+    boxGeo,
+    facade,
+    towerSpecs.filter((t) => t.tierH > 0).length
   );
-  plinth.position.set(x, 1.1, z);
-  scene.add(plinth);
+  let ti = 0;
 
-  // cornice under the roof line
-  const cornice = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5),
-    towerStone
-  );
-  cornice.position.set(x, h - 0.5, z);
-  scene.add(cornice);
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: new THREE.Color(0xff5a3c),
+    emissiveIntensity: 3.5,
+  });
+  const beacons = make(sphereGeo, beaconMat, n);
 
-  // a stepped setback on the taller towers
-  let top = h;
-  if (h > 16) {
-    const tierH = 2.5 + rng() * 3;
-    const tier = new THREE.Mesh(
-      new THREE.BoxGeometry(w * 0.72, tierH, d * 0.72),
-      facade
-    );
-    tier.position.set(x, h + tierH / 2, z);
-    scene.add(tier);
-    top = h + tierH;
-  }
-
-  // roof box, then a mast with a beacon
-  const roofBox = new THREE.Mesh(
-    new THREE.BoxGeometry(w * 0.45, 1.1, d * 0.45),
-    roofMat
-  );
-  roofBox.position.set(x, top + 0.55, z);
-  scene.add(roofBox);
-
-  const mastH = 3 + rng() * 4;
-  const mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.07, mastH, 6),
-    roofMat
-  );
-  mast.position.set(x, top + 1.1 + mastH / 2, z);
-  scene.add(mast);
-
-  const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 8, 6),
+  const bandSpecs = towerSpecs.filter((t) => t.i % 3 === 0);
+  const bandAmber = make(
+    boxGeo,
     new THREE.MeshStandardMaterial({
       color: 0x000000,
-      emissive: new THREE.Color(0xff5a3c),
-      emissiveIntensity: 3.5,
-    })
+      emissive: new THREE.Color(0xffc27a),
+      emissiveIntensity: 1.4,
+    }),
+    bandSpecs.filter((t) => t.i % 2).length
   );
-  beacon.position.set(x, top + 1.1 + mastH, z);
-  scene.add(beacon);
+  const bandCyan = make(
+    boxGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0x7dd3fc),
+      emissiveIntensity: 1.4,
+    }),
+    bandSpecs.filter((t) => !(t.i % 2)).length
+  );
+  let ba = 0;
+  let bc = 0;
 
-  // one thin warm light band on some towers
-  if (i % 3 === 0) {
-    const band = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.08, 0.12, d + 0.08),
-      new THREE.MeshStandardMaterial({
-        color: 0x000000,
-        emissive: new THREE.Color(i % 2 ? 0xffc27a : 0x7dd3fc),
-        emissiveIntensity: 1.4,
-      })
-    );
-    band.position.set(x, h - 1.4, z);
-    scene.add(band);
+  for (let k = 0; k < n; k++) {
+    const t = towerSpecs[k];
+    place(shafts, k, t.x, t.h / 2, t.z, t.w, t.h, t.d);
+    place(plinths, k, t.x, 1.1, t.z, t.w + 1.1, 2.2, t.d + 1.1);
+    place(cornices, k, t.x, t.h - 0.5, t.z, t.w + 0.5, 0.45, t.d + 0.5);
+    place(roofs, k, t.x, t.top + 0.55, t.z, t.w * 0.45, 1.1, t.d * 0.45);
+    place(masts, k, t.x, t.top + 1.1 + t.mastH / 2, t.z, 0.06, t.mastH, 0.06);
+    place(beacons, k, t.x, t.top + 1.1 + t.mastH, t.z, 0.11, 0.11, 0.11);
+
+    if (t.tierH > 0) {
+      place(tiers, ti++, t.x, t.h + t.tierH / 2, t.z, t.w * 0.72, t.tierH, t.d * 0.72);
+    }
+
+    if (t.i % 3 === 0) {
+      if (t.i % 2) place(bandAmber, ba++, t.x, t.h - 1.4, t.z, t.w + 0.08, 0.12, t.d + 0.08);
+      else place(bandCyan, bc++, t.x, t.h - 1.4, t.z, t.w + 0.08, 0.12, t.d + 0.08);
+    }
   }
 
-  buildings.push({ x, z, w, d, h });
+  for (const m of [shafts, plinths, cornices, roofs, masts, tiers, beacons, bandAmber, bandCyan]) {
+    m.instanceMatrix.needsUpdate = true;
+  }
 }
 
 setLoading(45, "Raising the towers…");
@@ -1566,46 +1592,65 @@ function updateBirds(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Dead trees scattered on the hills                                   */
+/* Dead trees scattered on the hills (instanced)                       */
 /* ------------------------------------------------------------------ */
 
 {
   const barkMat = new THREE.MeshStandardMaterial({ color: 0x2a231c, roughness: 1 });
-  for (let i = 0; i < 34; i++) {
+  const TREES = 34;
+  const BRANCHES = TREES * 4;
+  const dummy = new THREE.Object3D();
+
+  const trunks = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1, 1, 6),
+    barkMat,
+    TREES
+  );
+  const branches = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1, 1, 5),
+    barkMat,
+    BRANCHES
+  );
+
+  let bi = 0;
+  for (let i = 0; i < TREES; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 32 + Math.random() * 50;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     const h = 3.5 + Math.random() * 4;
-    const tree = new THREE.Group();
+    const baseY = terrainHeight(x, z);
 
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, h, 6), barkMat);
-    trunk.position.y = h / 2;
-    tree.add(trunk);
+    dummy.position.set(x, baseY + h / 2, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(0.2, h, 0.2);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
 
     for (let b = 0; b < 4; b++) {
-      const branch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.12, 1.6 + Math.random(), 5),
-        barkMat
+      const len = 1.6 + Math.random();
+      dummy.position.set(
+        x + (Math.random() - 0.5) * 0.7,
+        baseY + h * (0.55 + Math.random() * 0.4),
+        z + (Math.random() - 0.5) * 0.7
       );
-      branch.position.set(
-        (Math.random() - 0.5) * 0.7,
-        h * (0.55 + Math.random() * 0.4),
-        (Math.random() - 0.5) * 0.7
+      dummy.rotation.set(
+        (Math.random() - 0.5) * 1.4,
+        0,
+        (Math.random() - 0.5) * 1.4
       );
-      branch.rotation.z = (Math.random() - 0.5) * 1.4;
-      branch.rotation.x = (Math.random() - 0.5) * 1.4;
-      tree.add(branch);
+      dummy.scale.set(0.08, len, 0.08);
+      dummy.updateMatrix();
+      branches.setMatrixAt(bi++, dummy.matrix);
     }
+  }
 
-    tree.position.set(x, terrainHeight(x, z), z);
-    tree.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    scene.add(tree);
+  trunks.instanceMatrix.needsUpdate = true;
+  branches.instanceMatrix.needsUpdate = true;
+  for (const m of [trunks, branches]) {
+    m.castShadow = true;
+    m.receiveShadow = true;
+    scene.add(m);
   }
 }
 
@@ -2000,10 +2045,30 @@ await RAPIER.init();
 setLoading(85, "Compiling physics…");
 const world = new RAPIER.World({ x: 0, y: -22, z: 0 });
 
-// ground
+// ground: a flat slab under the plaza ...
 world.createCollider(
   RAPIER.ColliderDesc.cuboid(120, 0.5, 120).setTranslation(0, -0.5, 0)
 );
+
+// ... and a heightfield for the hills, built from the same terrainHeight()
+{
+  const N = 96;
+  const SIZE = 420;
+  const heights = new Float32Array((N + 1) * (N + 1));
+  for (let j = 0; j <= N; j++) {
+    for (let i = 0; i <= N; i++) {
+      const x = -SIZE / 2 + (i / N) * SIZE;
+      const z = -SIZE / 2 + (j / N) * SIZE;
+      heights[j * (N + 1) + i] = terrainHeight(x, z);
+    }
+  }
+  const hf = RAPIER.ColliderDesc.heightfield(N, N, heights, {
+    x: SIZE,
+    y: 1,
+    z: SIZE,
+  }).setTranslation(0, -0.03, 0);
+  world.createCollider(hf);
+}
 
 // buildings
 for (const b of buildings) {
@@ -3112,8 +3177,8 @@ function animate() {
   }
   if (flashLevel > 0) {
     flashLevel = Math.max(0, flashLevel - dt * 3.5);
-    hemi.intensity = 0.85 + flashLevel * 2.6;
-    moon.intensity = 1.1 + flashLevel * 2.2;
+    hemi.intensity = hemiBase + flashLevel * 2.6;
+    moon.intensity = moonBase + flashLevel * 2.2;
   }
 
   if (driving) {

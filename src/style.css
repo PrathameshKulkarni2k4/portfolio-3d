@@ -861,3 +861,23 @@ body {
   font-size: 16px;
   cursor: pointer;
 }
+
+.start-links {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: #9fb3aa;
+}
+
+.start-links a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.start-links a:hover {
+  text-decoration: underline;
+}
+
+.start-links span {
+  margin: 0 8px;
+  color: #5b6b64;
+}
