@@ -6,6 +6,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 
@@ -32,7 +33,7 @@ const STATIONS = [
     id: "about",
     label: "About",
     guide: "The Chronicler",
-    color: 0x22c55e,
+    color: 0x38bdf8,
     pos: [-11, 0, -7],
     html: `
       <div class="stat-grid">
@@ -77,7 +78,7 @@ const STATIONS = [
     id: "skills",
     label: "Skills",
     guide: "The Smith",
-    color: 0x84cc16,
+    color: 0xf97316,
     pos: [-11, 0, 9],
     html: `
       <p class="group-label">Languages</p>
@@ -142,7 +143,7 @@ if (isSoftwareGL) renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03080e);
-scene.fog = new THREE.FogExp2(0x0a1726, 0.011);
+scene.fog = new THREE.FogExp2(0x241a16, 0.011);
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -157,9 +158,9 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2),
-  0.55,
-  0.55,
-  0.34
+  0.42,
+  0.5,
+  0.36
 );
 composer.addPass(bloom);
 
@@ -212,7 +213,7 @@ const GradePass = {
     void main() {
       vec2 dir = vUv - 0.5;
       float d = length(dir);
-      vec2 off = dir * d * 0.0045;
+      vec2 off = dir * d * 0.0012;
       vec4 c;
       c.r = texture2D(tDiffuse, vUv + off).r;
       c.g = texture2D(tDiffuse, vUv).g;
@@ -229,7 +230,7 @@ const GradePass = {
         vec3 b = texture2D(tDiffuse, vUv - vec2(o, 0.0)).rgb;
         streak += max(a - 0.62, 0.0) + max(b - 0.62, 0.0);
       }
-      col += streak * 0.055 * vec3(0.55, 0.95, 0.85);
+      col += streak * 0.018 * vec3(0.95, 0.85, 0.65);
 
       col = (col - 0.5) * 1.12 + 0.5;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -268,9 +269,9 @@ const skyDome = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x02040c) },
-      mid: { value: new THREE.Color(0x071a2b) },
-      low: { value: new THREE.Color(0x0f3448) },
+      top: { value: new THREE.Color(0x0a1226) },
+      mid: { value: new THREE.Color(0x3a2a3c) },
+      low: { value: new THREE.Color(0xd97a3c) },
     },
     vertexShader: `
       varying vec3 vPos;
@@ -295,10 +296,10 @@ const skyDome = new THREE.Mesh(
         float aur = smoothstep(0.55, 1.0, band)
           * smoothstep(0.05, 0.4, h)
           * smoothstep(0.95, 0.45, h);
-        c += vec3(0.04, 0.3, 0.2) * aur * 0.9;
+        c += vec3(0.32, 0.2, 0.08) * aur * 0.55;
 
         // a bright haze right at the horizon
-        c += vec3(0.05, 0.22, 0.17) * pow(1.0 - abs(h), 8.0) * 0.8;
+        c += vec3(0.55, 0.3, 0.12) * pow(1.0 - abs(h), 7.0) * 0.9;
 
         gl_FragColor = vec4(c, 1.0);
       }
@@ -388,11 +389,11 @@ scene.add(moonHalo);
 /* Lights + ground                                                     */
 /* ------------------------------------------------------------------ */
 
-const hemi = new THREE.HemisphereLight(0xa8c4e4, 0x0e1a22, 2.0);
+const hemi = new THREE.HemisphereLight(0xffd8b0, 0x241812, 1.7);
 scene.add(hemi);
 
-const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
-moon.position.set(-34, 46, 22);
+const moon = new THREE.DirectionalLight(0xffc98a, 2.3);
+moon.position.set(60, 26, 30);
 moon.castShadow = true;
 moon.shadow.mapSize.set(1024, 1024);
 moon.shadow.camera.left = -70;
@@ -411,7 +412,7 @@ rim.position.set(30, 18, -30);
 scene.add(rim);
 
 // a wide fill over the plaza so the ground picks up a sheen
-const plazaFill = new THREE.PointLight(0x22c55e, 140, 90, 2);
+const plazaFill = new THREE.PointLight(0xffc27a, 140, 90, 2);
 plazaFill.position.set(0, 26, 0);
 scene.add(plazaFill);
 
@@ -796,14 +797,14 @@ function buildDoomCastle() {
     new THREE.SphereGeometry(1.6, 16, 12),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
-      emissive: new THREE.Color(0x22c55e),
+      emissive: new THREE.Color(0xffb347),
       emissiveIntensity: 4,
     })
   );
   eye.position.set(0, 34, 6.5);
   g.add(eye);
 
-  const glow = new THREE.PointLight(0x22c55e, 90, 70, 2);
+  const glow = new THREE.PointLight(0xffb347, 90, 70, 2);
   glow.position.set(0, 24, 12);
   g.add(glow);
 
@@ -896,172 +897,65 @@ function driftDebris(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Station guardians — an armoured hero standing on each pad          */
+/* Station guardians — animated characters standing on each pad       */
 /* ------------------------------------------------------------------ */
 
-function buildGuide(color) {
-  const g = new THREE.Group();
-
-  const armor = new THREE.MeshStandardMaterial({
-    color: 0x121b1f,
-    metalness: 0.75,
-    roughness: 0.35,
-    emissive: new THREE.Color(color),
-    emissiveIntensity: 0.05,
-  });
-  const plate = new THREE.MeshStandardMaterial({
-    color: 0x1a252a,
-    metalness: 0.85,
-    roughness: 0.3,
-  });
-  const cloth = new THREE.MeshStandardMaterial({
-    color: 0x08100e,
-    metalness: 0.2,
-    roughness: 0.9,
-    side: THREE.DoubleSide,
-    emissive: new THREE.Color(color),
-    emissiveIntensity: 0.08,
-  });
-  const glow = new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(color),
-    emissiveIntensity: 2.4,
-  });
-
-  const add = (mesh, x, y, z, rx = 0, ry = 0, rz = 0) => {
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, ry, rz);
-    g.add(mesh);
-    return mesh;
-  };
-
-  // legs: boots, shins, knees, thighs
-  for (const sx of [-1, 1]) {
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.42), plate), sx * 0.2, 0.1, 0.07);
-    add(new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.4, 4, 10), armor), sx * 0.2, 0.42, 0);
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), plate), sx * 0.2, 0.74, 0.02);
-    add(new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.34, 4, 10), armor), sx * 0.2, 1.0, 0);
-  }
-
-  // pelvis + belt
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.22, 12), plate), 0, 1.22, 0);
-  add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20), glow), 0, 1.22, 0, Math.PI / 2);
-
-  // torso + chest plate + emblem
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.62, 12), armor), 0, 1.62, 0);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.3), plate), 0, 1.7, 0.08);
-  add(new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), glow), 0, 1.72, 0.26);
-
-  // shoulders, arms, hands
-  for (const sx of [-1, 1]) {
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), plate), sx * 0.42, 1.86, 0);
-    add(
-      new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.34, 4, 10), armor),
-      sx * 0.5,
-      1.6,
-      0,
-      0,
-      0,
-      sx * 0.16
-    );
-    add(
-      new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.32, 4, 10), armor),
-      sx * 0.55,
-      1.22,
-      0.03,
-      0.08,
-      0,
-      sx * 0.05
-    );
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), plate), sx * 0.56, 1.0, 0.06);
-  }
-
-  // neck, head, hood
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 10), armor), 0, 1.98, 0);
-  add(new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), plate), 0, 2.16, 0);
-
-  const hood = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    cloth
-  );
-  hood.position.set(0, 2.2, -0.04);
-  hood.rotation.x = -0.22;
-  g.add(hood);
-
-  // mask plate and eyes
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.06), plate), 0, 2.14, 0.17);
-  for (const sx of [-1, 1]) {
-    add(
-      new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.02), glow),
-      sx * 0.07,
-      2.17,
-      0.21
-    );
-  }
-
-  // cape: an open cylinder wrapping the back
-  const cape = new THREE.Mesh(
-    new THREE.CylinderGeometry(
-      0.42,
-      0.72,
-      1.5,
-      16,
-      1,
-      true,
-      Math.PI * 0.6,
-      Math.PI * 0.8
-    ),
-    cloth
-  );
-  cape.position.set(0, 1.25, -0.05);
-  g.add(cape);
-
-  // shoulder spikes and a helmet crest
-  for (const sx of [-1, 1]) {
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 6), plate);
-    spike.position.set(sx * 0.5, 2.02, 0);
-    spike.rotation.z = sx * -0.35;
-    g.add(spike);
-  }
-  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), plate);
-  crest.position.set(0, 2.44, -0.02);
-  g.add(crest);
-
-  // a soft aura around the chest
-  const aura = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: glowTexture,
-      color,
-      transparent: true,
-      opacity: 0.32,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  aura.position.set(0, 1.55, 0.1);
-  aura.scale.set(2.6, 2.6, 1);
-  g.add(aura);
-  g.userData.aura = aura;
-
-  // pedestal ring
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 32), glow);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.04;
-  g.add(ring);
-
-  return g;
-}
 
 const guides = [];
-
-for (const st of STATIONS) {
-  const mesh = buildGuide(st.color);
-  mesh.position.set(st.pos[0], 0, st.pos[2]);
-  scene.add(mesh);
-  guides.push({ st, mesh, awake: false });
-}
-
 let activeGuide = null;
+
+carLoader.load(
+  "/models/guardian.glb",
+  (gltf) => {
+    for (const st of STATIONS) {
+      const model = cloneSkinned(gltf.scene);
+
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        if (o.material && o.material.name === "Main") {
+          o.material = o.material.clone();
+          o.material.color.setHex(st.color);
+          o.material.emissive = new THREE.Color(st.color);
+          o.material.emissiveIntensity = 0.35;
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = 2.1 / size.y;
+      model.scale.setScalar(scale);
+      model.position.y = -box.min.y * scale;
+
+      const group = new THREE.Group();
+      group.add(model);
+      group.position.set(st.pos[0], 0, st.pos[2]);
+      scene.add(group);
+
+      const mixer = new THREE.AnimationMixer(model);
+      const clips = {};
+      for (const clip of gltf.animations) {
+        clips[clip.name] = mixer.clipAction(clip);
+      }
+      if (clips.Idle) clips.Idle.play();
+
+      guides.push({ st, mesh: group, mixer, clips, awake: false, state: "Idle" });
+    }
+  },
+  undefined,
+  (err) => console.warn("guardian model failed to load", err)
+);
+
+function setGuideClip(g, name) {
+  if (!g.clips || !g.clips[name] || g.state === name) return;
+  const from = g.clips[g.state];
+  const to = g.clips[name];
+  to.reset().play();
+  if (from) to.crossFadeFrom(from, 0.25, false);
+  g.state = name;
+}
 
 function updateGuides(dt, t) {
   const pt = playerBody.translation();
@@ -1069,15 +963,10 @@ function updateGuides(dt, t) {
     const m = g.mesh;
     if (g.awake) {
       m.rotation.y = Math.atan2(pt.x - m.position.x, pt.z - m.position.z);
-      m.position.y = 0.06 + Math.sin(t * 3) * 0.03;
-      if (m.userData.aura) {
-        m.userData.aura.material.opacity = 0.55 + Math.sin(t * 6) * 0.1;
-        m.userData.aura.scale.setScalar(3.2 + Math.sin(t * 4) * 0.15);
-      }
     } else {
       m.rotation.y += dt * 0.25;
-      m.position.y = Math.sin(t * 1.2 + m.position.x) * 0.04;
     }
+    if (g.mixer) g.mixer.update(dt);
   }
 }
 
@@ -1085,7 +974,7 @@ function updateGuides(dt, t) {
 /* Doom monument — the hooded mask at the centre of the plaza          */
 /* ------------------------------------------------------------------ */
 
-const DOOM_GREEN = 0x22c55e;
+const DOOM_GOLD = 0xffb347;
 
 function buildDoomMonument() {
   const g = new THREE.Group();
@@ -1109,7 +998,7 @@ function buildDoomMonument() {
     new THREE.TorusGeometry(3.4, 0.06, 12, 64),
     new THREE.MeshStandardMaterial({
       color: 0x000000,
-      emissive: new THREE.Color(DOOM_GREEN),
+      emissive: new THREE.Color(DOOM_GOLD),
       emissiveIntensity: 1.3,
     })
   );
@@ -1140,7 +1029,7 @@ function buildDoomMonument() {
 
   const eyeMat = new THREE.MeshStandardMaterial({
     color: 0x000000,
-    emissive: new THREE.Color(DOOM_GREEN),
+    emissive: new THREE.Color(DOOM_GOLD),
     emissiveIntensity: 5,
   });
   for (const sx of [-0.32, 0.32]) {
@@ -1150,7 +1039,7 @@ function buildDoomMonument() {
     g.add(eye);
   }
 
-  const light = new THREE.PointLight(DOOM_GREEN, 14, 26, 2);
+  const light = new THREE.PointLight(DOOM_GOLD, 14, 26, 2);
   light.position.set(0, 4.5, 3.5);
   g.add(light);
 
@@ -1168,7 +1057,7 @@ const rift = new THREE.Mesh(
   new THREE.TorusGeometry(26, 0.45, 16, 96),
   new THREE.MeshStandardMaterial({
     color: 0x000000,
-    emissive: new THREE.Color(DOOM_GREEN),
+    emissive: new THREE.Color(DOOM_GOLD),
     emissiveIntensity: 2.4,
   })
 );
@@ -1196,7 +1085,7 @@ emberGeo.setAttribute("position", new THREE.BufferAttribute(emberPos, 3));
 const embers = new THREE.Points(
   emberGeo,
   new THREE.PointsMaterial({
-    color: 0x9be8c0,
+    color: 0xffc38a,
     size: 0.3,
     transparent: true,
     opacity: 0.5,
@@ -1710,7 +1599,10 @@ function openPanel(st) {
   panelOpen = true;
 
   activeGuide = guides.find((g) => g.st === st) || null;
-  if (activeGuide) activeGuide.awake = true;
+  if (activeGuide) {
+    activeGuide.awake = true;
+    setGuideClip(activeGuide, "Wave");
+  }
   promptEl.classList.add("hidden");
 
   controls.unlock();
@@ -1722,6 +1614,7 @@ function closePanel() {
   panelOpen = false;
   if (activeGuide) {
     activeGuide.awake = false;
+    setGuideClip(activeGuide, "Idle");
     activeGuide = null;
   }
   startEl.classList.add("hidden");
@@ -1753,7 +1646,10 @@ function exitCar() {
 }
 
 function tryInteract() {
-  if (panelOpen) return;
+  if (panelOpen) {
+    closePanel();
+    return;
+  }
   if (driving) {
     exitCar();
     return;
@@ -1957,7 +1853,7 @@ sentinel.add(
       color: 0x0a1410,
       metalness: 0.8,
       roughness: 0.3,
-      emissive: new THREE.Color(0x22c55e),
+      emissive: new THREE.Color(0xff5a3c),
       emissiveIntensity: 0.7,
     })
   )
@@ -1966,7 +1862,7 @@ const sentinelEye = new THREE.Mesh(
   new THREE.SphereGeometry(0.6, 12, 10),
   new THREE.MeshStandardMaterial({
     color: 0x000000,
-    emissive: new THREE.Color(0x22c55e),
+    emissive: new THREE.Color(0xff5a3c),
     emissiveIntensity: 5,
   })
 );
@@ -1976,13 +1872,13 @@ const sentinelRing = new THREE.Mesh(
   new THREE.TorusGeometry(3.2, 0.1, 8, 48),
   new THREE.MeshStandardMaterial({
     color: 0x000000,
-    emissive: new THREE.Color(0x22c55e),
+    emissive: new THREE.Color(0xff5a3c),
     emissiveIntensity: 2.2,
   })
 );
 sentinelRing.rotation.x = Math.PI / 2;
 sentinel.add(sentinelRing);
-sentinel.add(new THREE.PointLight(0x22c55e, 40, 30, 2));
+sentinel.add(new THREE.PointLight(0xff5a3c, 40, 30, 2));
 sentinel.position.set(0, 5, -56);
 sentinel.visible = false;
 scene.add(sentinel);
@@ -2010,7 +1906,7 @@ rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(
   rainGeo,
   new THREE.LineBasicMaterial({
-    color: 0xa8e8c8,
+    color: 0xffd9b0,
     transparent: true,
     opacity: 0.22,
     depthWrite: false,
@@ -2745,7 +2641,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
 // a few shafts of light falling from the rift
 {
   const shaftMat = new THREE.MeshBasicMaterial({
-    color: 0x7dffc0,
+    color: 0xffd9a0,
     transparent: true,
     opacity: 0.04,
     blending: THREE.AdditiveBlending,
@@ -2766,7 +2662,7 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(1.4, 4.2, 60, 24, 1, true),
     new THREE.MeshBasicMaterial({
-      color: 0x7dffc0,
+      color: 0xffd9a0,
       transparent: true,
       opacity: 0.04,
       blending: THREE.AdditiveBlending,
@@ -2777,8 +2673,8 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   beam.position.set(0, 32, -2);
   scene.add(beam);
 
-  addGlow(0, 9.5, -2, 0x7dffc0, 12, 0.25);
-  addLightPool(0, -2, 0x7dffc0, 26, 0.22);
+  addGlow(0, 9.5, -2, 0xffd9a0, 12, 0.25);
+  addLightPool(0, -2, 0xffd9a0, 26, 0.22);
 }
 
 window.__p3d = { enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, sentinel, blast, jump, dash, portalHop, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
