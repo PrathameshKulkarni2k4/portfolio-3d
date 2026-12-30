@@ -33,12 +33,16 @@ const STATIONS = [
     color: 0x22c55e,
     pos: [-11, 0, -7],
     html: `
-      <p><strong>Prathamesh Kulkarni</strong> — Software Developer at Xperate, Pune.
-      B.Tech CSE (2026), GATE 2025 qualified, CGPA 8.74.</p>
-      <p>I build full-stack products with the MERN stack and wire in AI where it earns its place.
-      Currently building bespoke software for law firms and SME businesses.</p>
-      <p><span class="pill">CGPA 8.74</span><span class="pill">GATE 2025</span>
-      <span class="pill">200+ LeetCode</span><span class="pill">10 projects</span></p>
+      <div class="stat-grid">
+        <div class="stat-card"><b>8.74</b><span>CGPA</span></div>
+        <div class="stat-card"><b>2025</b><span>GATE qualified</span></div>
+        <div class="stat-card"><b>200+</b><span>LeetCode solved</span></div>
+        <div class="stat-card"><b>10</b><span>projects shipped</span></div>
+      </div>
+      <p class="lead">Software Developer at Xperate, Pune. B.Tech CSE (2026).</p>
+      <p>I build full-stack products with the MERN stack and wire in AI where it
+      earns its place — currently building bespoke software for law firms and
+      SME businesses.</p>
     `,
   },
   {
@@ -48,13 +52,23 @@ const STATIONS = [
     color: 0xf59e0b,
     pos: [11, 0, -7],
     html: `
-      <ul>
-        <li><a href="https://roombuddyforstudent.vercel.app" target="_blank" rel="noreferrer">RoomBuddy</a> — PG room booking, Socket.IO availability, JWT roles, Razorpay webhook</li>
-        <li><a href="https://tiffinsplit.vercel.app" target="_blank" rel="noreferrer">TiffinSplit</a> — shared meal-cost splitter on Next.js + Supabase</li>
-        <li><a href="https://prathameshkulkarni2k4.github.io/cinematch/" target="_blank" rel="noreferrer">CineMatch</a> — content-based movie recommender, 4,806 titles</li>
-        <li><a href="https://github.com/PrathameshKulkarni2k4/flakeguard" target="_blank" rel="noreferrer">flakeguard</a> — CLI that finds and ranks flaky tests</li>
-      </ul>
-      <p><a href="https://prathamesh-kulkarni-portfolio.vercel.app" target="_blank" rel="noreferrer">Full portfolio →</a></p>
+      <a class="project-card" href="https://roombuddyforstudent.vercel.app" target="_blank" rel="noreferrer">
+        <span class="project-name">RoomBuddy <i>↗</i></span>
+        <span class="project-desc">PG room booking — Socket.IO availability, JWT roles, Razorpay webhook</span>
+      </a>
+      <a class="project-card" href="https://tiffinsplit.vercel.app" target="_blank" rel="noreferrer">
+        <span class="project-name">TiffinSplit <i>↗</i></span>
+        <span class="project-desc">Shared meal-cost splitter on Next.js + Supabase</span>
+      </a>
+      <a class="project-card" href="https://prathameshkulkarni2k4.github.io/cinematch/" target="_blank" rel="noreferrer">
+        <span class="project-name">CineMatch <i>↗</i></span>
+        <span class="project-desc">Content-based movie recommender, 4,806 titles</span>
+      </a>
+      <a class="project-card" href="https://github.com/PrathameshKulkarni2k4/flakeguard" target="_blank" rel="noreferrer">
+        <span class="project-name">flakeguard <i>↗</i></span>
+        <span class="project-desc">CLI that finds and ranks flaky tests</span>
+      </a>
+      <p class="link-row"><a href="https://prathamesh-kulkarni-portfolio.vercel.app" target="_blank" rel="noreferrer">See all ten projects →</a></p>
     `,
   },
   {
@@ -64,13 +78,19 @@ const STATIONS = [
     color: 0x84cc16,
     pos: [-11, 0, 9],
     html: `
-      <p><span class="pill">TypeScript</span><span class="pill">JavaScript</span>
-      <span class="pill">Java</span><span class="pill">Python</span><span class="pill">C++</span>
-      <span class="pill">React</span><span class="pill">Next.js</span><span class="pill">Angular</span>
-      <span class="pill">Node.js</span><span class="pill">Express</span><span class="pill">.NET</span>
+      <p class="group-label">Languages</p>
+      <div class="chips"><span class="pill">TypeScript</span><span class="pill">JavaScript</span>
+      <span class="pill">Java</span><span class="pill">Python</span><span class="pill">C++</span><span class="pill">SQL</span></div>
+      <p class="group-label">Frontend</p>
+      <div class="chips"><span class="pill">React</span><span class="pill">Next.js</span>
+      <span class="pill">Angular</span><span class="pill">Tailwind CSS</span><span class="pill">Vite</span></div>
+      <p class="group-label">Backend &amp; data</p>
+      <div class="chips"><span class="pill">Node.js</span><span class="pill">Express</span><span class="pill">.NET</span>
       <span class="pill">MongoDB</span><span class="pill">PostgreSQL</span><span class="pill">Supabase</span>
-      <span class="pill">Socket.IO</span><span class="pill">Flutter</span><span class="pill">Rust</span>
-      <span class="pill">GitHub Actions</span></p>
+      <span class="pill">Socket.IO</span></div>
+      <p class="group-label">Mobile, AI &amp; tooling</p>
+      <div class="chips"><span class="pill">Flutter</span><span class="pill">Rust</span>
+      <span class="pill">LLM APIs</span><span class="pill">GitHub Actions</span></div>
     `,
   },
   {
@@ -80,11 +100,16 @@ const STATIONS = [
     color: 0xef4444,
     pos: [11, 0, 9],
     html: `
-      <p><a href="mailto:${EMAIL}">${EMAIL}</a></p>
-      <p><a href="https://github.com/PrathameshKulkarni2k4" target="_blank" rel="noreferrer">GitHub</a> ·
-      <a href="https://www.linkedin.com/in/prathameshkulkarni2k4/" target="_blank" rel="noreferrer">LinkedIn</a> ·
-      <a href="https://leetcode.com/u/PrathameshKulkarni2k4/" target="_blank" rel="noreferrer">LeetCode</a></p>
-      <p><a href="/Prathamesh_Kulkarni_Resume.pdf" target="_blank" rel="noreferrer">Download resume →</a></p>
+      <p class="lead">Open to full-stack and AI engineering roles.</p>
+      <div class="cta-row">
+        <a class="cta" href="mailto:${EMAIL}">Email me</a>
+        <a class="cta ghost" href="/Prathamesh_Kulkarni_Resume.pdf" target="_blank" rel="noreferrer">Download resume ↗</a>
+      </div>
+      <p class="link-row">
+        <a href="https://github.com/PrathameshKulkarni2k4" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/prathameshkulkarni2k4/" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href="https://leetcode.com/u/PrathameshKulkarni2k4/" target="_blank" rel="noreferrer">LeetCode</a>
+      </p>
     `,
   },
 ];
@@ -95,10 +120,10 @@ const STATIONS = [
 
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.55;
+renderer.toneMappingExposure = 1.75;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -115,7 +140,7 @@ if (isSoftwareGL) renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03080e);
-scene.fog = new THREE.FogExp2(0x08181c, 0.013);
+scene.fog = new THREE.FogExp2(0x0b1a20, 0.011);
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -129,7 +154,7 @@ camera.rotation.order = "YXZ";
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2),
   0.55,
   0.55,
   0.34
@@ -221,8 +246,8 @@ let bokehPass = null;
 if (!isCoarse && !isSoftwareGL) {
   bokehPass = new BokehPass(scene, camera, {
     focus: 18,
-    aperture: 0.0005,
-    maxblur: 0.006,
+    aperture: 0.00026,
+    maxblur: 0.0026,
   });
   composer.insertPass(bokehPass, 1);
 }
@@ -239,9 +264,9 @@ const skyDome = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x02050c) },
-      mid: { value: new THREE.Color(0x061c26) },
-      low: { value: new THREE.Color(0x0d3a3c) },
+      top: { value: new THREE.Color(0x03060f) },
+      mid: { value: new THREE.Color(0x07202c) },
+      low: { value: new THREE.Color(0x0f3d4a) },
     },
     vertexShader: `
       varying vec3 vPos;
@@ -365,7 +390,7 @@ scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xcfe2ff, 1.9);
 moon.position.set(-34, 46, 22);
 moon.castShadow = true;
-moon.shadow.mapSize.set(2048, 2048);
+moon.shadow.mapSize.set(1024, 1024);
 moon.shadow.camera.left = -70;
 moon.shadow.camera.right = 70;
 moon.shadow.camera.top = 70;
@@ -804,8 +829,8 @@ for (let i = 0; i < 8; i++) {
   cone.position.set(x, 2.5, z);
   scene.add(cone);
 
-  if (i % 2 === 0) {
-    const l = new THREE.PointLight(0xffd9a0, 22, 26, 2);
+  if (i % 4 === 0) {
+    const l = new THREE.PointLight(0xffd9a0, 26, 28, 2);
     l.position.set(x, 4.8, z);
     scene.add(l);
   }
@@ -965,6 +990,33 @@ function buildGuide(color) {
   cape.position.set(0, 1.25, -0.05);
   g.add(cape);
 
+  // shoulder spikes and a helmet crest
+  for (const sx of [-1, 1]) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 6), plate);
+    spike.position.set(sx * 0.5, 2.02, 0);
+    spike.rotation.z = sx * -0.35;
+    g.add(spike);
+  }
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), plate);
+  crest.position.set(0, 2.44, -0.02);
+  g.add(crest);
+
+  // a soft aura around the chest
+  const aura = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color,
+      transparent: true,
+      opacity: 0.32,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  aura.position.set(0, 1.55, 0.1);
+  aura.scale.set(2.6, 2.6, 1);
+  g.add(aura);
+  g.userData.aura = aura;
+
   // pedestal ring
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 32), glow);
   ring.rotation.x = Math.PI / 2;
@@ -992,6 +1044,10 @@ function updateGuides(dt, t) {
     if (g.awake) {
       m.rotation.y = Math.atan2(pt.x - m.position.x, pt.z - m.position.z);
       m.position.y = 0.06 + Math.sin(t * 3) * 0.03;
+      if (m.userData.aura) {
+        m.userData.aura.material.opacity = 0.55 + Math.sin(t * 6) * 0.1;
+        m.userData.aura.scale.setScalar(3.2 + Math.sin(t * 4) * 0.15);
+      }
     } else {
       m.rotation.y += dt * 0.25;
       m.position.y = Math.sin(t * 1.2 + m.position.x) * 0.04;
@@ -2191,9 +2247,31 @@ let vy = 0;
 let flashTimer = 2.5;
 let flashLevel = 0;
 
+let fpsSamples = 0;
+let fpsTime = 0;
+let qualityStep = 0;
+
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta();
+  const dt = Math.min(raw, 0.05);
+
+  // auto quality: measure the frame rate and drop the heavy passes if it lags
+  fpsSamples += 1;
+  fpsTime += raw;
+  if (fpsTime > 2) {
+    const fps = fpsSamples / fpsTime;
+    fpsSamples = 0;
+    fpsTime = 0;
+    if (fps < 34 && qualityStep === 0) {
+      qualityStep = 1;
+      if (bokehPass) bokehPass.enabled = false;
+    } else if (fps < 26 && qualityStep === 1) {
+      qualityStep = 2;
+      renderer.shadowMap.enabled = false;
+      bloom.strength = 0.4;
+    }
+  }
 
   // green lightning flickering over the ruins
   flashTimer -= dt;
@@ -2399,8 +2477,9 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
   scene.traverse((o) => {
     if (!o.isMesh || noShadow.has(o)) return;
     if (o.material && (o.material.transparent || o.material.isShaderMaterial)) return;
-    o.castShadow = true;
     o.receiveShadow = true;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.radius > 1.6) o.castShadow = true;
   });
   ground.receiveShadow = true;
   plaza.receiveShadow = true;
