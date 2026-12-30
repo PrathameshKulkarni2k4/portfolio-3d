@@ -412,6 +412,93 @@ moon.shadow.bias = -0.0006;
 moon.shadow.normalBias = 0.04;
 scene.add(moon);
 
+/* ------------------------------------------------------------------ */
+/* Day–night cycle: the sun moves, the sky follows                     */
+/* ------------------------------------------------------------------ */
+
+const DAY_LENGTH = 300; // seconds for a full day
+let dayTime = 0.3; // start in the golden hour
+
+const PALETTE = {
+  day: {
+    top: 0x2a6cb0,
+    mid: 0x86b6d8,
+    low: 0xf2dfb4,
+    fog: 0x9fb6c6,
+    sun: 0xfff1d0,
+    hemiSky: 0xd8e8ff,
+    hemiGround: 0x6b6a52,
+    sunI: 2.9,
+    hemiI: 1.8,
+    fogD: 0.007,
+  },
+  dusk: {
+    top: 0x0a1226,
+    mid: 0x3a2a3c,
+    low: 0xd97a3c,
+    fog: 0x241a16,
+    sun: 0xffc98a,
+    hemiSky: 0xffd8b0,
+    hemiGround: 0x241812,
+    sunI: 2.3,
+    hemiI: 1.7,
+    fogD: 0.011,
+  },
+  night: {
+    top: 0x04070f,
+    mid: 0x081420,
+    low: 0x123044,
+    fog: 0x0a1018,
+    sun: 0x9fb8ff,
+    hemiSky: 0x243a55,
+    hemiGround: 0x0c1014,
+    sunI: 0.8,
+    hemiI: 0.95,
+    fogD: 0.012,
+  },
+};
+
+const _c1 = new THREE.Color();
+const _c2 = new THREE.Color();
+
+function mixThree(a, b, c, wA, wB, wC, out) {
+  out.setHex(a).multiplyScalar(wA);
+  _c1.setHex(b).multiplyScalar(wB);
+  _c2.setHex(c).multiplyScalar(wC);
+  return out.add(_c1).add(_c2);
+}
+
+function updateDayNight(dt) {
+  dayTime = (dayTime + dt / DAY_LENGTH) % 1;
+
+  const ang = dayTime * Math.PI * 2;
+  const elev = Math.sin(ang);
+  const az = Math.cos(ang);
+
+  moon.position.set(az * 90, Math.max(5, elev * 60), 30);
+  moon.visible = elev > -0.2;
+
+  const wDay = Math.max(0, Math.min(1, (elev - 0.05) / 0.3));
+  const wNight = Math.max(0, Math.min(1, (-elev - 0.05) / 0.3));
+  const wDusk = Math.max(0, 1 - wDay - wNight);
+
+  const D = PALETTE.day;
+  const K = PALETTE.dusk;
+  const N = PALETTE.night;
+
+  mixThree(D.top, K.top, N.top, wDay, wDusk, wNight, skyDome.material.uniforms.top.value);
+  mixThree(D.mid, K.mid, N.mid, wDay, wDusk, wNight, skyDome.material.uniforms.mid.value);
+  mixThree(D.low, K.low, N.low, wDay, wDusk, wNight, skyDome.material.uniforms.low.value);
+  mixThree(D.fog, K.fog, N.fog, wDay, wDusk, wNight, scene.fog.color);
+  mixThree(D.sun, K.sun, N.sun, wDay, wDusk, wNight, moon.color);
+  mixThree(D.hemiSky, K.hemiSky, N.hemiSky, wDay, wDusk, wNight, hemi.color);
+  mixThree(D.hemiGround, K.hemiGround, N.hemiGround, wDay, wDusk, wNight, hemi.groundColor);
+
+  moon.intensity = D.sunI * wDay + K.sunI * wDusk + N.sunI * wNight;
+  hemi.intensity = D.hemiI * wDay + K.hemiI * wDusk + N.hemiI * wNight;
+  scene.fog.density = D.fogD * wDay + K.fogD * wDusk + N.fogD * wNight;
+}
+
 // a cool rim from the opposite side so silhouettes read
 const rim = new THREE.DirectionalLight(0x34d399, 0.35);
 rim.position.set(30, 18, -30);
@@ -428,6 +515,92 @@ const ground = new THREE.Mesh(
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
+
+/* ------------------------------------------------------------------ */
+/* Terrain: low hills, grass and rocks outside the plaza               */
+/* ------------------------------------------------------------------ */
+
+function terrainHeight(x, z) {
+  const r = Math.hypot(x, z);
+  if (r <= 30) return 0;
+  const k = Math.min((r - 30) / 70, 1);
+  return (
+    k *
+    k *
+    (5 +
+      5 * Math.sin(x * 0.05) * Math.cos(z * 0.05) +
+      3 * Math.sin(x * 0.13 + z * 0.07))
+  );
+}
+
+const terrainGeo = new THREE.PlaneGeometry(420, 420, 110, 110);
+terrainGeo.rotateX(-Math.PI / 2);
+{
+  const pos = terrainGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    pos.setY(i, terrainHeight(x, z) - 0.05);
+  }
+  terrainGeo.computeVertexNormals();
+}
+const terrain = new THREE.Mesh(
+  terrainGeo,
+  new THREE.MeshStandardMaterial({ color: 0x3c3a28, roughness: 0.95, metalness: 0.02 })
+);
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// grass blades, instanced
+{
+  const bladeGeo = new THREE.ConeGeometry(0.07, 0.7, 4);
+  bladeGeo.translate(0, 0.35, 0);
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d5a2a, roughness: 1 });
+  const GRASS_COUNT = 1500;
+  const grass = new THREE.InstancedMesh(bladeGeo, grassMat, GRASS_COUNT);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < GRASS_COUNT; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 27 + Math.random() * 58;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    pos.set(x, terrainHeight(x, z) - 0.03, z);
+    q.setFromAxisAngle(up, Math.random() * Math.PI * 2);
+    const k = 0.6 + Math.random() * 1.2;
+    sc.set(k, k, k);
+    m.compose(pos, q, sc);
+    grass.setMatrixAt(i, m);
+  }
+  grass.instanceMatrix.needsUpdate = true;
+  grass.receiveShadow = true;
+  scene.add(grass);
+}
+
+// a scatter of rocks
+{
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0x3a3a36,
+    roughness: 0.95,
+    metalness: 0.05,
+  });
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 30 + Math.random() * 55;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const size = 0.5 + Math.random() * 1.8;
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), rockMat);
+    rock.position.set(x, terrainHeight(x, z) + size * 0.4, z);
+    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+  }
+}
 
 const grid = new THREE.GridHelper(240, 60, 0x1c3a44, 0x0d1b22);
 grid.position.y = 0.01;
@@ -2432,6 +2605,7 @@ function animate() {
     camera.position.y += (Math.random() - 0.5) * s;
   }
 
+  if (frameCount % 6 === 0) updateDayNight(dt * 6);
   world.step();
   composer.render();
   frameCount += 1;
