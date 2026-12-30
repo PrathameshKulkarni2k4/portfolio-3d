@@ -371,6 +371,50 @@ rift.rotation.x = Math.PI * 0.12;
 scene.add(rift);
 
 /* ------------------------------------------------------------------ */
+/* Embers drifting up through the ruins                                */
+/* ------------------------------------------------------------------ */
+
+const EMBER_COUNT = 600;
+const emberGeo = new THREE.BufferGeometry();
+const emberPos = new Float32Array(EMBER_COUNT * 3);
+const emberSpeed = new Float32Array(EMBER_COUNT);
+
+for (let i = 0; i < EMBER_COUNT; i++) {
+  emberPos[i * 3] = (Math.random() - 0.5) * 130;
+  emberPos[i * 3 + 1] = Math.random() * 42;
+  emberPos[i * 3 + 2] = (Math.random() - 0.5) * 130;
+  emberSpeed[i] = 0.6 + Math.random() * 1.6;
+}
+emberGeo.setAttribute("position", new THREE.BufferAttribute(emberPos, 3));
+
+const embers = new THREE.Points(
+  emberGeo,
+  new THREE.PointsMaterial({
+    color: 0x4ade80,
+    size: 0.42,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+);
+scene.add(embers);
+
+function driftEmbers(dt) {
+  const arr = emberGeo.attributes.position.array;
+  for (let i = 0; i < EMBER_COUNT; i++) {
+    arr[i * 3 + 1] += emberSpeed[i] * dt;
+    arr[i * 3] += Math.sin(arr[i * 3 + 1] * 0.4 + i) * 0.15 * dt;
+    if (arr[i * 3 + 1] > 44) {
+      arr[i * 3 + 1] = -1;
+      arr[i * 3] = (Math.random() - 0.5) * 130;
+      arr[i * 3 + 2] = (Math.random() - 0.5) * 130;
+    }
+  }
+  emberGeo.attributes.position.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------ */
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -781,6 +825,7 @@ function animate() {
     walk(dt);
   }
 
+  driftEmbers(dt);
   world.step();
   composer.render();
   drawMinimap();
