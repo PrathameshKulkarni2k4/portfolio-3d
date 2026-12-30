@@ -246,9 +246,11 @@ let bokehPass = null;
 if (!isCoarse && !isSoftwareGL) {
   bokehPass = new BokehPass(scene, camera, {
     focus: 18,
-    aperture: 0.00026,
-    maxblur: 0.0026,
+    aperture: 0.00022,
+    maxblur: 0.0018,
   });
+  // off while walking: a fixed focus distance blurred most of the frame
+  bokehPass.enabled = false;
   composer.insertPass(bokehPass, 1);
 }
 
@@ -2298,9 +2300,13 @@ function animate() {
   cinematicCamera(dt);
 
   if (bokehPass) {
-    bokehPass.uniforms["focus"].value = activeGuide
-      ? camera.position.distanceTo(activeGuide.mesh.position)
-      : 16;
+    // only while a station panel is open, focused on its guardian
+    bokehPass.enabled = !!activeGuide && qualityStep === 0;
+    if (activeGuide) {
+      bokehPass.uniforms["focus"].value = camera.position.distanceTo(
+        activeGuide.mesh.position
+      );
+    }
   }
   world.step();
   composer.render();
