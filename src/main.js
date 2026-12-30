@@ -242,6 +242,117 @@ for (const st of STATIONS) {
 }
 
 /* ------------------------------------------------------------------ */
+/* The car                                                             */
+/* ------------------------------------------------------------------ */
+
+const CAR = {
+  start: new THREE.Vector3(6, 0.95, 15),
+  maxSpeed: 24,
+  reverseSpeed: 8,
+  accel: 15,
+  brake: 30,
+  drag: 0.45,
+};
+
+function buildCarMesh() {
+  const group = new THREE.Group();
+
+  const paint = new THREE.MeshStandardMaterial({
+    color: 0x141824,
+    metalness: 0.75,
+    roughness: 0.35,
+    emissive: new THREE.Color(0x0b1224),
+    emissiveIntensity: 0.5,
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 4.2), paint);
+  body.position.y = 0;
+  group.add(body);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.6, 0.5, 2.0),
+    new THREE.MeshStandardMaterial({
+      color: 0x0b1020,
+      metalness: 0.5,
+      roughness: 0.15,
+      emissive: new THREE.Color(0x1e293b),
+      emissiveIntensity: 0.7,
+    })
+  );
+  cabin.position.set(0, 0.5, -0.15);
+  group.add(cabin);
+
+  // underglow
+  const glow = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.06, 3.9),
+    new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      emissive: new THREE.Color(0x22d3ee),
+      emissiveIntensity: 3,
+    })
+  );
+  glow.position.y = -0.42;
+  group.add(glow);
+
+  // headlights
+  for (const x of [-0.6, 0.6]) {
+    const light = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.12, 0.06),
+      new THREE.MeshStandardMaterial({
+        color: 0x000000,
+        emissive: new THREE.Color(0xfff6c8),
+        emissiveIntensity: 4,
+      })
+    );
+    light.position.set(x, 0.02, 2.12);
+    group.add(light);
+
+    const tail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.12, 0.06),
+      new THREE.MeshStandardMaterial({
+        color: 0x000000,
+        emissive: new THREE.Color(0xff2d55),
+        emissiveIntensity: 3,
+      })
+    );
+    tail.position.set(x, 0.02, -2.12);
+    group.add(tail);
+  }
+
+  // wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({
+    color: 0x0a0a0a,
+    roughness: 0.9,
+  });
+  const wheels = [];
+  for (const [x, z] of [
+    [-0.98, 1.35],
+    [0.98, 1.35],
+    [-0.98, -1.35],
+    [0.98, -1.35],
+  ]) {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(x, -0.15, z);
+    group.add(w);
+    wheels.push(w);
+  }
+
+  // headlight cones
+  const beam = new THREE.SpotLight(0xfff6c8, 40, 26, 0.5, 0.6, 1.4);
+  beam.position.set(0, 0.1, 2.0);
+  beam.target.position.set(0, -0.6, 12);
+  group.add(beam);
+  group.add(beam.target);
+
+  return { group, wheels };
+}
+
+const carMesh = buildCarMesh();
+scene.add(carMesh.group);
+
+/* ------------------------------------------------------------------ */
 /* Rapier physics (WASM)                                               */
 /* ------------------------------------------------------------------ */
 
@@ -279,6 +390,24 @@ charCtrl.setApplyImpulsesToDynamicBodies(true);
 
 const EYE = 0.9;
 
+// the car body: dynamic, rotations locked, yaw set by hand
+const carBody = world.createRigidBody(
+  RAPIER.RigidBodyDesc.dynamic()
+    .setTranslation(CAR.start.x, CAR.start.y, CAR.start.z)
+    .setLinearDamping(0.6)
+    .setAngularDamping(5)
+    .setCcdEnabled(true)
+);
+carBody.lockRotations(true, true);
+world.createCollider(
+  RAPIER.ColliderDesc.cuboid(0.95, 0.45, 2.1).setMass(900),
+  carBody
+);
+
+let carYaw = 0;
+let carSpeed = 0;
+let driving = false;
+
 /* ------------------------------------------------------------------ */
 /* Controls                                                            */
 /* ------------------------------------------------------------------ */
@@ -300,7 +429,7 @@ startBtn.addEventListener("click", () => {
 });
 controls.addEventListener("lock", () => startEl.classList.add("hidden"));
 controls.addEventListener("unlock", () => {
-  if (!panelOpen) startEl.classList.remove("hidden");
+  if (!panelOpen && !driving) startEl.classList.remove("hidden");
 });
 
 /* ------------------------------------------------------------------ */
@@ -314,6 +443,7 @@ const panelBody = document.getElementById("panel-body");
 document.getElementById("panel-close").addEventListener("click", closePanel);
 
 let nearStation = null;
+let nearCar = false;
 let panelOpen = false;
 
 function openPanel(st) {
@@ -332,9 +462,41 @@ function closePanel() {
   controls.lock();
 }
 
+function enterCar() {
+  driving = true;
+  keys.clear();
+  promptEl.textContent = "Press E — exit car";
+  promptEl.classList.remove("hidden");
+  // keep pointer lock so Esc still works, but stop the walking body
+  if (!controls.isLocked) controls.lock();
+}
+
+function exitCar() {
+  driving = false;
+  const t = carBody.translation();
+  // step out to the left of the car
+  const side = new THREE.Vector3(Math.cos(carYaw), 0, -Math.sin(carYaw));
+  playerBody.setTranslation(
+    { x: t.x + side.x * 2.6, y: 1.1, z: t.z + side.z * 2.6 },
+    true
+  );
+  carSpeed = 0;
+  carBody.setLinvel({ x: 0, y: carBody.linvel().y, z: 0 }, true);
+  promptEl.classList.add("hidden");
+  nearCar = false;
+}
+
 function tryInteract() {
-  if (panelOpen || !nearStation) return;
-  openPanel(nearStation);
+  if (panelOpen) return;
+  if (driving) {
+    exitCar();
+    return;
+  }
+  if (nearCar) {
+    enterCar();
+    return;
+  }
+  if (nearStation) openPanel(nearStation);
 }
 
 /* ------------------------------------------------------------------ */
@@ -345,15 +507,27 @@ const clock = new THREE.Clock();
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
+const camTarget = new THREE.Vector3();
+const camDesired = new THREE.Vector3();
 let vy = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  if (driving) {
+    driveCar(dt);
+  } else {
+    walk(dt);
+  }
+
+  world.step();
+  composer.render();
+}
+
+function walk(dt) {
   const t = playerBody.translation();
 
-  // desired horizontal velocity from the camera yaw
   camera.getWorldDirection(forward);
   forward.y = 0;
   forward.normalize();
@@ -401,29 +575,103 @@ function animate() {
     z: t.z + moved.z,
   });
 
-  // camera follows the capsule
   const nt = playerBody.translation();
   camera.position.set(nt.x, nt.y + EYE, nt.z);
 
-  // proximity check
+  // proximity: stations first, then the car
   let found = null;
   for (const st of STATIONS) {
     const d = Math.hypot(nt.x - st.pos[0], nt.z - st.pos[2]);
     if (d < 2.4) found = st;
   }
+
+  const ct = carBody.translation();
+  const carDist = Math.hypot(nt.x - ct.x, nt.z - ct.z);
+  const nowNearCar = carDist < 3.4;
+
+  if (nowNearCar !== nearCar) nearCar = nowNearCar;
+
   if (found !== nearStation) {
     nearStation = found;
-    if (found) {
-      promptEl.textContent = `Press E — ${found.label}`;
-      promptEl.classList.remove("hidden");
-    } else {
-      promptEl.classList.add("hidden");
-    }
   }
 
-  world.step();
-  composer.render();
+  if (nearCar) {
+    promptEl.textContent = "Press E — drive";
+    promptEl.classList.remove("hidden");
+  } else if (nearStation) {
+    promptEl.textContent = `Press E — ${nearStation.label}`;
+    promptEl.classList.remove("hidden");
+  } else {
+    promptEl.classList.add("hidden");
+  }
+
+  // keep the car mesh in sync (it can be pushed around by the physics)
+  syncCarMesh();
 }
+
+function driveCar(dt) {
+  const throttle =
+    (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
+    (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+  const steer =
+    (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) -
+    (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0);
+  const braking = keys.has("Space");
+
+  if (braking) {
+    const sign = Math.sign(carSpeed);
+    carSpeed -= sign * CAR.brake * dt;
+    if (Math.sign(carSpeed) !== sign) carSpeed = 0;
+  } else if (throttle !== 0) {
+    carSpeed += throttle * CAR.accel * dt;
+  }
+
+  // drag, always
+  carSpeed *= Math.pow(1 - CAR.drag, dt);
+  if (Math.abs(carSpeed) < 0.05 && throttle === 0) carSpeed = 0;
+
+  carSpeed = Math.max(-CAR.reverseSpeed, Math.min(CAR.maxSpeed, carSpeed));
+
+  // steering only bites when the car is moving
+  const steerFactor = Math.min(Math.abs(carSpeed) / 9, 1);
+  carYaw += steer * steerFactor * 1.9 * dt * Math.sign(carSpeed || 1);
+
+  const fwd = new THREE.Vector3(Math.sin(carYaw), 0, Math.cos(carYaw));
+  const lin = carBody.linvel();
+  carBody.setLinvel(
+    { x: fwd.x * carSpeed, y: lin.y, z: fwd.z * carSpeed },
+    true
+  );
+
+  const q = new THREE.Quaternion().setFromAxisAngle(up, carYaw);
+  carBody.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+
+  syncCarMesh();
+
+  // wheel spin
+  const spin = carSpeed * dt * 2.4;
+  for (const w of carMesh.wheels) w.rotation.x += spin;
+
+  // chase camera
+  const ct = carBody.translation();
+  camDesired.set(
+    ct.x - fwd.x * 8.5,
+    ct.y + 4.2,
+    ct.z - fwd.z * 8.5
+  );
+  camera.position.lerp(camDesired, 1 - Math.pow(0.001, dt));
+  camTarget.set(ct.x + fwd.x * 3, ct.y + 0.8, ct.z + fwd.z * 3);
+  camera.lookAt(camTarget);
+}
+
+function syncCarMesh() {
+  const t = carBody.translation();
+  carMesh.group.position.set(t.x, t.y, t.z);
+  carMesh.group.rotation.y = carYaw;
+}
+
+// small hook so a headless test can drive the car without pointer lock
+window.__p3d = { enterCar, exitCar, carBody, playerBody, camera, keys, state: () => ({ carSpeed, driving, carYaw }) };
 
 animate();
 
