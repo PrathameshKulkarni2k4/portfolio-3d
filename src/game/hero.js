@@ -7,6 +7,30 @@
 
 import * as THREE from "three";
 
+// the cartographer and the soldier name their clips Idle / Walk / Run; the
+// KayKit rigs use Walking_A and Running_A — accept either name
+export const CLIP_ALIAS = {
+  Idle: ["Idle"],
+  Walk: ["Walk", "Walking_A"],
+  Run: ["Run", "Running_A"],
+  Jump: ["Jump", "Jump_Idle", "Jump_Start"],
+  Talk: ["Talk"],
+  LookFar: ["LookFar"],
+};
+
+// pick the clips the game cares about out of a gltf's animation list, keyed by
+// the state the hero should be in. Pure: no mixer, no scene, so it can be
+// tested in node.
+export function pickClip(animations, aliases = CLIP_ALIAS) {
+  const picked = {};
+  for (const clip of animations) {
+    for (const [key, names] of Object.entries(aliases)) {
+      if (names.includes(clip.name)) picked[key] = clip;
+    }
+  }
+  return picked;
+}
+
 export function createHero(state, deps) {
   const {
     loader,
@@ -148,20 +172,9 @@ loader.load(
 
     heroMixer = new THREE.AnimationMixer(model);
 
-    // the cartographer and the soldier name their clips Idle / Walk / Run; the
-    // KayKit rigs use Walking_A and Running_A — accept either name
-    const CLIP_ALIAS = {
-      Idle: ["Idle"],
-      Walk: ["Walk", "Walking_A"],
-      Run: ["Run", "Running_A"],
-      Jump: ["Jump", "Jump_Idle", "Jump_Start"],
-      Talk: ["Talk"],
-      LookFar: ["LookFar"],
-    };
-    for (const clip of gltf.animations) {
-      for (const [key, names] of Object.entries(CLIP_ALIAS)) {
-        if (names.includes(clip.name)) heroActions[key] = heroMixer.clipAction(clip);
-      }
+    // bind whichever naming scheme this rig uses (see CLIP_ALIAS)
+    for (const [key, clip] of Object.entries(pickClip(gltf.animations))) {
+      heroActions[key] = heroMixer.clipAction(clip);
     }
     if (heroActions.Idle) {
       heroActions.Idle.play();
