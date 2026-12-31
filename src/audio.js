@@ -100,6 +100,12 @@ function startAmbience() {
   windSource.connect(filter).connect(gain).connect(audioCtx.destination);
   windSource.start();
 
+  // a quiet clock tick, once a second — the Dark-series hall feel
+  setInterval(() => {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    blip(1400, 0.02, "square", 0.012);
+  }, 1000);
+
   // engine: a sawtooth whose pitch follows the car speed
   engineOsc = audioCtx.createOscillator();
   engineOsc.type = "sawtooth";
@@ -119,7 +125,7 @@ export function footstep() {
     src.buffer = soundBuffers[names[Math.floor(Math.random() * names.length)]];
     src.playbackRate.value = 0.85 + Math.random() * 0.3;
     const g = audioCtx.createGain();
-    g.gain.value = 0.6;
+    g.gain.value = 0.12;
     src.connect(g).connect(audioCtx.destination);
     src.start();
     return;
@@ -129,7 +135,7 @@ export function footstep() {
   const g = audioCtx.createGain();
   o.type = "triangle";
   o.frequency.setValueAtTime(90 + Math.random() * 30, audioCtx.currentTime);
-  g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  g.gain.setValueAtTime(0.02, audioCtx.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
   o.connect(g).connect(audioCtx.destination);
   o.start();

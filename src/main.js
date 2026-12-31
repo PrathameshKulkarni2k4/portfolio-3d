@@ -933,7 +933,7 @@ const blobTex = (() => {
 })();
 
 // a pool of light on the ground in front of the hero while the torch is lit
-const torchPool = addLightPool(0, 0, 0xffd9a0, 5.5, 0);
+const torchPool = addLightPool(0, 0, 0xffd9a0, 8, 0);
 torchPool.visible = false;
 
 /* ------------------------------------------------------------------ */
@@ -1099,7 +1099,7 @@ const torchGroup = new THREE.Group();
 }
 const torchLight = new THREE.SpotLight(0xffd9a0, 0, 30, 0.52, 0.45, 1.1);
 torchLight.position.set(0.3, 1.25, 0.3);
-torchLight.target.position.set(0.3, 0.5, 10);
+torchLight.target.position.set(0.3, -1.1, 7);
 
 carLoader.load(
   `${ASSET_BASE}models/hero.glb`,
@@ -1180,7 +1180,17 @@ carLoader.load(
 
     hero = new THREE.Group();
     hero.add(model);
-    hero.add(torchGroup);
+
+    // the torch goes into the right hand bone so it swings with the arm
+    const rightHand = model.getObjectByName("RightHand");
+    if (rightHand) {
+      rightHand.add(torchGroup);
+      torchGroup.position.set(0, 0.08, 0.02);
+      torchGroup.rotation.set(-1.2, 0, 0);
+      torchGroup.scale.setScalar(0.9);
+    } else {
+      hero.add(torchGroup);
+    }
     hero.add(torchLight);
     hero.add(torchLight.target);
     scene.add(hero);
@@ -1261,7 +1271,7 @@ function updateHero(dt) {
   if (torchLit) {
     torchPool.position.x = t.x + Math.sin(hero.rotation.y) * 2.2;
     torchPool.position.z = t.z + Math.cos(hero.rotation.y) * 2.2;
-    torchPool.material.opacity = 0.1 + Math.sin(clock.elapsedTime * 7) * 0.02;
+    torchPool.material.opacity = 0.3 + Math.sin(clock.elapsedTime * 7) * 0.03;
   }
 
   // face the way you are moving, otherwise the way you are looking
@@ -1297,7 +1307,7 @@ function updateHero(dt) {
     const from = heroActions[heroState];
     const to = heroActions[want];
     to.reset().play();
-    if (from) to.crossFadeFrom(from, 0.2, false);
+    if (from) to.crossFadeFrom(from, 0.28, false);
     heroState = want;
   }
 
