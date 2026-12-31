@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -23,8 +22,6 @@ import {
   worldRng,
   mulberry32,
   STATIONS,
-  POWERS,
-  WEATHERS,
 } from "./config.js";
 import {
   initAudio,
@@ -57,6 +54,11 @@ import { createState } from "./game/state.js";
 import { createHero } from "./game/hero.js";
 import { createCar } from "./game/car.js";
 import { createLoop, INTRO_LEN } from "./game/loop.js";
+import { createWeather } from "./world/weather.js";
+import { createLamps } from "./game/lamps.js";
+import { createGame } from "./game/game.js";
+import { createInteraction } from "./ui/interaction.js";
+import { createControls } from "./ui/controls.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -248,7 +250,6 @@ const guides = createGuardians({
   assetBase: ASSET_BASE,
   glowTexture,
 });
-let activeGuide = null;
 
 function setGuideClip(g, name) {
   if (!g.clips || !g.clips[name] || g.state === name) return;
@@ -391,130 +392,21 @@ function updateBirds(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Lightning strikes and clouds                                        */
+/* Weather — rain, snow, the cloud sheet and lightning                 */
 /* ------------------------------------------------------------------ */
 
-const boltGeo = new THREE.BufferGeometry();
-const boltMat = new THREE.LineBasicMaterial({
-  color: 0xdfefff,
-  transparent: true,
-  opacity: 0,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
+const weatherFx = createWeather(scene, {
+  getPlayer: () => playerBody,
+  sfx,
+  state,
+  skyState,
 });
-const bolt = new THREE.Line(boltGeo, boltMat);
-bolt.visible = false;
-bolt.frustumCulled = false;
-scene.add(bolt);
+const { setWeather, rainGeo, driftSnow, driftRain, updateLightning, updateClouds } =
+  weatherFx;
+const getWeather = () => weatherFx.getWeather();
 
-const strikeLight = new THREE.PointLight(0xcfe4ff, 0, 70, 2);
-scene.add(strikeLight);
-
-let strikeT = 0;
-let strikeTimer = 2;
-
-function lightningStrike() {
-  const pt = playerBody.translation();
-  const a = Math.random() * Math.PI * 2;
-  const r = 8 + Math.random() * 18;
-  const x = pt.x + Math.cos(a) * r;
-  const z = pt.z + Math.sin(a) * r;
-
-  // a jagged bolt from the sky down to the ground
-  const pts = [];
-  const segs = 9;
-  for (let i = 0; i <= segs; i++) {
-    const k = i / segs;
-    const jitter = (1 - k) * 5;
-    pts.push(
-      new THREE.Vector3(
-        x + (Math.random() - 0.5) * jitter,
-        60 * (1 - k),
-        z + (Math.random() - 0.5) * jitter
-      )
-    );
-  }
-  boltGeo.setFromPoints(pts);
-  bolt.visible = true;
-  boltMat.opacity = 1;
-
-  strikeLight.position.set(x, 5, z);
-  strikeLight.intensity = 260;
-  strikeT = 0.3;
-  state.flashLevel = 1;
-  sfx.thunder();
-}
-
-function updateLightning(dt) {
-  if (strikeT > 0) {
-    strikeT -= dt;
-    const k = Math.max(strikeT, 0) / 0.3;
-    boltMat.opacity = k;
-    strikeLight.intensity = 260 * k;
-    if (strikeT <= 0) bolt.visible = false;
-  }
-
-  if (weather === 2) {
-    strikeTimer -= dt;
-    if (strikeTimer <= 0) {
-      strikeTimer = 1.1 + Math.random() * 1.8;
-      lightningStrike();
-    }
-  }
-}
-
-// cloud layer: a drifting noise sheet high over the plaza
-const cloudTex = (() => {
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const ctx = c.getContext("2d");
-  for (let i = 0; i < 110; i++) {
-    const x = Math.random() * 512;
-    const y = Math.random() * 512;
-    const r = 30 + Math.random() * 110;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, "rgba(255,255,255,0.16)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 3);
-  return t;
-})();
-
-const clouds = new THREE.Mesh(
-  new THREE.PlaneGeometry(700, 700),
-  new THREE.MeshBasicMaterial({
-    map: cloudTex,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  })
-);
-clouds.rotation.x = -Math.PI / 2;
-clouds.position.y = 95;
-scene.add(clouds);
-
-function updateClouds(dt) {
-  cloudTex.offset.x += dt * 0.004;
-  cloudTex.offset.y += dt * 0.0015;
-
-  const target =
-    weather === 2 ? 0.9 : weather === 1 ? 0.62 : weather === 3 ? 0.55 : weather === 4 ? 0.6 : 0.28;
-  clouds.material.opacity += (target - clouds.material.opacity) * Math.min(1, dt * 1.5);
-
-  // the clouds take the colour of the sky at dusk / night
-  clouds.material.color.setRGB(
-    0.55 + skyState.nightFactor * -0.25,
-    0.6 + skyState.nightFactor * -0.28,
-    0.7 + skyState.nightFactor * -0.3
-  );
-}
+// the clock in the HUD corner
+const clockEl = document.getElementById("stat-clock");
 
 /* ------------------------------------------------------------------ */
 /* A relic that only shows itself in fog or snow                       */
@@ -555,7 +447,7 @@ const secret = (() => {
 
 function updateSecret(dt, t) {
   if (secret.taken) return;
-  const visible = weather === 3 || weather === 4;
+  const visible = getWeather() === 3 || getWeather() === 4;
   secret.group.visible = visible;
   if (!visible) return;
 
@@ -566,9 +458,9 @@ function updateSecret(dt, t) {
   if (Math.hypot(pt.x - secret.pos.x, pt.z - secret.pos.z) < 2.4) {
     secret.taken = true;
     secret.group.visible = false;
-    burstAt(secret.pos.x, 0.4, secret.pos.z, 0x9fe8ff);
+    gameMod.burstAt(secret.pos.x, 0.4, secret.pos.z, 0x9fe8ff);
     sfx.pickup();
-    setObjective("Secret found — the relic answers only to fog and snow");
+    gameMod.setObjective("Secret found — the relic answers only to fog and snow");
   }
 }
 
@@ -576,11 +468,10 @@ function updateSecret(dt, t) {
 const { noteItems, updateNotes } = createNotes(scene, {
   worldSeed,
   getPlayer: () => playerBody,
-  burstAt,
+  burstAt: (...args) => gameMod.burstAt(...args),
   sfx,
-  saveProgress,
+  saveProgress: () => gameMod.saveProgress(),
 });
-
 /* ------------------------------------------------------------------ */
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
@@ -590,18 +481,17 @@ const { noteItems, updateNotes } = createNotes(scene, {
 const car = createCar(state, {
   loader: carLoader,
   assetBase: ASSET_BASE,
-  getWeather: () => weather,
-  getGame: () => game,
-  getMobileActive: () => mobileActive,
-  getMoveX: () => moveX,
-  getMoveZ: () => moveZ,
+  getWeather,
+  getGame: () => gameMod.game,
+  getMobileActive: () => controlsMod.getMobileActive(),
+  getMoveX: () => controlsMod.getMoveX(),
+  getMoveZ: () => controlsMod.getMoveZ(),
   terrainHeight,
-  hurt,
+  hurt: (amount) => gameMod.hurt(amount),
   sfx,
-  getPromptEl: () => promptEl,
-  getEVerb: () => E_VERB,
+  getPromptEl: () => interactionMod.promptEl,
+  getEVerb: () => controlsMod.E_VERB,
 });
-
 /* ------------------------------------------------------------------ */
 /* Contact shadow under the hero + drifting dust motes                 */
 /* ------------------------------------------------------------------ */
@@ -694,9 +584,9 @@ const hero = createHero(state, {
   assetBase: ASSET_BASE,
   contactShadow,
   torchPool,
-  burstAt,
+  burstAt: (...args) => gameMod.burstAt(...args),
   skyState,
-  getPanelOpen: () => panelOpen,
+  getPanelOpen: () => interactionMod.isPanelOpen(),
   getNearStation: () => state.nearStation,
 });
 
@@ -784,1057 +674,108 @@ Object.assign(state, { world, playerBody, playerCollider, charCtrl, carBody });
 setLoading(93, "Warming the engine…");
 
 /* ------------------------------------------------------------------ */
-/* Controls                                                            */
-/* ------------------------------------------------------------------ */
-
-const controls = new PointerLockControls(camera, document.body);
-state.controls = controls;
-
-const keys = new Set();
-state.keys = keys;
-/* ------------------------------------------------------------------ */
 /* Lamps you can plant to light a dark corner                          */
 /* ------------------------------------------------------------------ */
 
-let lampsLeft = 3;
-const placedLamps = [];
-const lampStatEl = document.getElementById("stat-lamps");
-
-function placeLamp() {
-  if (lampsLeft <= 0 || state.driving) return;
-  const pt = playerBody.translation();
-
-  // don't stack two on the same spot
-  for (const l of placedLamps) {
-    if (Math.hypot(l.x - pt.x, l.z - pt.z) < 3) return;
-  }
-
-  lampsLeft -= 1;
-  if (lampStatEl) lampStatEl.textContent = String(lampsLeft);
-
-  const x = pt.x;
-  const z = pt.z;
-  const y = terrainHeight(x, z);
-
-  const g = new THREE.Group();
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07, 0.1, 1.9, 8),
-    new THREE.MeshStandardMaterial({ color: 0x0b1510, roughness: 0.6, metalness: 0.7 })
-  );
-  pole.position.y = 0.95;
-  g.add(pole);
-
-  const bulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 10, 8),
-    new THREE.MeshStandardMaterial({
-      color: 0x000000,
-      emissive: new THREE.Color(0xffd9a0),
-      emissiveIntensity: 3,
-    })
-  );
-  bulb.position.y = 2.0;
-  g.add(bulb);
-
-  g.position.set(x, y, z);
-  scene.add(g);
-
-  const light = new THREE.PointLight(0xffd9a0, 24, 20, 2);
-  light.position.set(x, y + 2, z);
-  scene.add(light);
-
-  addLightPool(x, z, 0xffd9a0, 7, 0.3);
-
-  placedLamps.push({ x, z, g, light });
-  sfx.pickup();
-}
-
-window.addEventListener("keydown", (e) => {
-  keys.add(e.code);
-  if (e.code === "KeyE") tryInteract();
-  if (e.code === "Escape") {
-    closePanel();
-    toggleHelp(false);
-  }
-  if (e.code === "KeyH") toggleHelp();
-  if (e.code === "KeyG") setWeather(weather + 1);
-  if (e.code === "KeyM") toggleTravel();
-  if (e.code === "KeyP") togglePhoto();
-  if (e.code === "KeyN") toggleMute();
-  if (e.code === "KeyV") toggleFullscreen();
-  if (e.code === "KeyT") {
-    state.torchOn = !state.torchOn;
-    sfx.torch();
-  }
-  if (e.code === "KeyL") placeLamp();
-  if (e.code === "KeyF") blast();
-  if (e.code === "KeyQ") portalHop();
-  if (e.code === "Space" && !state.driving) jump();
-  if (e.code === "ShiftLeft" && !state.driving) dash();
+const lamps = createLamps(scene, {
+  state,
+  getPlayer: () => playerBody,
+  terrainHeight,
+  addLightPool,
+  sfx,
 });
-window.addEventListener("keyup", (e) => keys.delete(e.code));
-
-const startEl = document.getElementById("start");
-const startBtn = document.getElementById("start-btn");
-startBtn.addEventListener("click", () => {
-  initAudio();
-  if (!game.started) {
-    game.started = true;
-    game.startAt = performance.now();
-    state.introT = INTRO_LEN;
-    ghost.reset();
-  }
-  if (isTouch) startMobile();
-  else controls.lock();
-});
-controls.addEventListener("lock", () => startEl.classList.add("hidden"));
-controls.addEventListener("unlock", () => {
-  if (!panelOpen && !state.driving) startEl.classList.remove("hidden");
-});
-
-/* ------------------------------------------------------------------ */
-/* Touch controls (phones)                                             */
-/* ------------------------------------------------------------------ */
-
-const isTouch =
-  window.matchMedia("(pointer: coarse)").matches ||
-  "ontouchstart" in window;
-
-const touchEl = document.getElementById("touch");
-const stickEl = document.getElementById("stick");
-const knobEl = document.getElementById("knob");
-const actBtn = document.getElementById("act");
-
-let mobileActive = false;
-let moveX = 0;
-let moveZ = 0;
-let lookYaw = 0;
-let lookPitch = 0;
-
-function startMobile() {
-  mobileActive = true;
-  startEl.classList.add("hidden");
-  touchEl.classList.remove("hidden");
-}
-
-if (isTouch) {
-  startBtn.textContent = "Tap to enter";
-  const small = document.querySelector(".start .small");
-  if (small) small.textContent = "left stick to move · drag to look · E to act";
-  const hint = document.querySelector(".hint");
-  if (hint) hint.style.display = "none";
-}
-
-// left thumb stick → moveX / moveZ in [-1, 1]
-let stickPointer = null;
-function updateStick(e) {
-  const r = stickEl.getBoundingClientRect();
-  const max = r.width / 2 - 14;
-  let dx = e.clientX - (r.left + r.width / 2);
-  let dy = e.clientY - (r.top + r.height / 2);
-  const len = Math.hypot(dx, dy);
-  if (len > max) {
-    dx = (dx / len) * max;
-    dy = (dy / len) * max;
-  }
-  knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
-  moveX = dx / max;
-  moveZ = -dy / max;
-}
-
-function endStick() {
-  stickPointer = null;
-  knobEl.style.transform = "translate(0, 0)";
-  moveX = 0;
-  moveZ = 0;
-}
-
-stickEl.addEventListener("pointerdown", (e) => {
-  stickPointer = e.pointerId;
-  stickEl.setPointerCapture(e.pointerId);
-  updateStick(e);
-});
-stickEl.addEventListener("pointermove", (e) => {
-  if (e.pointerId === stickPointer) updateStick(e);
-});
-stickEl.addEventListener("pointerup", endStick);
-stickEl.addEventListener("pointercancel", endStick);
-
-// drag on the scene to look around
-let lookPointer = null;
-let lookLastX = 0;
-let lookLastY = 0;
-
-/* ---- tap-to-move on touch: tap the ground and walk there ---- */
-
-const tapRay = new THREE.Raycaster();
-const tapNdc = new THREE.Vector2();
-const tapPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const tapHit = new THREE.Vector3();
-
-let tapStartX = 0;
-let tapStartY = 0;
-let tapStartT = 0;
-
-function tapToMove(clientX, clientY) {
-  tapNdc.set(
-    (clientX / window.innerWidth) * 2 - 1,
-    -(clientY / window.innerHeight) * 2 + 1
-  );
-  tapRay.setFromCamera(tapNdc, camera);
-  if (tapRay.ray.intersectPlane(tapPlane, tapHit)) {
-    state.moveTarget = { x: tapHit.x, z: tapHit.z };
-  }
-}
-
-canvas.addEventListener("pointerdown", (e) => {
-  if (!mobileActive || e.pointerId === stickPointer) return;
-  lookPointer = e.pointerId;
-  lookLastX = e.clientX;
-  lookLastY = e.clientY;
-  tapStartX = e.clientX;
-  tapStartY = e.clientY;
-  tapStartT = performance.now();
-});
-canvas.addEventListener("pointermove", (e) => {
-  if (e.pointerId !== lookPointer) return;
-  lookYaw -= (e.clientX - lookLastX) * 0.0045;
-  lookPitch -= (e.clientY - lookLastY) * 0.0045;
-  lookPitch = Math.max(-1.15, Math.min(1.15, lookPitch));
-  lookLastX = e.clientX;
-  lookLastY = e.clientY;
-});
-canvas.addEventListener("pointerup", (e) => {
-  if (e.pointerId === lookPointer) {
-    lookPointer = null;
-    // a short tap with no drag is a "walk there" order
-    const moved = Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY);
-    if (moved < 10 && performance.now() - tapStartT < 400) {
-      tapToMove(e.clientX, e.clientY);
-    }
-  }
-});
-canvas.addEventListener("pointercancel", (e) => {
-  if (e.pointerId === lookPointer) lookPointer = null;
-});
-
-actBtn.addEventListener("click", () => tryInteract());
-
-const btnJump = document.getElementById("btn-jump");
-const btnBlast = document.getElementById("btn-blast");
-const btnDash = document.getElementById("btn-dash");
-if (btnJump) btnJump.addEventListener("click", () => jump());
-if (btnBlast) btnBlast.addEventListener("click", () => blast());
-if (btnDash) btnDash.addEventListener("click", () => dash());
-
-const E_VERB = isTouch ? "Tap" : "Press";
-
-/* ------------------------------------------------------------------ */
-/* Interaction                                                         */
-/* ------------------------------------------------------------------ */
-
-const promptEl = document.getElementById("prompt");
-const panelGuideEl = document.getElementById("panel-guide");
-const panelEmblemEl = document.getElementById("panel-emblem");
-const panelEl = document.getElementById("panel");
-const panelTitle = document.getElementById("panel-title");
-const panelBody = document.getElementById("panel-body");
-document.getElementById("panel-close").addEventListener("click", closePanel);
-
-let panelOpen = false;
-
-function openPanel(st) {
-  panelTitle.textContent = st.label;
-  panelGuideEl.textContent = st.guide || "";
-  panelEmblemEl.textContent = st.label[0];
-  panelEl.style.setProperty(
-    "--accent",
-    "#" + st.color.toString(16).padStart(6, "0")
-  );
-  panelBody.innerHTML = st.html;
-  panelEl.classList.remove("hidden");
-  panelOpen = true;
-  sfx.panel();
-
-  activeGuide = guides.find((g) => g.st === st) || null;
-  if (activeGuide) {
-    activeGuide.awake = true;
-    setGuideClip(activeGuide, "Wave");
-  }
-  promptEl.classList.add("hidden");
-
-  controls.unlock();
-}
-
-function closePanel() {
-  if (!panelOpen) return;
-  panelEl.classList.add("hidden");
-  panelOpen = false;
-  sfx.panel();
-  if (activeGuide) {
-    activeGuide.awake = false;
-    setGuideClip(activeGuide, "Idle");
-    activeGuide = null;
-  }
-  startEl.classList.add("hidden");
-  if (!mobileActive) controls.lock();
-}
-
-/* ---- gamepad: left stick to move, face buttons for the actions ---- */
-
-let padMoveX = 0;
-let padMoveZ = 0;
-const padPrev = {};
-
-function pollGamepad() {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const gp = pads && Array.from(pads).find((p) => p && p.connected);
-  if (!gp) {
-    padMoveX = 0;
-    padMoveZ = 0;
-    return;
-  }
-  const dead = (v) => (Math.abs(v) < 0.18 ? 0 : v);
-  padMoveX = dead(gp.axes[0] || 0);
-  padMoveZ = dead(gp.axes[1] || 0);
-
-  const pressed = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
-  const edge = (i, fn) => {
-    if (pressed(i) && !padPrev[i]) fn();
-    padPrev[i] = pressed(i);
-  };
-  edge(0, () => tryInteract());
-  edge(1, () => jump());
-  edge(2, () => dash());
-  edge(3, () => blast());
-  edge(5, () => {
-    state.torchOn = !state.torchOn;
-    sfx.torch();
-  });
-  edge(9, () => toggleHelp());
-}
-
-function tryInteract() {
-  if (panelOpen) {
-    closePanel();
-    return;
-  }
-  if (state.driving) {
-    car.exitCar();
-    return;
-  }
-  if (state.nearCar) {
-    car.enterCar();
-    return;
-  }
-  if (state.nearStation) openPanel(state.nearStation);
-}
+const { placeLamp, placedLamps } = lamps;
 
 /* ------------------------------------------------------------------ */
 /* Game: stones, powers, patrols, the sentinel, the timer              */
 /* ------------------------------------------------------------------ */
 
-const hud = {
-  stones: document.getElementById("stat-stones"),
-  time: document.getElementById("stat-time"),
-  best: document.getElementById("stat-best"),
-  health: document.getElementById("health-bar"),
-  objective: document.getElementById("objective"),
-  victory: document.getElementById("victory"),
-  victoryStats: document.getElementById("victory-stats"),
-};
-
-const game = {
-  stones: 0,
-  total: 6,
-  health: 100,
-  started: false,
-  startAt: 0,
-  finishAt: 0,
-  finished: false,
-  best: Number(localStorage.getItem("p3d-best") || 0),
-  gateOpen: false,
-  lastHurt: -10,
-  blastReady: 0,
-  dashReady: 0,
-  dashUntil: 0,
-  portalReady: 0,
-  shieldReadyAt: Infinity,
-};
-
-state.game = game;
-
-/* ---- sound: small WebAudio synth, no files ---- */
-
-/* ---- the six stones ---- */
-
-// six stones round the plaza, placed from the world seed
-const STONE_SPOTS = [];
-{
-  const sr = mulberry32(worldSeed + 17);
-  const base = sr() * Math.PI * 2;
-  for (let i = 0; i < 6; i++) {
-    const a = base + (i / 6) * Math.PI * 2 + (sr() - 0.5) * 0.55;
-    const r = 13 + sr() * 12;
-    STONE_SPOTS.push([Math.cos(a) * r, 1.4, Math.sin(a) * r]);
-  }
-}
-
-const stoneMat = new THREE.MeshStandardMaterial({
-  color: 0x000000,
-  emissive: new THREE.Color(0xffd166),
-  emissiveIntensity: 3.2,
-});
-
-const stones = [];
-for (const [x, y, z] of STONE_SPOTS) {
-  const g = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), stoneMat);
-  g.add(core);
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.1, 0.05, 8, 32),
-    new THREE.MeshStandardMaterial({
-      color: 0x000000,
-      emissive: new THREE.Color(0xffd166),
-      emissiveIntensity: 2.2,
-    })
-  );
-  ring.rotation.x = Math.PI / 2;
-  g.add(ring);
-  const stoneLight = new THREE.PointLight(0xffd166, 12, 12, 2);
-  g.add(stoneLight);
-  g.position.set(x, y, z);
-  scene.add(g);
-  stones.push({
-    group: g,
-    core,
-    ring,
-    light: stoneLight,
-    taken: false,
-    pos: new THREE.Vector3(x, y, z),
-  });
-}
-
-/* ---- patrol bots ---- */
-
-const bots = [];
-const botMat = new THREE.MeshStandardMaterial({
-  color: 0x0b1410,
-  metalness: 0.7,
-  roughness: 0.4,
-  emissive: new THREE.Color(0xef4444),
-  emissiveIntensity: 0.8,
-});
-const botEyeMat = new THREE.MeshStandardMaterial({
-  color: 0x000000,
-  emissive: new THREE.Color(0xff2d55),
-  emissiveIntensity: 4,
-});
-
-for (let i = 0; i < 4; i++) {
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), botMat));
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), botEyeMat);
-  eye.position.set(0, 0.1, 0.5);
-  g.add(eye);
-  scene.add(g);
-  bots.push({
-    group: g,
-    angle: (i / 4) * Math.PI * 2,
-    radius: 13 + i * 3,
-    speed: 0.22 + i * 0.05,
-    height: 1.3,
-    dead: false,
-    respawnAt: 0,
-  });
-}
-
-/* ---- the gate and the sentinel ---- */
-
-const gate = new THREE.Mesh(
-  new THREE.BoxGeometry(16, 7, 0.6),
-  new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(0xffb347),
-    emissiveIntensity: 2.4,
-    transparent: true,
-    opacity: 0.7,
-  })
-);
-gate.position.set(0, 3.5, -50);
-scene.add(gate);
-
-const gateCollider = world.createCollider(
-  RAPIER.ColliderDesc.cuboid(8, 3.5, 0.4).setTranslation(0, 3.5, -50)
-);
-
-const sentinel = new THREE.Group();
-sentinel.add(
-  new THREE.Mesh(
-    new THREE.IcosahedronGeometry(2.2, 1),
-    new THREE.MeshStandardMaterial({
-      color: 0x0a1410,
-      metalness: 0.8,
-      roughness: 0.3,
-      emissive: new THREE.Color(0xff5a3c),
-      emissiveIntensity: 0.7,
-    })
-  )
-);
-const sentinelEye = new THREE.Mesh(
-  new THREE.SphereGeometry(0.6, 12, 10),
-  new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(0xff5a3c),
-    emissiveIntensity: 5,
-  })
-);
-sentinelEye.position.set(0, 0, 2);
-sentinel.add(sentinelEye);
-const sentinelRing = new THREE.Mesh(
-  new THREE.TorusGeometry(3.2, 0.1, 8, 48),
-  new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(0xff5a3c),
-    emissiveIntensity: 2.2,
-  })
-);
-sentinelRing.rotation.x = Math.PI / 2;
-sentinel.add(sentinelRing);
-const sentinelLight = new THREE.PointLight(0xff5a3c, 0, 30, 2);
-sentinel.add(sentinelLight);
-sentinel.position.set(0, 5, -56);
-sentinel.visible = false;
-scene.add(sentinel);
-
-let sentinelActive = false;
-let sentinelShotTimer = 3;
-let sentinelChargeTimer = 9;
-let sentinelCharge = 0;
-
-// glowing bolts the sentinel fires at you
-const sentinelShots = [];
-{
-  const shotGeo = new THREE.SphereGeometry(0.32, 10, 8);
-  const shotMat = new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(0xff5a3c),
-    emissiveIntensity: 4,
-  });
-  for (let i = 0; i < 6; i++) {
-    const mesh = new THREE.Mesh(shotGeo, shotMat);
-    mesh.visible = false;
-    scene.add(mesh);
-    sentinelShots.push({ mesh, active: false, vel: new THREE.Vector3(), life: 0 });
-  }
-}
-
-// everything the restore needs is declared by now
-const SAVE_KEY = "p3d-save-v1";
-restoreProgress();
-
-function fireSentinelShot() {
-  const shot = sentinelShots.find((x) => !x.active);
-  if (!shot) return;
-  const pt = playerBody.translation();
-  shot.active = true;
-  shot.life = 3;
-  shot.mesh.visible = true;
-  shot.mesh.position.copy(sentinel.position);
-  shot.vel
-    .set(pt.x - sentinel.position.x, pt.y + 0.6 - sentinel.position.y, pt.z - sentinel.position.z)
-    .normalize()
-    .multiplyScalar(18);
-  blip(180, 0.18, "square", 0.14, 80);
-}
-let sentinelHp = 100;
-
-/* ---- rain ---- */
-
-const RAIN_COUNT = 900;
-const rainGeo = new THREE.BufferGeometry();
-const rainPos = new Float32Array(RAIN_COUNT * 6);
-for (let i = 0; i < RAIN_COUNT; i++) {
-  const x = (Math.random() - 0.5) * 90;
-  const y = Math.random() * 40;
-  const z = (Math.random() - 0.5) * 90;
-  rainPos[i * 6] = x;
-  rainPos[i * 6 + 1] = y;
-  rainPos[i * 6 + 2] = z;
-  rainPos[i * 6 + 3] = x;
-  rainPos[i * 6 + 4] = y - 1.1;
-  rainPos[i * 6 + 5] = z;
-}
-rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
-const rain = new THREE.LineSegments(
+const gameMod = createGame(scene, {
+  world,
+  RAPIER,
+  camera,
+  state,
+  sfx,
+  ghost,
+  noteItems,
+  plaza,
+  skyState,
+  setWindLevel,
+  setRainLevel,
   rainGeo,
-  new THREE.LineBasicMaterial({
-    color: 0xffd9b0,
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false,
-  })
-);
-scene.add(rain);
+  driftSnow,
+  driftRain,
+  updateLightning,
+  updateClouds,
+  getPlayer: () => playerBody,
+  getCharCtrl: () => charCtrl,
+  getWeather,
+});
+const {
+  game,
+  stones,
+  sentinel,
+  gate,
+  burstAt,
+  hurt,
+  jump,
+  dash,
+  blast,
+  portalHop,
+  updateGame,
+  updateSentinelBar,
+  setObjective,
+  saveProgress,
+  isSentinelActive,
+} = gameMod;
 
-/* ---- weather: clear, rain, storm, fog, snow ---- */
+/* ------------------------------------------------------------------ */
+/* Interaction: station panels and what the interact key does          */
+/* ------------------------------------------------------------------ */
 
-let weather = 0;
-const weatherEl = document.getElementById("stat-weather");
-const clockEl = document.getElementById("stat-clock");
+const interactionMod = createInteraction({
+  state,
+  sfx,
+  car,
+  guides,
+  setGuideClip,
+  getControls: () => controlsMod.controls,
+  getStartEl: () => controlsMod.startEl,
+  getMobileActive: () => controlsMod.getMobileActive(),
+});
+const { openPanel, closePanel, tryInteract, promptEl, isPanelOpen, getActiveGuide } =
+  interactionMod;
 
-function setWeather(i) {
-  weather = ((i % WEATHERS.length) + WEATHERS.length) % WEATHERS.length;
-  if (weatherEl) weatherEl.textContent = WEATHERS[weather];
-  rain.visible = weather === 1 || weather === 2;
-  snow.visible = weather === 4;
-}
+/* ------------------------------------------------------------------ */
+/* Controls: keyboard, pointer lock, touch and gamepad                 */
+/* ------------------------------------------------------------------ */
 
-const SNOW_COUNT = 700;
-const snowGeo = new THREE.BufferGeometry();
-const snowPos = new Float32Array(SNOW_COUNT * 3);
-for (let i = 0; i < SNOW_COUNT; i++) {
-  snowPos[i * 3] = (Math.random() - 0.5) * 70;
-  snowPos[i * 3 + 1] = Math.random() * 30;
-  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
-}
-snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
-const snow = new THREE.Points(
-  snowGeo,
-  new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.16,
-    transparent: true,
-    opacity: 0.75,
-    depthWrite: false,
-  })
-);
-snow.visible = false;
-scene.add(snow);
-
-function driftSnow(dt, t) {
-  if (!snow.visible) return;
-  const arr = snowGeo.attributes.position.array;
-  for (let i = 0; i < SNOW_COUNT; i++) {
-    arr[i * 3 + 1] -= dt * 1.6;
-    arr[i * 3] += Math.sin(t * 0.8 + i) * dt * 0.4;
-    if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 30;
-  }
-  snowGeo.attributes.position.needsUpdate = true;
-}
-
-function driftRain(dt) {
-  const arr = rainGeo.attributes.position.array;
-  const fall = 30 * dt;
-  for (let i = 0; i < RAIN_COUNT; i++) {
-    arr[i * 6 + 1] -= fall;
-    arr[i * 6 + 4] -= fall;
-    if (arr[i * 6 + 4] < 0) {
-      const y = 40;
-      arr[i * 6 + 1] = y;
-      arr[i * 6 + 4] = y - 1.1;
-    }
-  }
-  rainGeo.attributes.position.needsUpdate = true;
-}
-
-/* ---- HUD helpers ---- */
-
-function fmtTime(ms) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(total / 60);
-  const sec = total % 60;
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
-
-let lastHudKey = "";
-
-function updateHud() {
-  const ms = game.started
-    ? (game.finished ? game.finishAt : performance.now()) - game.startAt
-    : 0;
-  const key = `${game.stones}|${Math.floor(ms / 1000)}|${Math.round(game.health)}`;
-  if (key === lastHudKey) return;
-  lastHudKey = key;
-  hud.stones.textContent = `${game.stones} / ${game.total}`;
-  hud.time.textContent = fmtTime(ms);
-  hud.best.textContent = game.best ? fmtTime(game.best) : "—";
-  hud.health.style.width = `${Math.max(0, game.health)}%`;
-}
-
-const sentinelBar = document.getElementById("sentinel-bar");
-const sentinelFill = document.getElementById("sentinel-fill");
-
-function updateSentinelBar() {
-  if (!sentinelBar) return;
-  sentinelBar.classList.toggle("hidden", !sentinelActive);
-  if (sentinelActive && sentinelFill) {
-    sentinelFill.style.width = `${Math.max(0, Math.min(100, sentinelHp))}%`;
-  }
-}
-
-function setObjective(text) {
-  if (hud.objective) hud.objective.textContent = text;
-}
-
-// the ability buttons only exist once the stone that grants them is taken
-function syncPowerButtons() {
-  if (btnJump) btnJump.style.display = game.stones >= 1 ? "" : "none";
-  if (btnDash) btnDash.style.display = game.stones >= 2 ? "" : "none";
-  if (btnBlast) btnBlast.style.display = game.stones >= 3 ? "" : "none";
-}
-syncPowerButtons();
-
-/* ---- damage, pickup, powers ---- */
-
-function hurt(amount) {
-  if (game.finished) return;
-  const now = performance.now() / 1000;
-  if (now - game.lastHurt < 0.9) return;
-  game.lastHurt = now;
-
-  // the Aegis shield (stone six) eats one hit, then recharges for 8 s
-  if (game.shieldReadyAt !== undefined && game.shieldReadyAt <= now) {
-    game.shieldReadyAt = now + 8;
-    sfx.dash();
-    setObjective("Aegis shield absorbed the hit — recharging");
-    return;
-  }
-
-  game.health -= amount;
-  state.shake = 0.3;
-  sfx.hurt();
-  if (game.health <= 0) {
-    game.health = 100;
-    playerBody.setTranslation({ x: 0, y: 1.1, z: 12 }, true);
-    setObjective("You were overwhelmed — back at the plaza");
-  }
-}
-
-const burstRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.6, 0.85, 32),
-  new THREE.MeshBasicMaterial({
-    color: 0xffd166,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  })
-);
-burstRing.rotation.x = -Math.PI / 2;
-burstRing.visible = false;
-scene.add(burstRing);
-let burstT = 0;
-
-function burstAt(x, y, z, color) {
-  burstRing.position.set(x, y, z);
-  burstRing.material.color.setHex(color);
-  burstRing.scale.setScalar(1);
-  burstRing.material.opacity = 0.55;
-  burstRing.visible = true;
-  burstT = 0.7;
-}
-
-function saveProgress() {
-  try {
-    localStorage.setItem(
-      SAVE_KEY,
-      JSON.stringify({
-        taken: stones.map((st) => st.taken),
-        notes: noteItems.map((n) => n.taken),
-        best: game.best,
-      })
-    );
-  } catch {
-    /* storage may be blocked */
-  }
-}
-
-function restoreProgress() {
-  let data = null;
-  try {
-    data = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-  } catch {
-    data = null;
-  }
-  if (!data || !Array.isArray(data.taken)) return;
-
-  stones.forEach((st, i) => {
-    if (!data.taken[i]) return;
-    st.taken = true;
-    st.core.visible = false;
-    st.ring.visible = false;
-    st.light.intensity = 0;
-  });
-  if (Array.isArray(data.notes)) {
-    data.notes.forEach((taken, i) => {
-      if (taken && noteItems[i]) {
-        noteItems[i].taken = true;
-        noteItems[i].group.visible = false;
-      }
-    });
-  }
-
-  game.stones = stones.filter((st) => st.taken).length;
-  syncPowerButtons();
-
-  if (game.stones >= game.total) {
-    game.gateOpen = true;
-    gate.visible = false;
-    world.removeCollider(gateCollider, true);
-    sentinelActive = true;
-    sentinel.visible = true;
-    sentinelLight.intensity = 40;
-    setObjective("Destroy the sentinel at the castle");
-  } else if (game.stones > 0) {
-    setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
-  }
-}
-
-function collectStone(s) {
-  s.taken = true;
-  // hide the meshes but keep the light in the scene: removing a light makes
-  // three.js recompile every shader, which was the hitch on pickup
-  s.core.visible = false;
-  s.ring.visible = false;
-  s.light.intensity = 0;
-  game.stones += 1;
-  sfx.pickup();
-  syncPowerButtons();
-  burstAt(s.pos.x, 0.4, s.pos.z, 0xffd166);
-
-  if (game.stones >= game.total) {
-    game.gateOpen = true;
-    gate.visible = false;
-    world.removeCollider(gateCollider, true);
-    sentinelActive = true;
-    sentinel.visible = true;
-    sentinelLight.intensity = 40;
-    sfx.sentinel();
-    game.shieldReadyAt = performance.now() / 1000;
-    setObjective("Aegis shield armed — destroy the sentinel at the castle");
-  } else {
-    setObjective(`Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}`);
-  }
-  saveProgress();
-}
-
-function jump() {
-  if (game.stones < 1 || state.driving) return;
-  if (!charCtrl.computedGrounded()) return;
-  state.vy = 12.5;
-  sfx.jump();
-}
-
-function dash() {
-  if (game.stones < 2 || state.driving) return;
-  const now = performance.now() / 1000;
-  if (now < game.dashReady) return;
-  game.dashReady = now + 1.2;
-  game.dashUntil = now + 0.3;
-  sfx.dash();
-}
-
-function blast() {
-  if (game.stones < 3 || game.finished) return;
-  const now = performance.now() / 1000;
-  if (now < game.blastReady) return;
-  game.blastReady = now + 0.55;
-  sfx.blast();
-
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  const origin = camera.position.clone();
-
-  if (sentinelActive) {
-    const to = sentinel.position.clone().sub(origin);
-    const dist = to.length();
-    if (dist < 45 && to.normalize().dot(dir) > 0.82) {
-      sentinelHp -= 25;
-      sentinelEye.material.emissiveIntensity = 9;
-      setTimeout(() => {
-        sentinelEye.material.emissiveIntensity = 5;
-      }, 120);
-      if (sentinelHp <= 0) win();
-    }
-  }
-
-  for (const b of bots) {
-    if (b.dead) continue;
-    const to = b.group.position.clone().sub(origin);
-    const dist = to.length();
-    if (dist < 26 && to.normalize().dot(dir) > 0.8) {
-      b.dead = true;
-      b.group.visible = false;
-      b.respawnAt = now + 9;
-    }
-  }
-}
-
-function portalHop() {
-  if (game.stones < 4) return;
-  const now = performance.now() / 1000;
-  if (now < game.portalReady) return;
-  game.portalReady = now + 3;
-
-  const t = playerBody.translation();
-  let nearest = 0;
-  let bestD = Infinity;
-  STATIONS.forEach((st, i) => {
-    const d = Math.hypot(t.x - st.pos[0], t.z - st.pos[2]);
-    if (d < bestD) {
-      bestD = d;
-      nearest = i;
-    }
-  });
-  const next = STATIONS[(nearest + 1) % STATIONS.length];
-  playerBody.setTranslation(
-    { x: next.pos[0] + 2.6, y: 1.1, z: next.pos[2] + 2.6 },
-    true
-  );
-  sfx.dash();
-}
-
-function win() {
-  if (game.finished) return;
-  game.finished = true;
-  game.finishAt = performance.now();
-  sentinelActive = false;
-  sentinel.visible = false;
-  sfx.victory();
-
-  const ms = game.finishAt - game.startAt;
-  if (!game.best || ms < game.best) {
-    game.best = ms;
-    localStorage.setItem("p3d-best", String(ms));
-    // keep this run as the ghost to race next time
-    ghost.saveBest(ms);
-  }
-  hud.victoryStats.textContent = `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}`;
-  hud.victory.classList.remove("hidden");
-}
-
-/* ---- per-frame game update ---- */
-
-function updateGame(dt) {
-  const t = state.clock.elapsedTime;
-  const now = performance.now() / 1000;
-  const pt = playerBody.translation();
-
-  for (const s of stones) {
-    if (s.taken) continue;
-    s.group.rotation.y += dt * 1.1;
-    s.core.rotation.x += dt * 0.8;
-    s.group.position.y = s.pos.y + Math.sin(t * 2 + s.pos.x) * 0.22;
-    if (Math.hypot(pt.x - s.pos.x, pt.z - s.pos.z) < 1.9) collectStone(s);
-  }
-
-  for (const b of bots) {
-    if (b.dead) {
-      if (now > b.respawnAt) {
-        b.dead = false;
-        b.group.visible = true;
-      }
-      continue;
-    }
-    b.angle += b.speed * dt;
-    const x = Math.cos(b.angle) * b.radius;
-    const z = Math.sin(b.angle) * b.radius;
-    b.group.position.set(x, b.height + Math.sin(t * 3 + b.angle) * 0.12, z);
-    b.group.rotation.y = -b.angle;
-    if (Math.hypot(pt.x - x, pt.z - z) < 1.5) hurt(12);
-  }
-
-  if (sentinelActive) {
-    sentinel.position.y = 5 + Math.sin(t * 1.4) * 0.4;
-    sentinel.rotation.y += dt * 0.5;
-    sentinelRing.rotation.z += dt * 0.8;
-
-    const toP = state.tmpB.set(
-      pt.x - sentinel.position.x,
-      0,
-      pt.z - sentinel.position.z
-    );
-    const dist = toP.length();
-
-    // phase two below half health: faster, charges more often, two bolts
-    const enraged = sentinelHp <= 50;
-    sentinelEye.material.emissiveIntensity = enraged ? 9 : 5;
-
-    // charge: it winds up, then rushes you
-    sentinelChargeTimer -= dt;
-    if (sentinelChargeTimer <= 0 && dist < 45) {
-      sentinelChargeTimer = enraged ? 5 : 9;
-      sentinelCharge = 1.1;
-      sfx.sentinel();
-    }
-    if (sentinelCharge > 0) sentinelCharge -= dt;
-
-    const chaseSpeed = sentinelCharge > 0 ? 13 : enraged ? 5 : 3.2;
-    if (dist < 70 && dist > 3.4) {
-      toP.normalize();
-      sentinel.position.x += toP.x * chaseSpeed * dt;
-      sentinel.position.z += toP.z * chaseSpeed * dt;
-    }
-    if (dist < 3.4) hurt(14);
-
-    // a bolt every few seconds
-    sentinelShotTimer -= dt;
-    if (sentinelShotTimer <= 0 && dist < 45) {
-      sentinelShotTimer = enraged ? 1.7 : 2.6;
-      fireSentinelShot();
-      if (enraged) fireSentinelShot();
-    }
-  }
-
-  // bolts in flight
-  for (const shot of sentinelShots) {
-    if (!shot.active) continue;
-    shot.life -= dt;
-    shot.mesh.position.addScaledVector(shot.vel, dt);
-    const d = Math.hypot(
-      shot.mesh.position.x - pt.x,
-      shot.mesh.position.y - (pt.y + 0.6),
-      shot.mesh.position.z - pt.z
-    );
-    if (d < 1.2) {
-      hurt(10);
-      shot.active = false;
-      shot.mesh.visible = false;
-    } else if (shot.life <= 0) {
-      shot.active = false;
-      shot.mesh.visible = false;
-    }
-  }
-
-  if (burstT > 0) {
-    burstT -= dt;
-    const p = 1 - Math.max(burstT, 0) / 0.7;
-    burstRing.scale.setScalar(1 + p * 2.4);
-    burstRing.material.opacity = Math.max(0, 0.55 * (1 - p));
-    if (burstT <= 0) burstRing.visible = false;
-  }
-
-  const rainCount =
-    weather === 1 ? 520 : weather === 2 ? 900 : weather === 3 ? 160 : 0;
-  rainGeo.setDrawRange(0, rainCount * 2);
-
-  // weather tweaks the light: thicker fog, wet tiles, louder wind
-  scene.fog.density =
-    skyState.fogBase * (weather === 3 ? 2.8 : weather === 1 || weather === 2 ? 1.3 : 1);
-  if (weather === 1 || weather === 2) {
-    plaza.material.roughness += (0.16 - plaza.material.roughness) * Math.min(1, dt * 2);
-  } else {
-    plaza.material.roughness += (0.45 - plaza.material.roughness) * Math.min(1, dt * 2);
-  }
-  setWindLevel(weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045, dt);
-  setRainLevel(weather === 2 ? 1 : weather === 1 ? 0.55 : 0, dt);
-  driftSnow(dt, state.clock.elapsedTime);
-  updateLightning(dt);
-  updateClouds(dt);
-  driftRain(dt);
-  updateHud();
-}
+const controlsMod = createControls({
+  camera,
+  canvas,
+  state,
+  sfx,
+  initAudio,
+  INTRO_LEN,
+  ghost,
+  game,
+  getWeather,
+  getPanelOpen: isPanelOpen,
+  tryInteract,
+  closePanel,
+  setWeather,
+  placeLamp,
+  blast,
+  portalHop,
+  jump,
+  dash,
+  toggleHelp,
+  toggleTravel,
+  togglePhoto,
+  toggleFullscreen,
+  toggleMute,
+});
+const { controls, keys, E_VERB } = controlsMod;
 
 /* ------------------------------------------------------------------ */
 /* Minimap                                                             */
@@ -1862,7 +803,7 @@ function updateMarker() {
   const pt = playerBody.translation();
 
   let target = null;
-  if (sentinelActive) {
+  if (isSentinelActive()) {
     target = state.tmpB.copy(sentinel.position);
   } else {
     let best = null;
@@ -2003,7 +944,7 @@ function drawMinimap() {
   }
 
   // the sentinel
-  if (sentinelActive) {
+  if (isSentinelActive()) {
     const sx = mapX(sentinel.position.x);
     const sy = mapY(sentinel.position.z);
     ctx.beginPath();
@@ -2164,7 +1105,7 @@ initOverlays({
     playerBody.setTranslation({ x: st.pos[0] + 2.6, y: 1.1, z: st.pos[2] + 2.6 }, true),
   lock: () => controls.lock(),
   unlock: () => controls.unlock(),
-  isMobile: () => mobileActive,
+  isMobile: () => controlsMod.getMobileActive(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -2174,7 +1115,7 @@ initOverlays({
 // the frame tick and the walker live in game/loop.js. it is wired last, once
 // every dep it reads already exists
 const loop = createLoop(state, {
-  pollGamepad,
+  pollGamepad: controlsMod.pollGamepad,
   isPhotoMode,
   driftEmbers,
   driftDebris,
@@ -2209,19 +1150,19 @@ const loop = createLoop(state, {
   STATIONS,
   promptEl,
   eVerb: E_VERB,
-  getWeather: () => weather,
-  getPanelOpen: () => panelOpen,
-  getActiveGuide: () => activeGuide,
-  getMobileActive: () => mobileActive,
-  getMoveX: () => moveX,
-  getMoveZ: () => moveZ,
-  getPadMoveX: () => padMoveX,
-  getPadMoveZ: () => padMoveZ,
-  getLookYaw: () => lookYaw,
-  getLookPitch: () => lookPitch,
+  getWeather,
+  getPanelOpen: isPanelOpen,
+  getActiveGuide,
+  getMobileActive: controlsMod.getMobileActive,
+  getMoveX: controlsMod.getMoveX,
+  getMoveZ: controlsMod.getMoveZ,
+  getPadMoveX: controlsMod.getPadMoveX,
+  getPadMoveZ: controlsMod.getPadMoveZ,
+  getLookYaw: controlsMod.getLookYaw,
+  getLookPitch: controlsMod.getLookPitch,
 });
 
-window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, get moveTarget() { return state.moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
 
 loop.animate();
 
@@ -2246,4 +1187,5 @@ window.addEventListener("resize", () => {
 });
 
 /* ------------------------------------------------------------------ */
+
 
