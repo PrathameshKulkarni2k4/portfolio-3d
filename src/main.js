@@ -799,6 +799,77 @@ function buildCarMesh() {
 const carMesh = buildCarMesh();
 scene.add(carMesh.group);
 
+/* ------------------------------------------------------------------ */
+/* The storm chaser: a patrol car that hunts you out on the hills      */
+/* ------------------------------------------------------------------ */
+
+const chaser = buildCarMesh();
+chaser.group.visible = false;
+scene.add(chaser.group);
+
+let chaseOn = false;
+let chaseCooldown = 0;
+
+function updateChase(dt) {
+  if (weather !== 2 || game.finished) {
+    if (chaseOn) {
+      chaseOn = false;
+      chaser.group.visible = false;
+    }
+    return;
+  }
+
+  const pt = playerBody.translation();
+  const fromCentre = Math.hypot(pt.x, pt.z);
+
+  if (!chaseOn) {
+    chaseCooldown -= dt;
+    // it only comes for you on the hills, never inside the plaza
+    if (fromCentre > 34 && chaseCooldown <= 0) {
+      chaseOn = true;
+      const a = Math.random() * Math.PI * 2;
+      const x = pt.x + Math.cos(a) * 42;
+      const z = pt.z + Math.sin(a) * 42;
+      chaser.group.position.set(x, terrainHeight(x, z), z);
+      chaser.group.visible = true;
+      sfx.sentinel();
+    }
+    return;
+  }
+
+  // the plaza is the safe zone
+  if (fromCentre < 28) {
+    chaseOn = false;
+    chaser.group.visible = false;
+    chaseCooldown = 4;
+    return;
+  }
+
+  const dx = pt.x - chaser.group.position.x;
+  const dz = pt.z - chaser.group.position.z;
+  const dist = Math.hypot(dx, dz);
+  const speed = 13;
+
+  if (dist > 0.01) {
+    chaser.group.position.x += (dx / dist) * speed * dt;
+    chaser.group.position.z += (dz / dist) * speed * dt;
+    chaser.group.rotation.y = Math.atan2(dx, dz);
+  }
+  chaser.group.position.y = terrainHeight(
+    chaser.group.position.x,
+    chaser.group.position.z
+  );
+  for (const w of chaser.wheels) w.rotation.x += speed * dt * 1.6;
+
+  if (dist < 3) {
+    hurt(16);
+    chaseCooldown = 6;
+    const a = Math.random() * Math.PI * 2;
+    chaser.group.position.x = pt.x + Math.cos(a) * 30;
+    chaser.group.position.z = pt.z + Math.sin(a) * 30;
+  }
+}
+
 // the real car: three.js's Ferrari 458 glb (MIT), swapped in over the placeholder
 carLoader.load(
   `${ASSET_BASE}models/car.glb`,
@@ -2615,6 +2686,7 @@ function animate() {
   updateBirds(dt, clock.elapsedTime);
   updateSecret(dt, clock.elapsedTime);
   updateNotes(dt, clock.elapsedTime);
+  updateChase(dt);
   recordGhost(dt);
   replayGhost();
   updateHero(dt);
@@ -3034,7 +3106,7 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { cobble, heroActions, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { cobble, heroActions, chaser, setWeather, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
