@@ -1049,6 +1049,7 @@ carLoader.load(
       Idle: ["Idle"],
       Walk: ["Walk", "Walking_A"],
       Run: ["Run", "Running_A"],
+      Jump: ["Jump", "Jump_Idle", "Jump_Start"],
     };
     for (const clip of gltf.animations) {
       for (const [key, names] of Object.entries(CLIP_ALIAS)) {
@@ -1132,8 +1133,14 @@ function updateHero(dt) {
   while (diff < -Math.PI) diff += Math.PI * 2;
   hero.rotation.y += diff * Math.min(1, dt * 12);
 
-  // pick the clip that matches the speed
-  const want = heroSpeed > 5.8 ? "Run" : heroSpeed > 0.4 ? "Walk" : "Idle";
+  // pick the clip that matches the speed, or the jump while in the air
+  const want = !grounded
+    ? "Jump"
+    : heroSpeed > 5.8
+      ? "Run"
+      : heroSpeed > 0.4
+        ? "Walk"
+        : "Idle";
   if (want !== heroState && heroActions[want]) {
     const from = heroActions[heroState];
     const to = heroActions[want];
@@ -1270,6 +1277,7 @@ startBtn.addEventListener("click", () => {
   if (!game.started) {
     game.started = true;
     game.startAt = performance.now();
+    introT = INTRO_LEN;
   }
   if (isTouch) startMobile();
   else controls.lock();
@@ -2443,6 +2451,8 @@ const tmpB = new THREE.Vector3();
 let bobPhase = 0;
 let shake = 0;
 const FIXED_DT = 1 / 60;
+const INTRO_LEN = 3.6;
+let introT = 0;
 let physAcc = 0;
 let wasGrounded = true;
 let landSquash = 0;
@@ -2529,6 +2539,19 @@ function animate() {
   capeUniforms.uTime.value = clock.elapsedTime;
   capeUniforms.uSpeed.value = Math.min(1, heroSpeed / 9);
   cinematicCamera(dt);
+
+  // a short fly-in over the ruins when the run starts
+  if (introT > 0) {
+    introT -= dt;
+    const k = Math.min(1, 1 - introT / INTRO_LEN);
+    const ease = k * k * (3 - 2 * k);
+    camera.position.set(
+      46 + (0 - 46) * ease,
+      30 + (2.6 - 30) * ease,
+      58 + (16.4 - 58) * ease
+    );
+    camera.lookAt(0, 9 - 6 * ease, -2);
+  }
 
   if (bokehPass) {
     // only while a station panel is open, focused on its guardian
@@ -2895,6 +2918,19 @@ if (bigEl) {
 }
 
 applySettings();
+
+const shotBtn = document.getElementById("share-shot");
+if (shotBtn) {
+  shotBtn.addEventListener("click", () => {
+    // render one frame, then grab it — the WebGL buffer is only valid right after
+    composer.render();
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "portfolio-3d.png";
+    a.click();
+  });
+}
 
 const resetBtn = document.getElementById("reset-progress");
 if (resetBtn) {
