@@ -16,6 +16,13 @@ npm run dev      # local dev
 npm run build    # static site in dist/
 ```
 
+## Tests
+
+```bash
+npm test           # node:test unit and regression tests (no browser)
+npm run test:browser  # loads the built game in headless chromium (slow, ~1 min)
+```
+
 ## Controls
 
 WASD to move, mouse to look, E to open the station you are standing on, Esc to release the cursor, Shift to sprint.
