@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------------------
 
 export const EMAIL = "prathameshkulkarni22092004@gmail.com";
-export const ASSET_BASE = import.meta.env.BASE_URL;
+// import.meta.env only exists under Vite; the fallback lets plain Node import this
+// file for the unit tests
+export const ASSET_BASE = import.meta.env?.BASE_URL ?? "/";
 
 export function mulberry32(a) {
   return function () {
