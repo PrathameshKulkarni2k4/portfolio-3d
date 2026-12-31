@@ -111,6 +111,7 @@ function updateNotes(dt, t) {
 
     if (Math.hypot(pt.x - n.pos.x, pt.z - n.pos.z) < 2.2) {
       n.taken = true;
+      found += 1;
       n.group.visible = false;
       burstAt(n.pos.x, 0.4, n.pos.z, 0x7dd3fc);
       sfx.pickup();
