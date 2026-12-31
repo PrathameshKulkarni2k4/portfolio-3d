@@ -230,10 +230,20 @@ test("the rain falls, wraps round and is only drawn when it rains", () => {
     assert.ok(Math.abs(pos[i * 6 + 1] - pos[i * 6 + 4] - 1.1) < 1e-5, "a drop is not 1.1 tall");
   }
 
-  const before = pos[1];
+  // put the first drop at a known height: a drop that happens to sit at the
+  // bottom of the box wraps to the top instead of falling, so the raw random
+  // start made this test flaky (it failed once on CI)
+  pos[1] = 20;
+  pos[4] = 18.9;
   fx.driftRain(0.1);
-  assert.ok(pos[1] < before, "the rain did not fall");
+  assert.ok(Math.abs(pos[1] - 17) < 1e-5, "the rain did not fall");
   assert.ok(Math.abs(pos[1] - pos[4] - 1.1) < 1e-5, "the drop came apart");
+
+  // a drop at the bottom of the box wraps back to the top
+  pos[1] = 1.1;
+  pos[4] = 0;
+  fx.driftRain(0.1);
+  assert.ok(pos[1] > 30, "the drop did not wrap to the top");
 
   // a long enough fall wraps the drops back to the top
   fx.driftRain(100);
@@ -257,8 +267,11 @@ test("the snow drifts only while it is snowing", () => {
   assert.deepEqual(Array.from(pos.slice(0, 9)), still, "snow drifted in clear air");
 
   fx.setWeather(4);
+  // same guard as the rain: start the first flake at a known height so it
+  // cannot wrap to the top and look like it never fell
+  pos[1] = 10;
   fx.driftSnow(0.5, 1);
-  assert.ok(pos[1] < still[1], "the snow did not fall once it was snowing");
+  assert.ok(Math.abs(pos[1] - 9.2) < 1e-5, "the snow did not fall once it was snowing");
 
   // a long fall wraps the flakes back to the top
   fx.driftSnow(100, 1);
