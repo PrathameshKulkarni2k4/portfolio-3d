@@ -46,6 +46,7 @@ import {
 } from "./ui/overlays.js";
 import { terrainHeight, createTerrain } from "./world/terrain.js";
 import { createCity, makeCobbleTextures } from "./world/city.js";
+import { createCamp } from "./world/camp.js";
 import { createGuardians, createMonument, DOOM_GOLD } from "./world/props.js";
 import { skyState, createSky, updateDayNight, formatClock } from "./world/sky.js";
 import { createEngine } from "./core/engine.js";
@@ -224,6 +225,9 @@ const {
   castle,
   driftDebris,
 } = city;
+
+// the ring road and the camp out on the hills
+createCamp(scene, terrainHeight, addLightPool, addGlow);
 
 /* ------------------------------------------------------------------ */
 /* Station guardians — animated characters standing on each pad       */
