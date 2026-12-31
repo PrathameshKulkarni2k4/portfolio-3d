@@ -20,7 +20,18 @@ const soundBuffers = {};
 
 async function loadSoundFiles() {
   if (!audioCtx) return;
-  for (const name of ["wind", "step1", "step2", "step3", "drone", "rain", "thunder"]) {
+  for (const name of [
+    "wind",
+    "step1",
+    "step2",
+    "step3",
+    "drone",
+    "rain",
+    "thunder",
+    "splash1",
+    "splash2",
+    "splash3",
+  ]) {
     try {
       const res = await fetch(`${ASSET_BASE}audio/${name}.wav`);
       const buf = await res.arrayBuffer();
@@ -131,6 +142,20 @@ function startAmbience() {
 
 export function footstep() {
   if (!audioCtx) return;
+
+  // when it is raining the step is a splash instead of a dry crunch
+  const wet = rainGain && rainGain.gain.value > 0.25;
+  if (wet && soundBuffers.splash1) {
+    const names = ["splash1", "splash2", "splash3"].filter((n) => soundBuffers[n]);
+    const src = audioCtx.createBufferSource();
+    src.buffer = soundBuffers[names[Math.floor(Math.random() * names.length)]];
+    src.playbackRate.value = 0.9 + Math.random() * 0.25;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.22;
+    src.connect(g).connect(audioCtx.destination);
+    src.start();
+    return;
+  }
 
   if (soundBuffers.step1) {
     const names = ["step1", "step2", "step3"].filter((n) => soundBuffers[n]);
