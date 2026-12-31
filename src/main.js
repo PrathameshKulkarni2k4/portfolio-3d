@@ -35,6 +35,7 @@ import {
   updateFootsteps,
   updateEngine,
   setWindLevel,
+  setRainLevel,
 } from "./audio.js";
 import {
   initOverlays,
@@ -2477,6 +2478,7 @@ function updateGame(dt) {
     plaza.material.roughness += (0.45 - plaza.material.roughness) * Math.min(1, dt * 2);
   }
   setWindLevel(weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045, dt);
+  setRainLevel(weather === 2 ? 1 : weather === 1 ? 0.55 : 0, dt);
   driftSnow(dt, clock.elapsedTime);
   updateLightning(dt);
   updateClouds(dt);
