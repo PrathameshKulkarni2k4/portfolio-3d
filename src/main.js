@@ -48,6 +48,8 @@ import {
 import { terrainHeight, createTerrain } from "./world/terrain.js";
 import { createCity, makeCobbleTextures } from "./world/city.js";
 import { createCamp } from "./world/camp.js";
+import { createNotes } from "./world/notes.js";
+import { createGhost } from "./game/ghost.js";
 import { createGuardians, createMonument, DOOM_GOLD } from "./world/props.js";
 import { skyState, createSky, updateDayNight, formatClock } from "./world/sky.js";
 import { createEngine } from "./core/engine.js";
@@ -566,127 +568,13 @@ function updateSecret(dt, t) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Lore notes: eight pages hidden round the ruins                      */
-/* ------------------------------------------------------------------ */
-
-const NOTES = [
-  {
-    title: "TiffinSplit",
-    text: "A calculator-only tiffin splitter. Supabase and Vercel, no payments, built because splitting a mess bill should not need an app store.",
-  },
-  {
-    title: "RoomBuddy",
-    text: "Student room booking around PCMC and Pune — listings, map, booking flow, modelled on Stanza Living and Zolo.",
-  },
-  {
-    title: "DigiPanchayat",
-    text: "A panchayat portal: grievances with NLP, scheme eligibility, OCR form filling, a voice assistant and tax payments.",
-  },
-  {
-    title: "This ruin",
-    text: "three.js, Rapier physics in WASM, a day-night cycle, weather, a boss fight — built free and deployed on GitHub Pages.",
-  },
-  {
-    title: "Lamplighter",
-    text: "A Rust and Bevy roguelike. You carry a lamp and plant it to hold back shadows; oil is the only currency.",
-  },
-  {
-    title: "Wanderer",
-    text: "A GTA-like Lohagad fort game in Rust and Bevy, compiled to WASM and played in the browser.",
-  },
-  {
-    title: "Freefall",
-    text: "An open-source Windows automation agent. I work on the Rust port and the Windows verification path.",
-  },
-  {
-    title: "The plain portfolio",
-    text: "The fast, recruiter-first site — the escape hatch from this ruin. Add ?classic to the URL to jump to it.",
-  },
-];
-
-const noteItems = [];
-{
-  const nr = mulberry32(worldSeed + 55);
-  const pageGeo = new THREE.PlaneGeometry(0.5, 0.66);
-  const pageMat = new THREE.MeshStandardMaterial({
-    color: 0x0a1a22,
-    emissive: new THREE.Color(0x7dd3fc),
-    emissiveIntensity: 1.4,
-    side: THREE.DoubleSide,
-  });
-  const ringMat = new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: new THREE.Color(0x7dd3fc),
-    emissiveIntensity: 1.1,
-  });
-
-  for (let i = 0; i < NOTES.length; i++) {
-    const a = (i / NOTES.length) * Math.PI * 2 + nr() * 0.6;
-    const r = 15 + nr() * 9;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(pageGeo, pageMat));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 6, 24), ringMat);
-    ring.rotation.x = Math.PI / 2;
-    g.add(ring);
-    g.position.set(x, 1.5, z);
-    scene.add(g);
-
-    noteItems.push({
-      group: g,
-      taken: false,
-      pos: new THREE.Vector3(x, 1.5, z),
-      title: NOTES[i].title,
-      text: NOTES[i].text,
-    });
-  }
-}
-
-const notePanel = document.getElementById("note-panel");
-const noteTitleEl = document.getElementById("note-title");
-const noteTextEl = document.getElementById("note-text");
-const noteStatEl = document.getElementById("stat-notes");
-let noteTimer = 0;
-
-function showNote(note) {
-  if (!notePanel) return;
-  if (noteTitleEl) noteTitleEl.textContent = note.title;
-  if (noteTextEl) noteTextEl.textContent = note.text;
-  notePanel.classList.remove("hidden");
-  noteTimer = 8;
-}
-
-function updateNotes(dt, t) {
-  const pt = playerBody.translation();
-  let found = 0;
-
-  for (const n of noteItems) {
-    if (n.taken) {
-      found += 1;
-      continue;
-    }
-    n.group.rotation.y += dt * 0.8;
-    n.group.position.y = n.pos.y + Math.sin(t * 1.5 + n.pos.x) * 0.15;
-
-    if (Math.hypot(pt.x - n.pos.x, pt.z - n.pos.z) < 2.2) {
-      n.taken = true;
-      n.group.visible = false;
-      burstAt(n.pos.x, 0.4, n.pos.z, 0x7dd3fc);
-      sfx.pickup();
-      showNote(n);
-      saveProgress();
-    }
-  }
-
-  if (noteStatEl) noteStatEl.textContent = `${found} / ${noteItems.length}`;
-
-  if (noteTimer > 0) {
-    noteTimer -= dt;
-    if (noteTimer <= 0 && notePanel) notePanel.classList.add("hidden");
-  }
-}
+const { noteItems, updateNotes } = createNotes(scene, {
+  worldSeed,
+  getPlayer: () => playerBody,
+  burstAt,
+  sfx,
+  saveProgress,
+});
 
 /* ------------------------------------------------------------------ */
 /* The car                                                             */
@@ -937,74 +825,8 @@ const blobTex = (() => {
 const torchPool = addLightPool(0, 0, 0xffd9a0, 8, 0);
 torchPool.visible = false;
 
-/* ------------------------------------------------------------------ */
-/* Time-trial ghost: replay of your best run                          */
-/* ------------------------------------------------------------------ */
+const ghost = createGhost(scene, { getGame: () => game, getPlayer: () => playerBody });
 
-const GHOST_KEY = "p3d-ghost";
-let ghostData = null;
-try {
-  ghostData = JSON.parse(localStorage.getItem(GHOST_KEY) || "null");
-} catch {
-  ghostData = null;
-}
-
-let ghostFrames = [];
-let ghostClock = 0;
-let ghostNext = 0;
-
-const ghostGroup = new THREE.Group();
-{
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.34, 1.05, 6, 12),
-    new THREE.MeshBasicMaterial({
-      color: 0x9fe8ff,
-      transparent: true,
-      opacity: 0.28,
-      depthWrite: false,
-    })
-  );
-  body.position.y = 0.9;
-  ghostGroup.add(body);
-  ghostGroup.visible = false;
-  scene.add(ghostGroup);
-}
-
-function recordGhost(dt) {
-  if (!game.started || game.finished) return;
-  ghostClock = (performance.now() - game.startAt) / 1000;
-  if (ghostClock >= ghostNext) {
-    ghostNext = ghostClock + 0.1;
-    const pt = playerBody.translation();
-    ghostFrames.push({
-      t: +ghostClock.toFixed(2),
-      x: +pt.x.toFixed(2),
-      y: +pt.y.toFixed(2),
-      z: +pt.z.toFixed(2),
-    });
-  }
-}
-
-function replayGhost() {
-  if (!ghostData || !ghostData.frames || ghostData.frames.length < 2) return;
-  if (!game.started || game.finished) {
-    ghostGroup.visible = false;
-    return;
-  }
-  const frames = ghostData.frames;
-  const now = (performance.now() - game.startAt) / 1000;
-  if (now > frames[frames.length - 1].t) {
-    ghostGroup.visible = false;
-    return;
-  }
-  let i = 0;
-  while (i < frames.length - 2 && frames[i + 1].t <= now) i += 1;
-  const a = frames[i];
-  const b = frames[i + 1];
-  const k = Math.max(0, Math.min(1, (now - a.t) / Math.max(0.001, b.t - a.t)));
-  ghostGroup.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
-  ghostGroup.visible = true;
-}
 
 const contactShadow = new THREE.Mesh(
   new THREE.PlaneGeometry(1.7, 1.7),
@@ -1498,8 +1320,7 @@ startBtn.addEventListener("click", () => {
     game.started = true;
     game.startAt = performance.now();
     introT = INTRO_LEN;
-    ghostFrames = [];
-    ghostNext = 0;
+    ghost.reset();
   }
   if (isTouch) startMobile();
   else controls.lock();
@@ -2351,15 +2172,8 @@ function win() {
     game.best = ms;
     localStorage.setItem("p3d-best", String(ms));
     // keep this run as the ghost to race next time
-    try {
-      localStorage.setItem(GHOST_KEY, JSON.stringify({ time: ms, frames: ghostFrames }));
-      ghostData = { time: ms, frames: ghostFrames };
-    } catch {
-      /* storage full or blocked */
-    }
+    ghost.saveBest(ms);
   }
-  ghostFrames = [];
-  ghostNext = 0;
   hud.victoryStats.textContent = `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}`;
   hud.victory.classList.remove("hidden");
 }
@@ -2800,8 +2614,8 @@ function animate() {
   updateSecret(dt, clock.elapsedTime);
   updateNotes(dt, clock.elapsedTime);
   updateChase(dt);
-  recordGhost(dt);
-  replayGhost();
+  ghost.record(dt);
+  ghost.replay();
   updateHero(dt);
   capeUniforms.uTime.value = clock.elapsedTime;
   capeUniforms.uSpeed.value = Math.min(1, heroSpeed / 9);
@@ -3234,7 +3048,7 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { cobble, heroActions, chaser, setWeather, get moveTarget() { return moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { cobble, heroActions, chaser, setWeather, ghost, get moveTarget() { return moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
