@@ -59,12 +59,12 @@ export function makeCobbleTextures() {
   let r = 9;
   let ring = 0;
   while (r < R) {
-    const width = 11 + ring * 0.55;
+    const width = 7.5 + ring * 0.3;
     const r1 = Math.min(r + width, R);
     const mid = (r + r1) / 2;
-    const n = Math.max(6, Math.round((2 * Math.PI * mid) / 15));
-    const gapR = 1.1;
-    const gapA = 1.1 / Math.max(r, 8);
+    const n = Math.max(8, Math.round((2 * Math.PI * mid) / 11));
+    const gapR = 0.7;
+    const gapA = 0.7 / Math.max(r, 8);
 
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2 + gapA;
@@ -85,6 +85,35 @@ export function makeCobbleTextures() {
     r = r1;
     ring += 1;
   }
+
+  // the name, carved into the paving: dark on the colour map, low on the
+  // height map, so the light catches the groove
+  const carveArc = (ctx, text, radius, centre, fontSize, colour, flip) => {
+    ctx.save();
+    ctx.fillStyle = colour;
+    ctx.font = `bold ${fontSize}px Georgia, "Times New Roman", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const step = ((flip ? -1 : 1) * fontSize * 0.92) / radius;
+    let a = centre - ((text.length - 1) * step) / 2;
+
+    for (const ch of text) {
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+      ctx.rotate(a + (flip ? -Math.PI / 2 : Math.PI / 2));
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+      a += step;
+    }
+    ctx.restore();
+  };
+
+  carveArc(cc, "PRATHAMESH KULKARNI", R * 0.66, -Math.PI / 2, 34, "#080c10");
+  carveArc(hc, "PRATHAMESH KULKARNI", R * 0.66, -Math.PI / 2, 34, "#0a0a0a");
+
+  carveArc(cc, "DOOMSDAY 3D PORTFOLIO", R * 0.34, Math.PI / 2, 20, "#0a0e13", true);
+  carveArc(hc, "DOOMSDAY 3D PORTFOLIO", R * 0.34, Math.PI / 2, 20, "#0c0c0c", true);
 
   // normal map from the height canvas (sobel)
   const hdata = hc.getImageData(0, 0, size, size).data;
