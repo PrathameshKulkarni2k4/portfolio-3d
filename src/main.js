@@ -53,11 +53,17 @@ import { createGhost } from "./game/ghost.js";
 import { createGuardians, createMonument, DOOM_GOLD } from "./world/props.js";
 import { skyState, createSky, updateDayNight, formatClock } from "./world/sky.js";
 import { createEngine } from "./core/engine.js";
+import { createState } from "./game/state.js";
+import { createHero } from "./game/hero.js";
+import { createCar } from "./game/car.js";
+import { createLoop, INTRO_LEN } from "./game/loop.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
 
+// the shared state the hero, the car and the loop all read and write
+const state = createState();
 
 /* Loading screen */
 const loaderEl = document.getElementById("loader");
@@ -76,7 +82,6 @@ if (new URLSearchParams(location.search).has("classic")) {
 
 setLoading(8, "Waking the ruins…");
 
-
 /* ------------------------------------------------------------------ */
 /* Renderer, scene, camera                                             */
 /* ------------------------------------------------------------------ */
@@ -93,6 +98,8 @@ const {
   isCoarse,
   isSoftwareGL,
 } = engine;
+
+Object.assign(state, { scene, camera, renderer, composer });
 
 setLoading(25, "Lighting the fog…");
 
@@ -113,7 +120,6 @@ scene.add(rim);
 const plazaFill = new THREE.PointLight(0xffc27a, 140, 90, 2);
 plazaFill.position.set(0, 26, 0);
 scene.add(plazaFill);
-
 
 function makeDirtTexture() {
   const c = document.createElement("canvas");
@@ -235,7 +241,6 @@ createCamp(scene, terrainHeight, addLightPool, addGlow);
 /* ------------------------------------------------------------------ */
 /* Station guardians — animated characters standing on each pad       */
 /* ------------------------------------------------------------------ */
-
 
 const guides = createGuardians({
   scene,
@@ -436,7 +441,7 @@ function lightningStrike() {
   strikeLight.position.set(x, 5, z);
   strikeLight.intensity = 260;
   strikeT = 0.3;
-  flashLevel = 1;
+  state.flashLevel = 1;
   sfx.thunder();
 }
 
@@ -580,229 +585,22 @@ const { noteItems, updateNotes } = createNotes(scene, {
 /* The car                                                             */
 /* ------------------------------------------------------------------ */
 
-const CAR = {
-  start: new THREE.Vector3(5.5, 0.95, 8.5),
-  maxSpeed: 24,
-  reverseSpeed: 8,
-  accel: 15,
-  brake: 30,
-  drag: 0.45,
-};
-
-function buildCarMesh() {
-  const group = new THREE.Group();
-  const tails = [];
-
-  const paint = new THREE.MeshStandardMaterial({
-    color: 0x141824,
-    metalness: 0.75,
-    roughness: 0.35,
-    emissive: new THREE.Color(0x0b1224),
-    emissiveIntensity: 0.5,
-  });
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 4.2), paint);
-  body.position.y = 0;
-  body.userData.placeholder = true;
-  group.add(body);
-
-  const cabin = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.5, 2.0),
-    new THREE.MeshStandardMaterial({
-      color: 0x0b1020,
-      metalness: 0.5,
-      roughness: 0.15,
-      emissive: new THREE.Color(0x1e293b),
-      emissiveIntensity: 0.7,
-    })
-  );
-  cabin.position.set(0, 0.5, -0.15);
-  cabin.userData.placeholder = true;
-  group.add(cabin);
-
-  // underglow
-  const glow = new THREE.Mesh(
-    new THREE.BoxGeometry(1.75, 0.06, 3.9),
-    new THREE.MeshStandardMaterial({
-      color: 0x000000,
-      emissive: new THREE.Color(0x38bdf8),
-      emissiveIntensity: 3,
-    })
-  );
-  glow.position.y = -0.42;
-  group.add(glow);
-
-  // headlights
-  for (const x of [-0.6, 0.6]) {
-    const light = new THREE.Mesh(
-      new THREE.BoxGeometry(0.34, 0.12, 0.06),
-      new THREE.MeshStandardMaterial({
-        color: 0x000000,
-        emissive: new THREE.Color(0xfff6c8),
-        emissiveIntensity: 4,
-      })
-    );
-    light.position.set(x, 0.02, 2.12);
-    group.add(light);
-
-    const tail = new THREE.Mesh(
-      new THREE.BoxGeometry(0.34, 0.12, 0.06),
-      new THREE.MeshStandardMaterial({
-        color: 0x000000,
-        emissive: new THREE.Color(0xff2d55),
-        emissiveIntensity: 3,
-      })
-    );
-    tail.position.set(x, 0.02, -2.12);
-    group.add(tail);
-    tails.push(tail);
-  }
-
-  // wheels
-  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16);
-  wheelGeo.rotateZ(Math.PI / 2);
-  const wheelMat = new THREE.MeshStandardMaterial({
-    color: 0x0a0a0a,
-    roughness: 0.9,
-  });
-  const wheels = [];
-  for (const [x, z] of [
-    [-0.98, 1.35],
-    [0.98, 1.35],
-    [-0.98, -1.35],
-    [0.98, -1.35],
-  ]) {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.position.set(x, -0.15, z);
-    w.userData.placeholder = true;
-    group.add(w);
-    wheels.push(w);
-  }
-
-  // headlight cones
-  const beam = new THREE.SpotLight(0xfff6c8, 40, 26, 0.5, 0.6, 1.4);
-  beam.position.set(0, 0.1, 2.0);
-  beam.target.position.set(0, -0.6, 12);
-  group.add(beam);
-  group.add(beam.target);
-
-  return { group, wheels, tails };
-}
-
-const carMesh = buildCarMesh();
-scene.add(carMesh.group);
-
-/* ------------------------------------------------------------------ */
-/* The storm chaser: a patrol car that hunts you out on the hills      */
-/* ------------------------------------------------------------------ */
-
-const chaser = buildCarMesh();
-chaser.group.visible = false;
-scene.add(chaser.group);
-
-let chaseOn = false;
-let chaseCooldown = 0;
-
-function updateChase(dt) {
-  if (weather !== 2 || game.finished) {
-    if (chaseOn) {
-      chaseOn = false;
-      chaser.group.visible = false;
-    }
-    return;
-  }
-
-  const pt = playerBody.translation();
-  const fromCentre = Math.hypot(pt.x, pt.z);
-
-  if (!chaseOn) {
-    chaseCooldown -= dt;
-    // it only comes for you on the hills, never inside the plaza
-    if (fromCentre > 34 && chaseCooldown <= 0) {
-      chaseOn = true;
-      const a = Math.random() * Math.PI * 2;
-      const x = pt.x + Math.cos(a) * 42;
-      const z = pt.z + Math.sin(a) * 42;
-      chaser.group.position.set(x, terrainHeight(x, z), z);
-      chaser.group.visible = true;
-      sfx.sentinel();
-    }
-    return;
-  }
-
-  // the plaza is the safe zone
-  if (fromCentre < 28) {
-    chaseOn = false;
-    chaser.group.visible = false;
-    chaseCooldown = 4;
-    return;
-  }
-
-  const dx = pt.x - chaser.group.position.x;
-  const dz = pt.z - chaser.group.position.z;
-  const dist = Math.hypot(dx, dz);
-  const speed = 13;
-
-  if (dist > 0.01) {
-    chaser.group.position.x += (dx / dist) * speed * dt;
-    chaser.group.position.z += (dz / dist) * speed * dt;
-    chaser.group.rotation.y = Math.atan2(dx, dz);
-  }
-  chaser.group.position.y = terrainHeight(
-    chaser.group.position.x,
-    chaser.group.position.z
-  );
-  for (const w of chaser.wheels) w.rotation.x += speed * dt * 1.6;
-
-  if (dist < 3) {
-    hurt(16);
-    chaseCooldown = 6;
-    const a = Math.random() * Math.PI * 2;
-    chaser.group.position.x = pt.x + Math.cos(a) * 30;
-    chaser.group.position.z = pt.z + Math.sin(a) * 30;
-  }
-}
-
-// the real car: three.js's Ferrari 458 glb (MIT), swapped in over the placeholder
-carLoader.load(
-  `${ASSET_BASE}models/car.glb`,
-  (gltf) => {
-    const model = gltf.scene;
-
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    box.getSize(size);
-    const scale = 4.2 / Math.max(size.x, size.z);
-    model.scale.setScalar(scale);
-    model.rotation.y = Math.PI; // the model faces -z, our car faces +z
-
-    const box2 = new THREE.Box3().setFromObject(model);
-    const centre = new THREE.Vector3();
-    box2.getCenter(centre);
-    model.position.x -= centre.x;
-    model.position.z -= centre.z;
-    model.position.y -= box2.min.y + 0.45; // wheels on the ground
-
-    model.traverse((o) => {
-      if (!o.isMesh) return;
-      o.castShadow = true;
-      o.receiveShadow = true;
-      if (o.material) o.material.envMapIntensity = 1.4;
-    });
-
-    model.traverse((o) => {
-      if (/^wheel_(fl|fr|rl|rr)$/.test(o.name)) carMesh.wheels.push(o);
-    });
-
-    carMesh.group.traverse((o) => {
-      if (o.userData.placeholder) o.visible = false;
-    });
-
-    carMesh.group.add(model);
-  },
-  undefined,
-  (err) => console.warn("car model failed to load", err)
-);
+// the car mesh, the driving physics, getting in and out, and the storm
+// chaser all live in game/car.js
+const car = createCar(state, {
+  loader: carLoader,
+  assetBase: ASSET_BASE,
+  getWeather: () => weather,
+  getGame: () => game,
+  getMobileActive: () => mobileActive,
+  getMoveX: () => moveX,
+  getMoveZ: () => moveZ,
+  terrainHeight,
+  hurt,
+  sfx,
+  getPromptEl: () => promptEl,
+  getEVerb: () => E_VERB,
+});
 
 /* ------------------------------------------------------------------ */
 /* Contact shadow under the hero + drifting dust motes                 */
@@ -826,7 +624,6 @@ const torchPool = addLightPool(0, 0, 0xffd9a0, 8, 0);
 torchPool.visible = false;
 
 const ghost = createGhost(scene, { getGame: () => game, getPlayer: () => playerBody });
-
 
 const contactShadow = new THREE.Mesh(
   new THREE.PlaneGeometry(1.7, 1.7),
@@ -890,252 +687,18 @@ function driftDust(dt, t) {
 /* The hero — an animated character (three.js Soldier, MIT)            */
 /* ------------------------------------------------------------------ */
 
-let hero = null;
-let heroMixer = null;
-const heroActions = {};
-let heroState = "Idle";
-let heroSpeed = 0;
-const capeUniforms = { uTime: { value: 0 }, uSpeed: { value: 0 } };
-let heroDirX = 0;
-let heroDirZ = 0;
-
-/* a torch the hero carries once the light goes */
-let torchOn = true;
-const torchGroup = new THREE.Group();
-{
-  const handle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.035, 0.05, 0.55, 8),
-    new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.85, metalness: 0.3 })
-  );
-  const head = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.075, 0.05, 0.14, 8),
-    new THREE.MeshStandardMaterial({
-      color: 0x111111,
-      emissive: new THREE.Color(0xffb347),
-      emissiveIntensity: 2.4,
-    })
-  );
-  head.position.y = 0.33;
-  torchGroup.add(handle, head);
-  torchGroup.position.set(0.36, 1.02, 0.26);
-  torchGroup.rotation.x = 0.4;
-}
-const torchLight = new THREE.SpotLight(0xffd9a0, 0, 30, 0.52, 0.45, 1.1);
-torchLight.position.set(0.3, 1.25, 0.3);
-torchLight.target.position.set(0.3, -1.1, 7);
-
-carLoader.load(
-  `${ASSET_BASE}models/hero.glb`,
-  (gltf) => {
-    const model = gltf.scene;
-
-    // work out which way the model faces from where the visor sits
-    const rootBox = new THREE.Box3().setFromObject(model);
-    const visor = model.getObjectByName("vanguard_visor");
-    let facesPlusZ = true;
-    if (visor) {
-      const vb = new THREE.Box3().setFromObject(visor);
-      const vc = vb.getCenter(new THREE.Vector3());
-      const rc = rootBox.getCenter(new THREE.Vector3());
-      facesPlusZ = vc.z >= rc.z;
-    }
-
-    const height = rootBox.max.y - rootBox.min.y;
-    const scale = 1.85 / height;
-    model.scale.setScalar(scale);
-    model.position.y = -rootBox.min.y * scale;
-
-    if (!facesPlusZ) model.rotation.y = Math.PI;
-
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-        if (o.material) o.material.envMapIntensity = 1.2;
-      }
-    });
-
-    // the KayKit knight ships every weapon and shield as its own visible node —
-    // hide the arms so he reads as a traveller, not a walking armoury
-    for (const name of [
-      "1H_Sword",
-      "1H_Sword_Offhand",
-      "2H_Sword",
-      "Badge_Shield",
-      "Rectangle_Shield",
-      "Round_Shield",
-      "Spike_Shield",
-    ]) {
-      const gear = model.getObjectByName(name);
-      if (gear) gear.visible = false;
-    }
-
-    // the cape flutters on the GPU: a vertex wave that grows toward the hem and
-    // speeds up with how fast he is moving — no per-frame work on the CPU
-    const cape = model.getObjectByName("Rogue_Cape") || model.getObjectByName("Knight_Cape");
-    if (cape && cape.isMesh) {
-      cape.material = cape.material.clone();
-      cape.frustumCulled = false;
-      cape.material.onBeforeCompile = (shader) => {
-        shader.uniforms.uTime = capeUniforms.uTime;
-        shader.uniforms.uSpeed = capeUniforms.uSpeed;
-        shader.vertexShader = shader.vertexShader
-          .replace(
-            "#include <common>",
-            `#include <common>
-            uniform float uTime;
-            uniform float uSpeed;`
-          )
-          .replace(
-            "#include <begin_vertex>",
-            `#include <begin_vertex>
-            float hang = clamp(-position.y / 1.12, 0.0, 1.0); // 0 at the shoulders, 1 at the hem
-            float w1 = sin(uTime * (1.6 + uSpeed * 2.4) + position.y * 3.0 + position.x * 2.2);
-            float w2 = sin(uTime * (2.3 + uSpeed * 3.0) - position.y * 4.5 + position.x * 1.4);
-            float amp = hang * hang * (0.05 + uSpeed * 0.24);
-            transformed.z += (w1 * 0.6 + w2 * 0.4) * amp;
-            transformed.x += w2 * amp * 0.35;
-            transformed.y += abs(w1) * amp * 0.15;`
-          );
-      };
-      cape.material.needsUpdate = true;
-    }
-
-    hero = new THREE.Group();
-    hero.add(model);
-
-    // the torch goes into the right hand bone so it swings with the arm
-    const rightHand = model.getObjectByName("RightHand");
-    if (rightHand) {
-      rightHand.add(torchGroup);
-      torchGroup.position.set(0, 0.08, 0.02);
-      torchGroup.rotation.set(-1.2, 0, 0);
-      torchGroup.scale.setScalar(0.9);
-    } else {
-      hero.add(torchGroup);
-    }
-    hero.add(torchLight);
-    hero.add(torchLight.target);
-    scene.add(hero);
-
-    heroMixer = new THREE.AnimationMixer(model);
-
-    // the cartographer and the soldier name their clips Idle / Walk / Run; the
-    // KayKit rigs use Walking_A and Running_A — accept either name
-    const CLIP_ALIAS = {
-      Idle: ["Idle"],
-      Walk: ["Walk", "Walking_A"],
-      Run: ["Run", "Running_A"],
-      Jump: ["Jump", "Jump_Idle", "Jump_Start"],
-      Talk: ["Talk"],
-      LookFar: ["LookFar"],
-    };
-    for (const clip of gltf.animations) {
-      for (const [key, names] of Object.entries(CLIP_ALIAS)) {
-        if (names.includes(clip.name)) heroActions[key] = heroMixer.clipAction(clip);
-      }
-    }
-    if (heroActions.Idle) {
-      heroActions.Idle.play();
-      heroState = "Idle";
-    }
-  },
-  undefined,
-  (err) => console.warn("hero model failed to load", err)
-);
-
-function updateHero(dt) {
-  const t = playerBody.translation();
-
-  // contact shadow: follows the feet, fades and widens as the hero leaves the ground
-  const feetY = t.y - 0.95;
-  const lift = Math.max(0, feetY);
-  contactShadow.position.x = t.x;
-  contactShadow.position.z = t.z;
-  contactShadow.material.opacity = Math.max(0, 0.75 - lift * 0.5);
-  const k = 1 + lift * 0.35;
-  contactShadow.scale.set(k, k, 1);
-  contactShadow.visible = !driving;
-
-  if (!hero) return;
-
-  hero.position.set(t.x, t.y - 0.95, t.z);
-  hero.visible = !driving;
-
-  // airborne lean, a squash and a puff of dust on landing
-  const grounded = charCtrl.computedGrounded();
-  if (grounded) {
-    // only a real fall kicks up dust — walking over the plaza used to trigger it
-    if (!wasGrounded && airTime > 0.25) {
-      burstAt(t.x, 0.12, t.z, 0xffd9a0);
-      landSquash = 0.26;
-    }
-    airTime = 0;
-  } else {
-    airTime += dt;
-  }
-  wasGrounded = grounded;
-  hero.rotation.x = grounded ? 0 : -0.16;
-  if (landSquash > 0) {
-    landSquash -= dt;
-    hero.scale.y = 1 - Math.sin(Math.max(landSquash, 0) * 12) * 0.12;
-  } else {
-    hero.scale.y = 1;
-  }
-
-  // the torch comes out once the sun is down, or whenever you switch it on
-  const torchLit = torchOn && skyState.nightFactor > 0.15 && !driving;
-  torchGroup.visible = torchLit;
-  torchLight.intensity = torchLit
-    ? (24 + skyState.nightFactor * 14) * (0.88 + Math.random() * 0.24)
-    : 0;
-
-  torchPool.visible = torchLit;
-  if (torchLit) {
-    torchPool.position.x = t.x + Math.sin(hero.rotation.y) * 2.2;
-    torchPool.position.z = t.z + Math.cos(hero.rotation.y) * 2.2;
-    torchPool.material.opacity = 0.3 + Math.sin(clock.elapsedTime * 7) * 0.03;
-  }
-
-  // face the way you are moving, otherwise the way you are looking
-  let targetYaw = hero.rotation.y;
-  if (heroSpeed > 0.4) {
-    targetYaw = Math.atan2(heroDirX, heroDirZ);
-  } else if (!driving) {
-    camera.getWorldDirection(tmpA);
-    tmpA.y = 0;
-    if (tmpA.lengthSq() > 0.001) targetYaw = Math.atan2(tmpA.x, tmpA.z);
-  }
-
-  let diff = targetYaw - hero.rotation.y;
-  while (diff > Math.PI) diff -= Math.PI * 2;
-  while (diff < -Math.PI) diff += Math.PI * 2;
-  hero.rotation.y += diff * Math.min(1, dt * 12);
-
-  // pick the clip that matches the speed, or the jump while in the air;
-  // standing still at a station he looks into the distance, and while a panel
-  // is open he talks
-  const want = !grounded
-    ? "Jump"
-    : heroSpeed > 5.8
-      ? "Run"
-      : heroSpeed > 0.4
-        ? "Walk"
-        : panelOpen
-          ? "Talk"
-          : nearStation
-            ? "LookFar"
-            : "Idle";
-  if (want !== heroState && heroActions[want]) {
-    const from = heroActions[heroState];
-    const to = heroActions[want];
-    to.reset().play();
-    if (from) to.crossFadeFrom(from, 0.28, false);
-    heroState = want;
-  }
-
-  if (heroMixer) heroMixer.update(dt);
-}
+// the hero model, his torch, the cape shader and the clip logic live in
+// game/hero.js
+const hero = createHero(state, {
+  loader: carLoader,
+  assetBase: ASSET_BASE,
+  contactShadow,
+  torchPool,
+  burstAt,
+  skyState,
+  getPanelOpen: () => panelOpen,
+  getNearStation: () => state.nearStation,
+});
 
 /* ------------------------------------------------------------------ */
 /* Rapier physics (WASM)                                               */
@@ -1205,7 +768,7 @@ const EYE = 0.9;
 // the car body: dynamic, rotations locked, yaw set by hand
 const carBody = world.createRigidBody(
   RAPIER.RigidBodyDesc.dynamic()
-    .setTranslation(CAR.start.x, CAR.start.y, CAR.start.z)
+    .setTranslation(car.CAR.start.x, car.CAR.start.y, car.CAR.start.z)
     .setLinearDamping(0.6)
     .setAngularDamping(5)
     .setCcdEnabled(true)
@@ -1216,9 +779,7 @@ world.createCollider(
   carBody
 );
 
-let carYaw = 0;
-let carSpeed = 0;
-let driving = false;
+Object.assign(state, { world, playerBody, playerCollider, charCtrl, carBody });
 
 setLoading(93, "Warming the engine…");
 
@@ -1227,8 +788,10 @@ setLoading(93, "Warming the engine…");
 /* ------------------------------------------------------------------ */
 
 const controls = new PointerLockControls(camera, document.body);
+state.controls = controls;
 
 const keys = new Set();
+state.keys = keys;
 /* ------------------------------------------------------------------ */
 /* Lamps you can plant to light a dark corner                          */
 /* ------------------------------------------------------------------ */
@@ -1238,7 +801,7 @@ const placedLamps = [];
 const lampStatEl = document.getElementById("stat-lamps");
 
 function placeLamp() {
-  if (lampsLeft <= 0 || driving) return;
+  if (lampsLeft <= 0 || state.driving) return;
   const pt = playerBody.translation();
 
   // don't stack two on the same spot
@@ -1299,18 +862,16 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyN") toggleMute();
   if (e.code === "KeyV") toggleFullscreen();
   if (e.code === "KeyT") {
-    torchOn = !torchOn;
+    state.torchOn = !state.torchOn;
     sfx.torch();
   }
   if (e.code === "KeyL") placeLamp();
   if (e.code === "KeyF") blast();
   if (e.code === "KeyQ") portalHop();
-  if (e.code === "Space" && !driving) jump();
-  if (e.code === "ShiftLeft" && !driving) dash();
+  if (e.code === "Space" && !state.driving) jump();
+  if (e.code === "ShiftLeft" && !state.driving) dash();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
-
-
 
 const startEl = document.getElementById("start");
 const startBtn = document.getElementById("start-btn");
@@ -1319,7 +880,7 @@ startBtn.addEventListener("click", () => {
   if (!game.started) {
     game.started = true;
     game.startAt = performance.now();
-    introT = INTRO_LEN;
+    state.introT = INTRO_LEN;
     ghost.reset();
   }
   if (isTouch) startMobile();
@@ -1327,7 +888,7 @@ startBtn.addEventListener("click", () => {
 });
 controls.addEventListener("lock", () => startEl.classList.add("hidden"));
 controls.addEventListener("unlock", () => {
-  if (!panelOpen && !driving) startEl.classList.remove("hidden");
+  if (!panelOpen && !state.driving) startEl.classList.remove("hidden");
 });
 
 /* ------------------------------------------------------------------ */
@@ -1409,7 +970,7 @@ const tapRay = new THREE.Raycaster();
 const tapNdc = new THREE.Vector2();
 const tapPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const tapHit = new THREE.Vector3();
-let moveTarget = null;
+
 let tapStartX = 0;
 let tapStartY = 0;
 let tapStartT = 0;
@@ -1421,7 +982,7 @@ function tapToMove(clientX, clientY) {
   );
   tapRay.setFromCamera(tapNdc, camera);
   if (tapRay.ray.intersectPlane(tapPlane, tapHit)) {
-    moveTarget = { x: tapHit.x, z: tapHit.z };
+    state.moveTarget = { x: tapHit.x, z: tapHit.z };
   }
 }
 
@@ -1479,8 +1040,6 @@ const panelTitle = document.getElementById("panel-title");
 const panelBody = document.getElementById("panel-body");
 document.getElementById("panel-close").addEventListener("click", closePanel);
 
-let nearStation = null;
-let nearCar = false;
 let panelOpen = false;
 
 function openPanel(st) {
@@ -1520,30 +1079,6 @@ function closePanel() {
   if (!mobileActive) controls.lock();
 }
 
-function enterCar() {
-  driving = true;
-  keys.clear();
-  promptEl.textContent = `${E_VERB} E — exit car`;
-  promptEl.classList.remove("hidden");
-  // keep pointer lock so Esc still works, but stop the walking body
-  if (!mobileActive && !controls.isLocked) controls.lock();
-}
-
-function exitCar() {
-  driving = false;
-  const t = carBody.translation();
-  // step out to the left of the car
-  const side = new THREE.Vector3(Math.cos(carYaw), 0, -Math.sin(carYaw));
-  playerBody.setTranslation(
-    { x: t.x + side.x * 2.6, y: 1.1, z: t.z + side.z * 2.6 },
-    true
-  );
-  carSpeed = 0;
-  carBody.setLinvel({ x: 0, y: carBody.linvel().y, z: 0 }, true);
-  promptEl.classList.add("hidden");
-  nearCar = false;
-}
-
 /* ---- gamepad: left stick to move, face buttons for the actions ---- */
 
 let padMoveX = 0;
@@ -1572,7 +1107,7 @@ function pollGamepad() {
   edge(2, () => dash());
   edge(3, () => blast());
   edge(5, () => {
-    torchOn = !torchOn;
+    state.torchOn = !state.torchOn;
     sfx.torch();
   });
   edge(9, () => toggleHelp());
@@ -1583,15 +1118,15 @@ function tryInteract() {
     closePanel();
     return;
   }
-  if (driving) {
-    exitCar();
+  if (state.driving) {
+    car.exitCar();
     return;
   }
-  if (nearCar) {
-    enterCar();
+  if (state.nearCar) {
+    car.enterCar();
     return;
   }
-  if (nearStation) openPanel(nearStation);
+  if (state.nearStation) openPanel(state.nearStation);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1626,6 +1161,7 @@ const game = {
   shieldReadyAt: Infinity,
 };
 
+state.game = game;
 
 /* ---- sound: small WebAudio synth, no files ---- */
 
@@ -1965,7 +1501,7 @@ function hurt(amount) {
   }
 
   game.health -= amount;
-  shake = 0.3;
+  state.shake = 0.3;
   sfx.hurt();
   if (game.health <= 0) {
     game.health = 100;
@@ -2084,14 +1620,14 @@ function collectStone(s) {
 }
 
 function jump() {
-  if (game.stones < 1 || driving) return;
+  if (game.stones < 1 || state.driving) return;
   if (!charCtrl.computedGrounded()) return;
-  vy = 12.5;
+  state.vy = 12.5;
   sfx.jump();
 }
 
 function dash() {
-  if (game.stones < 2 || driving) return;
+  if (game.stones < 2 || state.driving) return;
   const now = performance.now() / 1000;
   if (now < game.dashReady) return;
   game.dashReady = now + 1.2;
@@ -2181,7 +1717,7 @@ function win() {
 /* ---- per-frame game update ---- */
 
 function updateGame(dt) {
-  const t = clock.elapsedTime;
+  const t = state.clock.elapsedTime;
   const now = performance.now() / 1000;
   const pt = playerBody.translation();
 
@@ -2214,7 +1750,7 @@ function updateGame(dt) {
     sentinel.rotation.y += dt * 0.5;
     sentinelRing.rotation.z += dt * 0.8;
 
-    const toP = tmpB.set(
+    const toP = state.tmpB.set(
       pt.x - sentinel.position.x,
       0,
       pt.z - sentinel.position.z
@@ -2293,7 +1829,7 @@ function updateGame(dt) {
   }
   setWindLevel(weather === 2 ? 0.14 : weather === 1 ? 0.09 : 0.045, dt);
   setRainLevel(weather === 2 ? 1 : weather === 1 ? 0.55 : 0, dt);
-  driftSnow(dt, clock.elapsedTime);
+  driftSnow(dt, state.clock.elapsedTime);
   updateLightning(dt);
   updateClouds(dt);
   driftRain(dt);
@@ -2327,7 +1863,7 @@ function updateMarker() {
 
   let target = null;
   if (sentinelActive) {
-    target = tmpB.copy(sentinel.position);
+    target = state.tmpB.copy(sentinel.position);
   } else {
     let best = null;
     let bd = Infinity;
@@ -2339,7 +1875,7 @@ function updateMarker() {
         best = s;
       }
     }
-    if (best) target = tmpB.copy(best.pos);
+    if (best) target = state.tmpB.copy(best.pos);
   }
 
   if (!target) {
@@ -2351,7 +1887,7 @@ function updateMarker() {
   const dist = Math.hypot(target.x - pt.x, target.z - pt.z);
   markerDist.textContent = `${Math.round(dist)} m`;
 
-  const v = tmpA.copy(target).project(camera);
+  const v = state.tmpA.copy(target).project(camera);
   let x = v.x;
   let y = v.y;
   const behind = v.z > 1;
@@ -2383,16 +1919,16 @@ function drawMinimap() {
   const k = S / (MM_RANGE * 2);
   const ctx = mmCtx;
 
-  const p = driving ? carBody.translation() : playerBody.translation();
+  const p = state.driving ? carBody.translation() : playerBody.translation();
   let fx;
   let fz;
-  if (driving) {
-    fx = Math.sin(carYaw);
-    fz = Math.cos(carYaw);
+  if (state.driving) {
+    fx = Math.sin(state.carYaw);
+    fz = Math.cos(state.carYaw);
   } else {
-    camera.getWorldDirection(forward);
-    fx = forward.x;
-    fz = forward.z;
+    camera.getWorldDirection(state.forward);
+    fx = state.forward.x;
+    fz = state.forward.z;
   }
 
   ctx.clearRect(0, 0, S, S);
@@ -2443,7 +1979,7 @@ function drawMinimap() {
   }
 
   // the car, while on foot
-  if (!driving) {
+  if (!state.driving) {
     const ct = carBody.translation();
     const cxm = mapX(ct.x);
     const cym = mapY(ct.z);
@@ -2486,426 +2022,9 @@ function drawMinimap() {
   ctx.lineTo(0, S * 0.022);
   ctx.lineTo(-S * 0.038, S * 0.045);
   ctx.closePath();
-  ctx.fillStyle = driving ? "#22d3ee" : "#ffffff";
+  ctx.fillStyle = state.driving ? "#22d3ee" : "#ffffff";
   ctx.fill();
   ctx.restore();
-}
-
-/* ------------------------------------------------------------------ */
-/* Loop                                                                */
-/* ------------------------------------------------------------------ */
-
-function cinematicCamera(dt) {
-  if (!panelOpen || !activeGuide) return;
-  const gp = activeGuide.mesh.position;
-  const pp = playerBody.translation();
-  const dir = tmpA.set(pp.x - gp.x, 0, pp.z - gp.z);
-  if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
-  dir.normalize();
-
-  // stand off to one side of the guide, and aim right of them so the
-  // guardian sits in the left half while the panel takes the right
-  const perpX = dir.z;
-  const perpZ = -dir.x;
-  camDesired.set(
-    gp.x + dir.x * 4.2 + perpX * 2.0,
-    2.35,
-    gp.z + dir.z * 4.2 + perpZ * 2.0
-  );
-  camera.position.lerp(camDesired, 1 - Math.pow(0.002, dt));
-  camTarget.set(gp.x + perpX * 1.0, 1.45, gp.z + perpZ * 1.0);
-  camera.lookAt(camTarget);
-}
-
-const clock = new THREE.Clock();
-const forward = new THREE.Vector3();
-const right = new THREE.Vector3();
-const up = new THREE.Vector3(0, 1, 0);
-const camTarget = new THREE.Vector3();
-const camDesired = new THREE.Vector3();
-const tmpA = new THREE.Vector3();
-const tmpB = new THREE.Vector3();
-
-let bobPhase = 0;
-let shake = 0;
-const FIXED_DT = 1 / 60;
-const INTRO_LEN = 3.6;
-let introT = 0;
-let physAcc = 0;
-let wasGrounded = true;
-let landSquash = 0;
-let airTime = 0;
-let fovTarget = 70;
-let frameCount = 0;
-let vy = 0;
-let moveVX = 0;
-let moveVZ = 0;
-
-let flashTimer = 2.5;
-let flashLevel = 0;
-
-let fpsSamples = 0;
-let fpsTime = 0;
-let qualityStep = 0;
-
-function animate() {
-  requestAnimationFrame(animate);
-  const raw = clock.getDelta();
-  const dt = Math.min(raw, 0.05);
-
-  // auto quality: measure the frame rate and drop the heavy passes if it lags
-  fpsSamples += 1;
-  fpsTime += raw;
-  if (fpsTime > 2) {
-    const fps = fpsSamples / fpsTime;
-    fpsSamples = 0;
-    fpsTime = 0;
-    if (fps < 34 && qualityStep === 0) {
-      qualityStep = 1;
-      if (bokehPass) bokehPass.enabled = false;
-    } else if (fps < 26 && qualityStep === 1) {
-      qualityStep = 2;
-      renderer.shadowMap.enabled = false;
-      bloom.strength = 0.4;
-    } else if (fps < 20 && qualityStep === 2) {
-      qualityStep = 3;
-      bloom.enabled = false;
-    }
-  }
-
-  // green lightning flickering over the ruins
-  flashTimer -= dt;
-  if (flashTimer <= 0) {
-    flashTimer = weather === 2 ? 0.7 + Math.random() * 2 : 4 + Math.random() * 8;
-    flashLevel = weather === 0 ? 0.5 : 1;
-  }
-  if (flashLevel > 0) {
-    flashLevel = Math.max(0, flashLevel - dt * 3.5);
-    hemi.intensity = skyState.hemiBase + flashLevel * 2.6;
-    moon.intensity = skyState.moonBase + flashLevel * 2.2;
-  }
-
-  pollGamepad();
-
-  if (isPhotoMode()) {
-    // photo mode: the world holds still, the frame keeps rendering
-    composer.render();
-    return;
-  }
-
-  // fixed timestep: the simulation always advances in 1/60 s slices, so the
-  // hero and the car behave the same at 30 fps and at 144 fps
-  physAcc = Math.min(physAcc + dt, 0.1);
-  let physSteps = 0;
-  while (physAcc >= FIXED_DT && physSteps < 5) {
-    if (driving) driveCar(FIXED_DT);
-    else walk(FIXED_DT);
-    world.step();
-    physAcc -= FIXED_DT;
-    physSteps += 1;
-  }
-
-  driftEmbers(dt);
-  driftDebris(dt, clock.elapsedTime);
-  driftDust(dt, clock.elapsedTime);
-  updateGame(dt);
-  updateGuides(dt, clock.elapsedTime);
-  updateBirds(dt, clock.elapsedTime);
-  updateSecret(dt, clock.elapsedTime);
-  updateNotes(dt, clock.elapsedTime);
-  updateChase(dt);
-  ghost.record(dt);
-  ghost.replay();
-  updateHero(dt);
-  capeUniforms.uTime.value = clock.elapsedTime;
-  capeUniforms.uSpeed.value = Math.min(1, heroSpeed / 9);
-  cinematicCamera(dt);
-
-  // a short fly-in over the ruins when the run starts
-  if (introT > 0) {
-    introT -= dt;
-    const k = Math.min(1, 1 - introT / INTRO_LEN);
-    const ease = k * k * (3 - 2 * k);
-    camera.position.set(
-      46 + (0 - 46) * ease,
-      30 + (2.6 - 30) * ease,
-      58 + (16.4 - 58) * ease
-    );
-    camera.lookAt(0, 9 - 6 * ease, -2);
-  }
-
-  if (bokehPass) {
-    // only while a station panel is open, focused on its guardian
-    bokehPass.enabled = !!activeGuide && qualityStep === 0;
-    if (activeGuide) {
-      bokehPass.uniforms["focus"].value = camera.position.distanceTo(
-        activeGuide.mesh.position
-      );
-    }
-  }
-  // field of view eases toward the current target
-  if (Math.abs(camera.fov - fovTarget) > 0.02) {
-    camera.fov += (fovTarget - camera.fov) * (1 - Math.pow(0.004, dt));
-    camera.updateProjectionMatrix();
-  }
-
-  // a short shake when something hits you
-  if (shake > 0 && !settings.reduceMotion) {
-    shake = Math.max(0, shake - dt);
-    const s = shake * 0.5;
-    camera.position.x += (Math.random() - 0.5) * s;
-    camera.position.y += (Math.random() - 0.5) * s;
-  }
-
-  if (frameCount % 6 === 0) {
-    updateDayNight(dt * 6, scene, sky);
-    if (clockEl) clockEl.textContent = formatClock();
-  }
-
-  // the shadow box follows the hero
-  {
-    const pt = playerBody.translation();
-    sky.targetX = pt.x;
-    sky.targetZ = pt.z;
-  }
-
-  // a quiet cricket chirp after dark
-  if (skyState.nightFactor > 0.5 && Math.random() < dt * 0.7) {
-    blip(1700 + Math.random() * 900, 0.05, "sine", 0.02);
-  }
-
-  // footsteps while walking on the ground, engine pitch while driving
-  updateFootsteps(
-    dt,
-    !driving && heroSpeed > 0.5 && charCtrl.computedGrounded()
-  );
-  updateEngine(driving, carSpeed);
-  composer.render();
-  frameCount += 1;
-  if (frameCount % 2 === 0) {
-    drawMinimap();
-    updateMarker();
-    updateSentinelBar();
-  }
-}
-
-function walk(dt) {
-  const t = playerBody.translation();
-
-  camera.getWorldDirection(forward);
-  forward.y = 0;
-  forward.normalize();
-  right.crossVectors(forward, up).normalize();
-
-  const dashing = performance.now() / 1000 < game.dashUntil;
-  const speed = (keys.has("ShiftLeft") ? 9 : 5.5) * (dashing ? 3 : 1);
-  let dx = 0;
-  let dz = 0;
-
-  if ((controls.isLocked || mobileActive) && !panelOpen) {
-    if (mobileActive) {
-      dx += forward.x * moveZ + right.x * moveX;
-      dz += forward.z * moveZ + right.z * moveX;
-
-      // the stick wins over a tap target
-      if (moveX !== 0 || moveZ !== 0) moveTarget = null;
-    }
-    if (keys.has("KeyW") || keys.has("ArrowUp")) {
-      dx += forward.x;
-      dz += forward.z;
-    }
-    if (keys.has("KeyS") || keys.has("ArrowDown")) {
-      dx -= forward.x;
-      dz -= forward.z;
-    }
-    if (keys.has("KeyD") || keys.has("ArrowRight")) {
-      dx += right.x;
-      dz += right.z;
-    }
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) {
-      dx -= right.x;
-      dz -= right.z;
-    }
-  }
-
-  // tap-to-move: walk to the last tapped point until you get there
-  if (mobileActive && moveTarget && moveX === 0 && moveZ === 0) {
-    const tx = moveTarget.x - t.x;
-    const tz = moveTarget.z - t.z;
-    const d = Math.hypot(tx, tz);
-    if (d < 0.9) moveTarget = null;
-    else {
-      dx += tx / d;
-      dz += tz / d;
-    }
-  }
-
-  // the gamepad stick works without a pointer lock
-  if (padMoveX || padMoveZ) {
-    dx += forward.x * padMoveZ + right.x * padMoveX;
-    dz += forward.z * padMoveZ + right.z * padMoveX;
-  }
-
-  // ease into and out of movement instead of snapping to full speed
-  const len = Math.hypot(dx, dz);
-  let tvx = 0;
-  let tvz = 0;
-  if (len > 0) {
-    tvx = (dx / len) * speed;
-    tvz = (dz / len) * speed;
-  }
-  const ease = 1 - Math.pow(0.0009, dt);
-  moveVX += (tvx - moveVX) * ease;
-  moveVZ += (tvz - moveVZ) * ease;
-  dx = moveVX * dt;
-  dz = moveVZ * dt;
-
-  vy -= 22 * dt;
-  let dy = vy * dt;
-
-  charCtrl.computeColliderMovement(playerCollider, { x: dx, y: dy, z: dz });
-  const moved = charCtrl.computedMovement();
-  if (charCtrl.computedGrounded()) vy = 0;
-
-  playerBody.setNextKinematicTranslation({
-    x: t.x + moved.x,
-    y: t.y + moved.y,
-    z: t.z + moved.z,
-  });
-
-  const nt = playerBody.translation();
-
-  heroSpeed = Math.hypot(moved.x, moved.z) / Math.max(dt, 0.0001);
-  heroDirX = moved.x;
-  heroDirZ = moved.z;
-
-  // third-person camera: behind the hero, along the way you are looking
-  if (len > 0) bobPhase += dt * (dashing ? 17 : 11);
-  const bob = len > 0 && !settings.reduceMotion ? Math.sin(bobPhase) * 0.03 : 0;
-
-  camera.getWorldDirection(tmpA);
-  tmpA.y = 0;
-  if (tmpA.lengthSq() < 0.0001) tmpA.set(0, 0, -1);
-  tmpA.normalize();
-
-  camDesired.set(
-    nt.x - tmpA.x * 4.4,
-    nt.y + 1.55 + bob,
-    nt.z - tmpA.z * 4.4
-  );
-  camera.position.lerp(camDesired, 1 - Math.pow(0.0004, dt));
-
-  fovTarget = dashing ? 78 : keys.has("ShiftLeft") ? 74 : 70;
-
-  if (mobileActive) camera.rotation.set(lookPitch, lookYaw, 0);
-
-  // proximity: stations first, then the car
-  let found = null;
-  for (const st of STATIONS) {
-    const d = Math.hypot(nt.x - st.pos[0], nt.z - st.pos[2]);
-    if (d < 2.4) found = st;
-  }
-
-  const ct = carBody.translation();
-  const carDist = Math.hypot(nt.x - ct.x, nt.z - ct.z);
-  const nowNearCar = carDist < 3.4;
-
-  if (nowNearCar !== nearCar) nearCar = nowNearCar;
-
-  if (found !== nearStation) {
-    nearStation = found;
-  }
-
-  if (panelOpen) {
-    promptEl.classList.add("hidden");
-  } else if (nearCar) {
-    promptEl.textContent = `${E_VERB} E — drive`;
-    promptEl.classList.remove("hidden");
-  } else if (nearStation) {
-    promptEl.textContent = `${E_VERB} E — ${nearStation.label}`;
-    promptEl.classList.remove("hidden");
-  } else {
-    promptEl.classList.add("hidden");
-  }
-
-  // keep the car mesh in sync (it can be pushed around by the physics)
-  syncCarMesh();
-}
-
-function driveCar(dt) {
-  const throttle =
-    (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
-    (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) +
-    (mobileActive ? Math.round(moveZ) : 0);
-  const steer =
-    (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) -
-    (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
-    (mobileActive ? Math.round(moveX) : 0);
-  const braking = keys.has("Space");
-
-  if (braking) {
-    const sign = Math.sign(carSpeed);
-    carSpeed -= sign * CAR.brake * dt;
-    if (Math.sign(carSpeed) !== sign) carSpeed = 0;
-  } else if (throttle !== 0) {
-    carSpeed += throttle * CAR.accel * dt;
-  }
-
-  // drag, always
-  carSpeed *= Math.pow(1 - CAR.drag, dt);
-  if (Math.abs(carSpeed) < 0.05 && throttle === 0) carSpeed = 0;
-
-  const boost = keys.has("ShiftLeft") && game.stones >= 5 ? 1.5 : 1;
-  carSpeed = Math.max(
-    -CAR.reverseSpeed,
-    Math.min(CAR.maxSpeed * boost, carSpeed)
-  );
-
-  // steering only bites when the car is moving
-  const steerFactor = Math.min(Math.abs(carSpeed) / 9, 1);
-  carYaw += steer * steerFactor * 1.9 * dt * Math.sign(carSpeed || 1);
-
-  const fwd = tmpA.set(Math.sin(carYaw), 0, Math.cos(carYaw));
-  const lin = carBody.linvel();
-  carBody.setLinvel(
-    { x: fwd.x * carSpeed, y: lin.y, z: fwd.z * carSpeed },
-    true
-  );
-
-  const q = new THREE.Quaternion().setFromAxisAngle(up, carYaw);
-  carBody.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
-
-  syncCarMesh();
-
-  // wheel spin
-  const spin = carSpeed * dt * 2.4;
-  for (const w of carMesh.wheels) w.rotation.x += spin;
-
-  fovTarget = 70 + Math.min(Math.abs(carSpeed) / 24, 1) * 4 + (boost > 1 ? 6 : 0);
-
-  if (carMesh.tails) {
-    const braking = keys.has("Space");
-    for (const tail of carMesh.tails) {
-      tail.material.emissiveIntensity = braking ? 8 : 3;
-    }
-  }
-
-  // chase camera
-  const ct = carBody.translation();
-  camDesired.set(
-    ct.x - fwd.x * 8.5,
-    ct.y + 4.2,
-    ct.z - fwd.z * 8.5
-  );
-  camera.position.lerp(camDesired, 1 - Math.pow(0.001, dt));
-  camTarget.set(ct.x + fwd.x * 3, ct.y + 0.8, ct.z + fwd.z * 3);
-  camera.lookAt(camTarget);
-}
-
-function syncCarMesh() {
-  const t = carBody.translation();
-  carMesh.group.position.set(t.x, t.y, t.z);
-  carMesh.group.rotation.y = carYaw;
 }
 
 // small hook so a headless test can drive the car without pointer lock
@@ -3048,9 +2167,63 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { cobble, heroActions, chaser, setWeather, ghost, get moveTarget() { return moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+/* ------------------------------------------------------------------ */
+/* Loop                                                                */
+/* ------------------------------------------------------------------ */
 
-animate();
+// the frame tick and the walker live in game/loop.js. it is wired last, once
+// every dep it reads already exists
+const loop = createLoop(state, {
+  pollGamepad,
+  isPhotoMode,
+  driftEmbers,
+  driftDebris,
+  driftDust,
+  updateGame,
+  updateGuides,
+  updateBirds,
+  updateSecret,
+  updateNotes,
+  updateChase: car.updateChase,
+  drawMinimap,
+  updateMarker,
+  updateSentinelBar,
+  updateDayNight,
+  formatClock,
+  blip,
+  updateFootsteps,
+  updateEngine,
+  updateHero: hero.update,
+  capeUniforms: hero.capeUniforms,
+  ghost,
+  driveCar: car.driveCar,
+  syncCarMesh: car.syncCarMesh,
+  settings,
+  skyState,
+  sky,
+  hemi,
+  moon,
+  bokehPass,
+  bloom,
+  clockEl,
+  STATIONS,
+  promptEl,
+  eVerb: E_VERB,
+  getWeather: () => weather,
+  getPanelOpen: () => panelOpen,
+  getActiveGuide: () => activeGuide,
+  getMobileActive: () => mobileActive,
+  getMoveX: () => moveX,
+  getMoveZ: () => moveZ,
+  getPadMoveX: () => padMoveX,
+  getPadMoveZ: () => padMoveZ,
+  getLookYaw: () => lookYaw,
+  getLookPitch: () => lookPitch,
+});
+
+window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, get moveTarget() { return state.moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+
+loop.animate();
 
 setLoading(100, "Enter the ruins");
 requestAnimationFrame(() => {
