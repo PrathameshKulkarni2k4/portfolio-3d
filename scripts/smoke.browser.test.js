@@ -172,6 +172,105 @@ test("the built game loads in headless chromium with no page errors", { timeout:
 
     t.diagnostic(`loader texts: ${seen.loaderTexts.join(" → ")}`);
     t.diagnostic(`hero clips: ${seen.actions.join(", ")}`);
+
+    /* ---------------------------------------------------------------- */
+    /* cheap extra checks: no storm weather, no extra rendering needed   */
+    /* ---------------------------------------------------------------- */
+
+    // the console hook the modules are wired through: every name the browser
+    // tests and the devtools console rely on must still be there
+    const HOOKS = [
+      "cobble",
+      "heroActions",
+      "setWeather",
+      "ghost",
+      "tapToMove",
+      "placeLamp",
+      "skipIntro",
+      "enterCar",
+      "exitCar",
+      "playerBody",
+      "camera",
+      "keys",
+      "game",
+      "stones",
+      "noteItems",
+      "sentinel",
+      "blast",
+      "jump",
+      "dash",
+      "portalHop",
+      "guides",
+      "getHero",
+      "state",
+    ];
+    const surface = await page.evaluate((hooks) => {
+      const p3d = window.__p3d;
+      return {
+        missing: hooks.filter((k) => !(k in p3d)),
+        empty: hooks.filter((k) => k in p3d && p3d[k] === undefined),
+        weather: document.getElementById("stat-weather").textContent,
+        panelHidden: document.getElementById("panel").classList.contains("hidden"),
+      };
+    }, HOOKS);
+    assert.deepEqual(surface.missing, [], "window.__p3d is missing hooks");
+    assert.deepEqual(surface.empty, [], "a hook on window.__p3d is undefined");
+    assert.equal(surface.weather, "Clear", "the weather must stay clear in a headless run");
+
+    // the interact path, end to end: stand at the About station, press E to
+    // open its panel, press Escape to close it again. The physics body is
+    // teleported so the test does not have to walk the hero there.
+    await page.evaluate(() => {
+      window.__p3d.playerBody.setTranslation({ x: -11, y: 1.1, z: -7 }, true);
+    });
+    await page.waitForFunction(
+      () => {
+        const prompt = document.getElementById("prompt");
+        return !!prompt && !prompt.classList.contains("hidden") && /About/.test(prompt.textContent);
+      },
+      { timeout: 30000, polling: 200 }
+    );
+    const promptText = await page.evaluate(() => document.getElementById("prompt").textContent);
+    assert.equal(promptText, "Press E — About", `the prompt read ${JSON.stringify(promptText)}`);
+
+    await page.keyboard.press("KeyE");
+    await page.waitForFunction(
+      () => !document.getElementById("panel").classList.contains("hidden"),
+      { timeout: 90000, polling: 100 }
+    );
+    const opened = await page.evaluate(() => ({
+      title: document.getElementById("panel-title").textContent,
+      guide: document.getElementById("panel-guide").textContent,
+      emblem: document.getElementById("panel-emblem").textContent,
+      body: document.getElementById("panel-body").innerHTML.length,
+      promptHidden: document.getElementById("prompt").classList.contains("hidden"),
+    }));
+    assert.equal(opened.title, "About");
+    assert.equal(opened.guide, "The Chronicler");
+    assert.equal(opened.emblem, "A");
+    assert.ok(opened.body > 50, "the panel body is empty");
+    assert.equal(opened.promptHidden, true, "the prompt stayed up over the open panel");
+
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.getElementById("panel").classList.contains("hidden"),
+      { timeout: 90000, polling: 100 }
+    );
+    const closed = await page.evaluate(() => ({
+      panelHidden: document.getElementById("panel").classList.contains("hidden"),
+      weather: document.getElementById("stat-weather").textContent,
+    }));
+    assert.equal(closed.panelHidden, true);
+    assert.equal(closed.weather, "Clear", "the weather must still be clear at the end of the run");
+
+    // nothing in the panel round trip should have thrown. Closing a panel asks
+    // for the pointer back, which headless chromium refuses without a real
+    // click — that one rejection is expected and is not a page error.
+    const realErrors = pageErrors.filter((m) => !/pointer.?lock/i.test(m));
+    assert.deepEqual(realErrors, [], `the page threw: ${realErrors.join(" | ")}`);
+
+    t.diagnostic("window.__p3d hooks: all present");
+    t.diagnostic(`panel round trip: prompt ${JSON.stringify(promptText)} → E → Escape`);
   } finally {
     await browser.close();
     server.close();

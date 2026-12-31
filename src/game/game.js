@@ -231,9 +231,9 @@ export function createGame(scene, deps) {
     }
   }
 
-  // everything the restore needs is declared by now
+  // the save key the restore reads; the restore itself runs once the ability
+  // buttons further down have been looked up, because it syncs them
   const SAVE_KEY = "p3d-save-v1";
-  restoreProgress();
 
   function fireSentinelShot() {
     const shot = sentinelShots.find((x) => !x.active);
@@ -301,6 +301,10 @@ export function createGame(scene, deps) {
     if (btnBlast) btnBlast.style.display = game.stones >= 3 ? "" : "none";
   }
   syncPowerButtons();
+
+  // everything the restore needs — the stones, the notes, the gate, the
+  // sentinel and the ability buttons — is declared by now
+  restoreProgress();
 
   /* ---- damage, pickup, powers ---- */
 
