@@ -1563,11 +1563,36 @@ let lookPointer = null;
 let lookLastX = 0;
 let lookLastY = 0;
 
+/* ---- tap-to-move on touch: tap the ground and walk there ---- */
+
+const tapRay = new THREE.Raycaster();
+const tapNdc = new THREE.Vector2();
+const tapPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const tapHit = new THREE.Vector3();
+let moveTarget = null;
+let tapStartX = 0;
+let tapStartY = 0;
+let tapStartT = 0;
+
+function tapToMove(clientX, clientY) {
+  tapNdc.set(
+    (clientX / window.innerWidth) * 2 - 1,
+    -(clientY / window.innerHeight) * 2 + 1
+  );
+  tapRay.setFromCamera(tapNdc, camera);
+  if (tapRay.ray.intersectPlane(tapPlane, tapHit)) {
+    moveTarget = { x: tapHit.x, z: tapHit.z };
+  }
+}
+
 canvas.addEventListener("pointerdown", (e) => {
   if (!mobileActive || e.pointerId === stickPointer) return;
   lookPointer = e.pointerId;
   lookLastX = e.clientX;
   lookLastY = e.clientY;
+  tapStartX = e.clientX;
+  tapStartY = e.clientY;
+  tapStartT = performance.now();
 });
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerId !== lookPointer) return;
@@ -1578,7 +1603,14 @@ canvas.addEventListener("pointermove", (e) => {
   lookLastY = e.clientY;
 });
 canvas.addEventListener("pointerup", (e) => {
-  if (e.pointerId === lookPointer) lookPointer = null;
+  if (e.pointerId === lookPointer) {
+    lookPointer = null;
+    // a short tap with no drag is a "walk there" order
+    const moved = Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY);
+    if (moved < 10 && performance.now() - tapStartT < 400) {
+      tapToMove(e.clientX, e.clientY);
+    }
+  }
 });
 canvas.addEventListener("pointercancel", (e) => {
   if (e.pointerId === lookPointer) lookPointer = null;
@@ -2840,6 +2872,9 @@ function walk(dt) {
     if (mobileActive) {
       dx += forward.x * moveZ + right.x * moveX;
       dz += forward.z * moveZ + right.z * moveX;
+
+      // the stick wins over a tap target
+      if (moveX !== 0 || moveZ !== 0) moveTarget = null;
     }
     if (keys.has("KeyW") || keys.has("ArrowUp")) {
       dx += forward.x;
@@ -2856,6 +2891,18 @@ function walk(dt) {
     if (keys.has("KeyA") || keys.has("ArrowLeft")) {
       dx -= right.x;
       dz -= right.z;
+    }
+  }
+
+  // tap-to-move: walk to the last tapped point until you get there
+  if (mobileActive && moveTarget && moveX === 0 && moveZ === 0) {
+    const tx = moveTarget.x - t.x;
+    const tz = moveTarget.z - t.z;
+    const d = Math.hypot(tx, tz);
+    if (d < 0.9) moveTarget = null;
+    else {
+      dx += tx / d;
+      dz += tz / d;
     }
   }
 
@@ -3167,7 +3214,7 @@ initOverlays({
   isMobile: () => mobileActive,
 });
 
-window.__p3d = { cobble, heroActions, chaser, setWeather, get placedLamps() { return placedLamps; }, placeLamp, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
+window.__p3d = { cobble, heroActions, chaser, setWeather, get moveTarget() { return moveTarget; }, tapToMove, get placedLamps() { return placedLamps; }, placeLamp, chaser, setWeather, skipIntro: () => { introT = 0; }, enterCar, exitCar, carBody, carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: () => hero, state: () => ({ carSpeed, driving, carYaw, heroState }) };
 
 animate();
 
