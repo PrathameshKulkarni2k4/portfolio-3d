@@ -8,13 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/",
-    "test:watch": "node --test --watch test/"
+    "test:watch": "node --test --watch test/",
+    "test:browser": "node --test scripts/smoke.browser.test.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.14.0",
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "puppeteer": "^24.43.1",
     "vite": "^5.4.10"
   }
 }

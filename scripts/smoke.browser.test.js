@@ -1,0 +1,179 @@
+// ---------------------------------------------------------------------------
+// Browser smoke test: build (if needed), serve dist over http, load it in
+// headless chromium and check that the game comes up.
+//
+// It runs the real bundle with real WebGL (software rendering), so it is slow
+// — a minute or so — and it is not part of `npm test`. Run it with:
+//
+//   npm run test:browser
+//
+// It never changes the weather: storm weather (setWeather(2)) spawns rain,
+// lightning and the chaser, which is far too heavy for a headless run.
+// ---------------------------------------------------------------------------
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = path.join(ROOT, "dist");
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".pdf": "application/pdf",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+};
+
+// a tiny static file server for dist — no dependency, one port, one job
+function serveDist() {
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    let file = path.join(DIST, decodeURIComponent(url.pathname));
+    if (!file.startsWith(DIST)) {
+      res.writeHead(403).end();
+      return;
+    }
+    if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, {
+        "content-type": TYPES[path.extname(file)] || "application/octet-stream",
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end("not found");
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({ server, url: `http://127.0.0.1:${port}/` });
+    });
+  });
+}
+
+test("the built game loads in headless chromium with no page errors", { timeout: 300000 }, async (t) => {
+  if (!existsSync(path.join(DIST, "index.html"))) {
+    // so the test also works on a fresh checkout: npm run test:browser
+    t.diagnostic("dist is missing — building it first");
+    execFileSync("npm", ["run", "build"], { cwd: ROOT, stdio: "inherit" });
+  }
+
+  const { server, url } = await serveDist();
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--mute-audio",
+    ],
+  });
+
+  try {
+    const page = await browser.newPage();
+    const pageErrors = [];
+
+    page.on("pageerror", (err) => pageErrors.push(err.message || String(err)));
+
+    // the page loads the webfont from Google — keep the run offline and
+    // hermetic so it cannot hang on a slow network
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      if (req.url().startsWith("http://127.0.0.1")) req.continue();
+      else req.abort();
+    });
+
+    // the loader is removed about 700 ms after it reaches 100%, so watch the
+    // DOM instead of racing it with a poll
+    await page.evaluateOnNewDocument(() => {
+      window.__loaderTexts = [];
+      const record = () => {
+        const el = document.getElementById("loader-text");
+        const text = el && el.textContent.trim();
+        if (text && window.__loaderTexts[window.__loaderTexts.length - 1] !== text) {
+          window.__loaderTexts.push(text);
+        }
+      };
+      document.addEventListener("DOMContentLoaded", () => {
+        record();
+        new MutationObserver(record).observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      });
+    });
+
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+
+    // the game is ready once the hero model has loaded and its clips are bound
+    await page.waitForFunction(
+      () =>
+        !!window.__p3d &&
+        !!window.__p3d.heroActions &&
+        !!window.__p3d.heroActions.Idle &&
+        !!window.__p3d.heroActions.Walk &&
+        !!window.__p3d.heroActions.Run,
+      { timeout: 180000, polling: 250 }
+    );
+
+    const seen = await page.evaluate(() => ({
+      loaderTexts: window.__loaderTexts,
+      actions: Object.keys(window.__p3d.heroActions),
+      heroState: window.__p3d.state().heroState,
+      weather: document.getElementById("stat-weather").textContent,
+      hasHooks: {
+        ghost: !!window.__p3d.ghost,
+        setWeather: typeof window.__p3d.setWeather,
+        skipIntro: typeof window.__p3d.skipIntro,
+        state: typeof window.__p3d.state,
+      },
+    }));
+
+    assert.deepEqual(pageErrors, [], `the page threw: ${pageErrors.join(" | ")}`);
+    assert.ok(
+      seen.loaderTexts.includes("Enter the ruins"),
+      `loader text was ${JSON.stringify(seen.loaderTexts)}`
+    );
+    for (const clip of ["Idle", "Walk", "Run"]) {
+      assert.ok(seen.actions.includes(clip), `no ${clip} action on window.__p3d.heroActions`);
+    }
+    assert.equal(seen.weather, "Clear", "the smoke test must not turn on storm weather");
+    assert.ok(
+      ["Idle", "Walk", "Run"].includes(seen.heroState),
+      `the hero ended up in ${seen.heroState}`
+    );
+    assert.deepEqual(seen.hasHooks, {
+      ghost: true,
+      setWeather: "function",
+      skipIntro: "function",
+      state: "function",
+    });
+
+    t.diagnostic(`loader texts: ${seen.loaderTexts.join(" → ")}`);
+    t.diagnostic(`hero clips: ${seen.actions.join(", ")}`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

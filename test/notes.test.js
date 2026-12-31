@@ -76,8 +76,34 @@ test("walking onto a note picks it up, shows the panel and saves", () => {
   assert.equal(calls.sfx, 1);
   assert.equal(calls.saves, 1);
   assert.equal(element("note-title").textContent, target.title);
+  // regression: the counter used to lag a frame behind the pickup
   assert.equal(element("stat-notes").textContent, "1 / 8");
   assert.equal(element("note-panel").classList.contains("hidden"), false);
+});
+
+// the count used to be written before the pickup loop ran, so the HUD showed
+// the previous total for one frame after you walked onto a note
+test("regression: the notes counter catches up in the same frame, never a frame behind", () => {
+  const { notes, player } = makeNotes();
+  notes.updateNotes(0.016, 1);
+  assert.equal(element("stat-notes").textContent, "0 / 8");
+
+  const first = notes.noteItems[0];
+  player.x = first.pos.x;
+  player.z = first.pos.z;
+  notes.updateNotes(0.016, 1);
+  assert.equal(element("stat-notes").textContent, "1 / 8", "the counter lagged behind the pickup");
+
+  const second = notes.noteItems[1];
+  player.x = second.pos.x;
+  player.z = second.pos.z;
+  notes.updateNotes(0.016, 1);
+  assert.equal(
+    notes.noteItems.filter((n) => n.taken).length,
+    2,
+    "two notes should have been taken"
+  );
+  assert.equal(element("stat-notes").textContent, "2 / 8", "the counter lagged behind the pickup");
 });
 
 test("standing away from the notes picks up nothing", () => {
