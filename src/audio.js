@@ -20,7 +20,7 @@ const soundBuffers = {};
 
 async function loadSoundFiles() {
   if (!audioCtx) return;
-  for (const name of ["wind", "step1", "step2", "step3", "drone"]) {
+  for (const name of ["wind", "step1", "step2", "step3", "drone", "rain", "thunder"]) {
     try {
       const res = await fetch(`${ASSET_BASE}audio/${name}.wav`);
       const buf = await res.arrayBuffer();
@@ -56,6 +56,18 @@ async function loadSoundFiles() {
     src.start();
     windSource = src;
   }
+
+  // rain: a looping hiss whose level follows the weather
+  if (soundBuffers.rain) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = soundBuffers.rain;
+    src.loop = true;
+    const g = audioCtx.createGain();
+    g.gain.value = 0;
+    src.connect(g).connect(audioCtx.destination);
+    src.start();
+    rainGain = g;
+  }
 }
 
 export function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
@@ -75,6 +87,7 @@ export function blip(freq, dur, type = "sine", vol = 0.2, slideTo = null) {
 
 let windSource = null;
 let windGain = null;
+let rainGain = null;
 let engineOsc = null;
 let engineGain = null;
 let stepTimer = 0;
@@ -160,6 +173,16 @@ export const sfx = {
     blip(120, 0.25, "sawtooth", 0.2, 60);
   },
   thunder() {
+    if (soundBuffers.thunder && audioCtx) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = soundBuffers.thunder;
+      src.playbackRate.value = 0.85 + Math.random() * 0.3;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.75;
+      src.connect(g).connect(audioCtx.destination);
+      src.start();
+      return;
+    }
     blip(55, 0.9, "sawtooth", 0.22, 30);
   },
   panel() {
@@ -202,6 +225,11 @@ export function updateEngine(driving, carSpeed) {
 export function setWindLevel(target, dt) {
   if (!windGain) return;
   windGain.gain.value += (target - windGain.gain.value) * Math.min(1, dt * 2);
+}
+
+export function setRainLevel(target, dt) {
+  if (!rainGain) return;
+  rainGain.gain.value += (target - rainGain.gain.value) * Math.min(1, dt * 1.5);
 }
 
 let muted = false;
