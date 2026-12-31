@@ -1194,6 +1194,8 @@ carLoader.load(
       Walk: ["Walk", "Walking_A"],
       Run: ["Run", "Running_A"],
       Jump: ["Jump", "Jump_Idle", "Jump_Start"],
+      Talk: ["Talk"],
+      LookFar: ["LookFar"],
     };
     for (const clip of gltf.animations) {
       for (const [key, names] of Object.entries(CLIP_ALIAS)) {
@@ -1277,14 +1279,20 @@ function updateHero(dt) {
   while (diff < -Math.PI) diff += Math.PI * 2;
   hero.rotation.y += diff * Math.min(1, dt * 12);
 
-  // pick the clip that matches the speed, or the jump while in the air
+  // pick the clip that matches the speed, or the jump while in the air;
+  // standing still at a station he looks into the distance, and while a panel
+  // is open he talks
   const want = !grounded
     ? "Jump"
     : heroSpeed > 5.8
       ? "Run"
       : heroSpeed > 0.4
         ? "Walk"
-        : "Idle";
+        : panelOpen
+          ? "Talk"
+          : nearStation
+            ? "LookFar"
+            : "Idle";
   if (want !== heroState && heroActions[want]) {
     const from = heroActions[heroState];
     const to = heroActions[want];
