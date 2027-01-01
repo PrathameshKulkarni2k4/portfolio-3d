@@ -23,6 +23,8 @@ export function createState() {
     keys: null,
     game: null,
     controls: null,
+    // the run recorder/replayer, created in main.js before the world is built
+    replay: null,
 
     // scratch vectors and the clock, shared so the modules don't each carry
     // their own copy
@@ -57,5 +59,8 @@ export function createState() {
     shake: 0,
     flashLevel: 0,
     introT: 0,
+    // a short message the walker shows in place of the proximity prompt,
+    // { text, until } in performance.now() milliseconds
+    promptFlash: null,
   };
 }

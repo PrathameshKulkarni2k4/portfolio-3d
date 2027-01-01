@@ -17,10 +17,19 @@ export function mulberry32(a) {
   };
 }
 
-// the whole layout is seeded from the date and hour, so every run differs
-export const worldSeed =
+// the whole layout is seeded from the date and hour, so every run differs.
+// Both are live bindings: a run loaded from a replay link re-seeds them with
+// setWorldSeed before the world is built, so the layout matches that run.
+export let worldSeed =
   Number(new Date().toISOString().slice(0, 13).replace(/\D/g, "")) % 100000;
-export const worldRng = mulberry32(worldSeed);
+export let worldRng = mulberry32(worldSeed);
+
+// a replay carries its own seed; anything that is not a non-negative integer
+// falls back to 0 rather than poisoning the PRNG
+export function setWorldSeed(seed) {
+  worldSeed = Number.isInteger(seed) && seed >= 0 ? seed : 0;
+  worldRng = mulberry32(worldSeed);
+}
 
 export const STATIONS = [
   {
