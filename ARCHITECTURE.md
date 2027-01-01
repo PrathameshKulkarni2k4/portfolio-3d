@@ -1,11 +1,11 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 30 test
+A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 31 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              539 lines — the only wiring file
+  main.js              547 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  30 files, 299 node:test cases
+test/                  31 files, 312 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -265,9 +265,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 299;
-      `test.yml` fails the PR if `# pass N` drops below this floor — raise
-      the `MIN_TESTS` value in that workflow when the count goes up.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 312.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
@@ -281,8 +279,6 @@ Run through this on every pull request.
 **Pipeline**
 - [ ] `package.json` scripts are still `dev`, `build`, `preview`, `test`,
       `test:watch`, `test:browser` — CI calls them by name.
-- [ ] The test count in `test.yml` (`MIN_TESTS`, today 299) was not lowered —
-      it only ever goes up, and it is raised in the same PR that adds cases.
 - [ ] No new secret is referenced in a workflow without being added to the
       repo's Actions secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`,
       `VERCEL_PROJECT_ID` are the three in use).
