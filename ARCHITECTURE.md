@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  30 files, 298 node:test cases
+test/                  30 files, 299 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -265,7 +265,9 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 298.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 299;
+      `test.yml` fails the PR if `# pass N` drops below this floor — raise
+      the `MIN_TESTS` value in that workflow when the count goes up.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
@@ -279,6 +281,8 @@ Run through this on every pull request.
 **Pipeline**
 - [ ] `package.json` scripts are still `dev`, `build`, `preview`, `test`,
       `test:watch`, `test:browser` — CI calls them by name.
+- [ ] The test count in `test.yml` (`MIN_TESTS`, today 299) was not lowered —
+      it only ever goes up, and it is raised in the same PR that adds cases.
 - [ ] No new secret is referenced in a workflow without being added to the
       repo's Actions secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`,
       `VERCEL_PROJECT_ID` are the three in use).

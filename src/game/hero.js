@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------------------
-// The hero — an animated character (three.js Soldier, MIT) with a torch, a
-// GPU cape and a contact shadow. The walker in the loop writes the speed and
-// heading into the shared state; updateHero() turns them into a pose and a
-// clip.
+// The hero — an animated character (the Carve Lanternhill archaeologist,
+// CC0 1.0 — see ATTRIBUTION.md) with a torch, a GPU cape and a contact
+// shadow. The walker in the loop writes the speed and heading into the shared
+// state; updateHero() turns them into a pose and a clip.
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
 
-// the cartographer and the soldier name their clips Idle / Walk / Run; the
-// KayKit rigs use Walking_A and Running_A — accept either name
+// the archaeologist and the cartographer name their clips Idle / Walk / Run;
+// the KayKit rigs use Walking_A and Running_A — accept either name
 export const CLIP_ALIAS = {
   Idle: ["Idle"],
   Walk: ["Walk", "Walking_A"],

@@ -7,7 +7,7 @@ A game-like 3D portfolio: walk a neon plaza and read four stations (About, Proje
 You have about five minutes. In that order:
 
 1. **Play it** — <https://prathameshkulkarni2k4.github.io/portfolio-3d/>
-2. **Run the tests** — `npm install && npm test` → **298 node:test cases, all
+2. **Run the tests** — `npm install && npm test` → **299 node:test cases, all
    passing**, in about two seconds, with no browser and no GPU.
 3. **Read the one-pager** — [RECRUITER.md](RECRUITER.md): what this is, what to
    click, and four things worth noticing.
@@ -39,6 +39,8 @@ npm run build    # static site in dist/
 
 ```bash
 npm test           # node:test unit and regression tests (no browser)
+                   # CI fails if the "# pass N" count drops below 299
+                   # (see ARCHITECTURE.md, the review checklist)
 npm run check:budget  # after a build: the gzip budget for the JS bundle
 npm run test:browser  # loads the built game in headless chromium (slow, ~1 min)
 ```

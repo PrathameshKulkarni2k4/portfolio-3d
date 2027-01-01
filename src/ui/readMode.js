@@ -55,7 +55,7 @@ function textOf(html) {
     .trim();
 }
 
-// the opening line of a station panel ("Software Developer at Xperate, Pune…")
+// the opening line of a station panel ("Software Engineer at Xperate, Pune…")
 function lead(id) {
   const st = station(id);
   if (!st) return "";
