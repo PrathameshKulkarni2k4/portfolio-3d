@@ -3,13 +3,6 @@
 Ideas that are not scheduled and not started. Nothing here is a promise — it is
 a place to put the thought down so it stops competing with the work in front.
 
-- **Fix the stale hero comment.** `src/game/hero.js` and `src/main.js` still
-  call the hero "three.js Soldier, MIT"; the shipped `public/models/hero.glb`
-  is the Carve Lanternhill archaeologist under CC0 (see `ATTRIBUTION.md`).
-  Docs-only change.
-- **A test count in CI.** `npm test` prints `# pass 268`; nothing checks that
-  the count only goes up. A one-line grep in `test.yml` would catch a
-  accidentally-deleted test file.
 - **Prefers-reduced-motion.** Done at startup: the game reads
   `matchMedia("(prefers-reduced-motion: reduce)")` and uses it as the default
   for the reduce-motion setting; the intro fly-in, the camera bob, the screen

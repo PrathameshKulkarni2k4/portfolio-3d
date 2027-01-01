@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { buildSitemap, SITE_URL } from "../scripts/sitemap.mjs";
@@ -126,11 +126,24 @@ test("the sitemap lists the one document, and only it", () => {
   assert.ok(readFileSync(join(ROOT, "src", "ui", "readMode.js"), "utf8").includes('has("read")'));
 });
 
-test("the build writes the sitemap and the robots file into dist", () => {
-  // dist/ only exists after `npm run build`; skip rather than fail on a bare
-  // checkout, the way the browser smoke test does
+test("the build writes the sitemap and the robots file into dist", (t) => {
+  // dist/ only exists after `npm run build`. On a bare checkout there is
+  // nothing to check, so skip — and say so, instead of passing silently.
   const dist = join(ROOT, "dist");
-  if (!existsSync(dist)) return;
+  if (!existsSync(join(dist, "index.html"))) {
+    t.skip("dist/ is not built — run `npm run build` first");
+    return;
+  }
+  // A stale dist/ from an earlier build would test the old output, not this
+  // checkout: skip rather than assert against someone else's build.
+  const built = statSync(join(dist, "index.html")).mtimeMs;
+  for (const src of ["index.html", join("scripts", "sitemap.mjs")]) {
+    if (statSync(join(ROOT, src)).mtimeMs > built) {
+      t.skip(`dist/ is older than ${src} — run \`npm run build\` first`);
+      return;
+    }
+  }
+
   assert.ok(existsSync(join(dist, "sitemap.xml")), "dist/sitemap.xml is missing");
   assert.ok(existsSync(join(dist, "robots.txt")), "dist/robots.txt is missing");
   assert.ok(existsSync(join(dist, "og.png")), "dist/og.png is missing");
