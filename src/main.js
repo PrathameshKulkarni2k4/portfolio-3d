@@ -221,6 +221,8 @@ const { noteItems, updateNotes } = createNotes(scene, {
   burstAt: (...args) => gameMod.burstAt(...args),
   sfx,
   saveProgress: () => gameMod.saveProgress(),
+  // the tower footprints, so a note is never seeded inside a wall
+  buildings,
   // M6: the first page picked up completes the opening objective
   onFirstNote: () => setObjective(FIRST_STEPS.stones),
 });

@@ -265,3 +265,50 @@ test("a corrupt lamp list is ignored, not trusted", () => {
   assert.deepEqual(mod.placedLamps, []);
   assert.equal(element("stat-lamps").textContent, "");
 });
+
+/* ------------------------------------------------------------------ */
+/* a lamp has to be planted somewhere you can stand                    */
+/* ------------------------------------------------------------------ */
+
+// The ground slab in src/core/physics.js is a 120 × 120 half-extent cuboid, so
+// past r = 120 there is no floor: a lamp planted there hangs over the void, and
+// one restored from an old save at a wild coordinate is built kilometres away.
+
+test("regression: a lamp cannot be planted out in the void", () => {
+  const { mod, player, calls } = makeLamps();
+
+  player.x = 200;
+  player.z = 0;
+  mod.placeLamp();
+  assert.equal(mod.placedLamps.length, 0, "a lamp was planted off the ground slab");
+  assert.equal(calls.pickup, 0, "a refused lamp still clicked");
+  assert.equal(calls.pools.length, 0);
+  assert.equal(element("stat-lamps").textContent, "", "the counter was spent on a refused lamp");
+
+  // and the same spot pulled back onto the slab is allowed again
+  player.x = 119;
+  player.z = 0;
+  mod.placeLamp();
+  assert.equal(mod.placedLamps.length, 1, "a lamp just inside the slab was refused");
+  assert.equal(element("stat-lamps").textContent, "2");
+});
+
+test("regression: a restored lamp off the slab is skipped, not rebuilt", () => {
+  const storage = fakeStorage();
+  storage.setItem(
+    "p3d-save",
+    JSON.stringify({
+      version: 2,
+      stones: [],
+      notes: [],
+      lamps: [{ x: 1e6, z: 0 }, { x: 6, z: 8 }],
+      best: 0,
+    })
+  );
+  const { mod, calls } = makeLamps({ save: createSave({ storage }) });
+
+  assert.equal(mod.placedLamps.length, 1, "an out-of-bounds lamp was rebuilt");
+  assert.deepEqual([mod.placedLamps[0].x, mod.placedLamps[0].z], [6, 8]);
+  assert.equal(calls.pools.length, 1, "a skipped lamp still laid a light pool");
+  assert.equal(element("stat-lamps").textContent, "2", "the skipped lamp was still counted as spent");
+});

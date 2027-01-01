@@ -1,11 +1,11 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 31 test
+A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 32 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              547 lines — the only wiring file
+  main.js              541 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  31 files, 312 node:test cases
+test/                  33 files, 329 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -153,6 +153,8 @@ it actually gets run on every edit. CI runs both (`test.yml`).
 | The minimap or the settings panel | `src/ui/minimap.js`, `src/ui/settings.js` | UI is DOM-only (rule 5); both take the game state as getters. |
 | A new test | `test/<module>.test.js` | One test file per module; see the pattern below. |
 | A guard for one of the rules above | `test/wiring.test.js` | It reads the source tree and asserts the boundary rules, so a regression fails `npm test`. |
+| A guard on the content or the licence trail | `test/content.test.js` | Every file under `public/` needs a row in `ATTRIBUTION.md`; the 8 notes and 4 stations need real copy, not placeholders. |
+| A guard on the DOM the game looks up | `test/console-errors.test.js` | Every `getElementById` id must exist in `index.html` — a null lookup is a console error at boot. |
 | A browser-only check | `scripts/smoke.browser.test.js` | The only place a real browser is allowed. |
 
 ---
@@ -265,7 +267,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 312.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 329.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
