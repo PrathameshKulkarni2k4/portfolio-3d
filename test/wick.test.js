@@ -31,8 +31,8 @@ function element(id) {
 
 globalThis.document = { getElementById: (id) => element(id) };
 
-const { createWick } = await import("../src/game/wick.js");
-const { WICK, LANE } = await import("../src/config.js");
+const { createWick, volumeLit, stepFront } = await import("../src/game/wick.js");
+const { WICK, LANE, FIRST_STEPS } = await import("../src/config.js");
 
 const GATE = { x: 0, z: 10 };
 
@@ -65,7 +65,7 @@ function makeWick(over = {}) {
   };
 
   const wick = createWick(scene, {
-    state: { driving: false },
+    state: over.state ?? { driving: false },
     getPlayer: () => ({
       translation: () => ({ x: player.x, y: player.y, z: player.z }),
       setTranslation: (t) => player.setTranslation(t),
@@ -360,4 +360,166 @@ test("the Wick Rule's constants are the chapter's numbers", () => {
   );
   assert.equal(LANE.plantRange, 2.2, "the plant reach is 2.2 units");
   assert.ok(LANE.volumeStations.length >= 3 && LANE.volumeStations.length <= 5);
+});
+
+/* ------------------------------------------------------------------ */
+/* the wick fonts: the only place oil comes from                       */
+/* ------------------------------------------------------------------ */
+
+function withFonts() {
+  return makeWick({ lane: { fonts: [{ x: 4, z: 4, notch: 1 }] } });
+}
+
+test("oil is drawn at a wick font: 20 a press, then a 3 s lockout", () => {
+  const { wick, player } = withFonts();
+  wick.addOil(-50); // 10 oil left
+  player.x = 4;
+  player.z = 4; // standing at the font
+
+  assert.equal(wick.drawOil(), true, "the draw did nothing at the font");
+  assert.equal(wick.getOil(), 30);
+  assert.equal(element("stat-oil").textContent, "30");
+
+  // a second press inside the lockout gives nothing
+  assert.equal(wick.drawOil(), false);
+  assert.equal(wick.getOil(), 30);
+
+  // step off the font so the drip does not muddy the count, then wait out the 3 s
+  player.x = 40;
+  player.z = 40;
+  tick(wick, 3.1, 0.1);
+  player.x = 4;
+  player.z = 4;
+  assert.equal(wick.drawOil(), true, "the draw is still locked out after 3 s");
+  assert.equal(wick.getOil(), 50);
+});
+
+test("drawing oil away from a font, or with the reserve full, does nothing", () => {
+  const { wick, player } = withFonts();
+  player.x = 40;
+  player.z = 40;
+  assert.equal(wick.drawOil(), false, "oil was drawn from nowhere");
+  assert.equal(wick.getOil(), 60);
+
+  wick.addOil(100); // at the 100 cap
+  assert.equal(wick.getOil(), WICK.oilCap);
+  player.x = 4;
+  player.z = 4;
+  assert.equal(wick.drawOil(), false, "a full reserve took more oil");
+  assert.equal(wick.getOil(), WICK.oilCap);
+});
+
+test("standing at a wick font drips 0.5 oil a second, up to the cap", () => {
+  const { wick, player } = withFonts();
+  player.x = 4;
+  player.z = 4;
+  tick(wick, 4, 0.1);
+  assert.ok(Math.abs(wick.getOil() - 62) < 0.05, `oil = ${wick.getOil()}`);
+
+  // and it stops at the cap rather than running over it
+  wick.addOil(100);
+  tick(wick, 2, 0.1);
+  assert.equal(wick.getOil(), WICK.oilCap);
+  // the HUD counter stays a whole number
+  assert.equal(element("stat-oil").textContent, "100");
+});
+
+test("the drip only runs while you are at the font", () => {
+  const { wick, player } = withFonts();
+  player.x = 40;
+  player.z = 40;
+  tick(wick, 4, 0.1);
+  assert.equal(wick.getOil(), 60, "oil dripped with nobody at the font");
+});
+
+/* ------------------------------------------------------------------ */
+/* the two pure rules                                                  */
+/* ------------------------------------------------------------------ */
+
+test("a shadow volume is lit by a lamp inside 7.0 units and dark outside it", () => {
+  const lamp = { x: 0, z: 0, lit: true };
+  assert.equal(volumeLit([lamp], 6.9, 0), true, "a volume 6.9 units away is in the light");
+  assert.equal(volumeLit([lamp], 7.1, 0), false, "a volume 7.1 units away is in the dark");
+  assert.equal(volumeLit([], 0, 0), false, "no lamps, no light");
+  assert.equal(volumeLit([{ x: 0, z: 0, lit: false }], 1, 0), false, "a dead lamp still lights the lane");
+  // one lamp is enough: the list is a set of lights, not a sum
+  assert.equal(
+    volumeLit([{ x: 100, z: 100, lit: true }, { x: 3, z: 0, lit: true }], 0, 0),
+    true
+  );
+});
+
+test("a shadow front advances at 1.2 u/s in the dark and recedes at 2.0 u/s lit", () => {
+  assert.ok(Math.abs(stepFront(0, 1, false) - 1.2) < 1e-9);
+  assert.ok(Math.abs(stepFront(10, 0.5, false) - 10.6) < 1e-9);
+  assert.ok(Math.abs(stepFront(10, 1, true) - 8) < 1e-9);
+  // it never goes below the volume's own origin, and never past the cap
+  assert.equal(stepFront(0.5, 1, true), 0);
+  assert.equal(stepFront(0, 1, true), 0);
+  assert.equal(stepFront(WICK.volumeMaxFront, 10, false), WICK.volumeMaxFront);
+  // a planted lamp's radius is the 7.0 the lit rule uses
+  assert.equal(WICK.lampRadius, 7.0);
+});
+
+/* ------------------------------------------------------------------ */
+/* the prompt                                                          */
+/* ------------------------------------------------------------------ */
+
+test("the prompt says what E does at a font and at a dead post", () => {
+  const { wick, player } = withFonts();
+  player.x = 4;
+  player.z = 4;
+  wick.update(0.05);
+  assert.match(element("prompt").textContent, /draw oil at the wick font/);
+  assert.equal(element("prompt").classList.contains("hidden"), false);
+
+  player.x = 0;
+  player.z = 0; // at the first dead post
+  wick.update(0.05);
+  assert.match(element("prompt").textContent, /light this post \(10 oil\)/);
+
+  // with too little oil the prompt says so instead of offering a plant
+  wick.addOil(-55);
+  wick.update(0.05);
+  assert.match(element("prompt").textContent, /No oil/);
+});
+
+test("walking into wedge 4 shows the lane's first-step hint until a lamp is lit", () => {
+  const { wick, player } = makeWick();
+  player.x = -50; // r 55.9, θ 206.6° — inside ring 3, wedge 4
+  player.z = -25;
+  wick.update(0.05);
+  assert.equal(element("prompt").textContent, FIRST_STEPS.lane);
+
+  // plant one lamp at the post at the origin, then the hint is done
+  player.x = 0;
+  player.z = 0;
+  wick.beginPlant();
+  tick(wick, 0.4);
+  assert.equal(wick.planted.length, 1);
+
+  element("prompt").textContent = "";
+  player.x = -50;
+  player.z = -25;
+  wick.update(0.05);
+  assert.equal(element("prompt").textContent, "", "the first-step hint came back after a lamp was lit");
+});
+
+test("the prompt is left alone while a station or the car has it", () => {
+  // loop.js writes the prompt for a station or the car before the lane runs;
+  // when the player is at one of those the lane does not overwrite the text
+  const { wick, player } = makeWick({ state: { driving: false, nearStation: { label: "About" } } });
+  element("prompt").textContent = "Press E — About";
+  player.x = -50;
+  player.z = -25;
+  wick.update(0.05);
+  assert.equal(element("prompt").textContent, "Press E — About");
+
+  // and out of the lane, with nothing in reach, it writes nothing at all
+  const quiet = makeWick();
+  element("prompt").textContent = "";
+  quiet.player.x = 0;
+  quiet.player.z = 20;
+  quiet.wick.update(0.05);
+  assert.equal(element("prompt").textContent, "", "the lane wrote a prompt out in the plaza");
 });

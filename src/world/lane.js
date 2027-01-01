@@ -25,8 +25,10 @@ export function createLane(scene, deps = {}) {
 
   const colliders = [];
 
-  // the chapter's angle convention: x = cos θ · r, z = −sin θ · r
-  const polar = (r, d) => ({ x: Math.cos(d * deg) * r, z: -Math.sin(d * deg) * r });
+  // the chapter's angle convention: θ is the bearing from +X, so
+  // x = cos θ · r and z = sin θ · r — the same convention config.js states
+  // and the one `bearingDeg()` in config.js measures back out.
+  const polar = (r, d) => ({ x: Math.cos(d * deg) * r, z: Math.sin(d * deg) * r });
 
   const stoneMat = new THREE.MeshStandardMaterial({
     color: 0x6b6660,
@@ -77,12 +79,15 @@ export function createLane(scene, deps = {}) {
   /* the pad: a flat sector r 48–72, θ 180–225°                          */
   /* ------------------------------------------------------------------ */
 
+  // RingGeometry measures its angles in the XY plane, and the rotateX below
+  // turns (cos a, sin a) into (cos a, −sin a) in XZ — so the sector is swept
+  // from −endDeg to −startDeg to land on θ 180–225° under x = cos θ, z = sin θ.
   const padGeo = new THREE.RingGeometry(
     LANE.innerR,
     LANE.outerR,
     24,
     1,
-    LANE.startDeg * deg,
+    -LANE.endDeg * deg,
     (LANE.endDeg - LANE.startDeg) * deg
   );
   padGeo.rotateX(-Math.PI / 2);
@@ -94,7 +99,7 @@ export function createLane(scene, deps = {}) {
 
   // the outer verge (r 70–72) with its 0.8-unit retaining wall
   {
-    const vergeGeo = new THREE.RingGeometry(LANE.outerR - 2, LANE.outerR, 16, 1, LANE.startDeg * deg, 45 * deg);
+    const vergeGeo = new THREE.RingGeometry(LANE.outerR - 2, LANE.outerR, 16, 1, -LANE.endDeg * deg, 45 * deg);
     vergeGeo.rotateX(-Math.PI / 2);
     const verge = new THREE.Mesh(vergeGeo, wallMat);
     verge.position.y = PAD_Y + 0.02;
@@ -352,6 +357,45 @@ export function createLane(scene, deps = {}) {
   }
 
   /* ------------------------------------------------------------------ */
+  /* the wick fonts: three oil basins along the lane                     */
+  /* ------------------------------------------------------------------ */
+
+  const fonts = [];
+  {
+    const basinMat = new THREE.MeshStandardMaterial({
+      color: 0x1b1712,
+      roughness: 0.35,
+      metalness: 0.5,
+    });
+    const rimMat = stoneMat;
+    const basinGeo = new THREE.CylinderGeometry(0.5, 0.42, 0.3, 10);
+    const rimGeo = new THREE.TorusGeometry(0.52, 0.09, 6, 12);
+    for (let i = 0; i < LANE.fontStations.length; i++) {
+      const p = at(LANE.fontStations[i] * laneLength);
+      const nx = p.dz;
+      const nz = -p.dx;
+      // each font sits midway between two posts, on the side `fontSides`
+      // names, so a font and a post never share a spot
+      const side = LANE.fontSides[i];
+      const x = p.x + nx * side * LANE.fontOffset;
+      const z = p.z + nz * side * LANE.fontOffset;
+
+      const basin = new THREE.Mesh(basinGeo, basinMat);
+      basin.position.set(x, PAD_Y + 0.15, z);
+      basin.castShadow = true;
+      group.add(basin);
+
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(x, PAD_Y + 0.32, z);
+      group.add(rim);
+
+      colliders.push({ kind: "cylinder", radius: 0.5, halfHeight: 0.16, x, y: PAD_Y + 0.16, z });
+      fonts.push({ x, z, notch: i + 1 });
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* the shadow volume seeds — 4 of the chapter's 9, along the lane      */
   /* ------------------------------------------------------------------ */
 
@@ -371,6 +415,7 @@ export function createLane(scene, deps = {}) {
     spine,
     laneLength,
     posts,
+    fonts,
     landmark: { x: landmark.x, z: landmark.z },
     gate,
     well,
