@@ -1,24 +1,30 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 25 source modules under `src/`, 19 test
-files under `test/`, one browser smoke test and one budget check under `scripts/`.
+A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 30 test
+files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              1191 lines — the only wiring file
+  main.js              539 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
-  game/                state, hero, car, loop, ghost, game, lamps
-  world/               city, props, sky, terrain, camp, notes, weather
-  ui/                  controls, interaction, overlays
-test/                  19 files, 228 node:test cases
+  core/stage.js        the accent lights + the one-off shadow pass
+  core/physics.js      the Rapier world: colliders, bodies, character controller
+  game/                state, hero, car, loop, ghost, game, lamps, save
+  world/               city, props, sky, terrain, camp, notes, weather,
+                       plaza, effects, shafts, secret, guides, dust
+  ui/                  controls, interaction, overlays, readMode,
+                       minimap, settings
+test/                  30 files, 298 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
 
-The shape of the thing: `main.js` builds the world, hands each module the
-pieces it needs, and then runs `createLoop(...)`'s tick. The modules know
+The shape of the thing: `main.js` calls one factory per block — `createStage`,
+`createPlaza`, `createCity`, `createEffects`, `createPhysics`, `createMinimap`,
+`createSettings`, … — hands each module the pieces it needs as deps, and then
+runs `createLoop(...)`'s tick. The modules know
 nothing about each other — they know about the `state` object and the `deps`
 object they were given.
 
@@ -90,14 +96,20 @@ install the stub `globalThis.document` **first**, then `await import(...)`
 dynamically. Both `test/interaction.test.js` and `test/weather.test.js` follow
 this order.
 
-### 6. Physics bodies are created in `main.js`; modules only drive them
+### 6. Physics bodies are created in `core/physics.js`, instantiated from `main.js`; game modules only drive them
 
-`src/game/car.js` header: *"The rigid body itself is created in main.js with
-the rest of the physics world; this module only drives it."*
+`src/game/car.js` header: *"The rigid body itself is created with the rest of
+the physics world; this module only drives it."* `createPhysics(deps)` in
+`src/core/physics.js` builds the ground slab, the `terrainHeight()`
+heightfield, the building and monument colliders, the player capsule and the
+car body, and returns them; `main.js` awaits `RAPIER.init()`, calls it once and
+assigns the handles onto `state`.
 
 **Why:** the Rapier world is created after `await RAPIER.init()` — an async
-step that happens once, in one place. A module that created its own body would
-need the physics world at import time, which would break rule 2.
+step that happens once, in one place. `RAPIER` is handed in as a dep rather
+than imported, so a module never needs the physics world at import time (rule
+2), and `test/physics.test.js` can run the whole world build against a fake
+that just records the colliders.
 
 ### 7. `terrainHeight()` in `src/world/terrain.js` is the single source of truth for ground height
 
@@ -124,6 +136,7 @@ it actually gets run on every edit. CI runs both (`test.yml`).
 | --- | --- | --- |
 | A new project / stat / skill chip on a station | `src/config.js`, the `STATIONS` array's `html` | Station copy is content, not code. No rebuild of logic needed. |
 | A new constant, tuning value or seeded random | `src/config.js` (`mulberry32`, `worldRng`, `worldSeed`, `POWERS`, `WEATHERS`) | Leaf module, importable anywhere. |
+| Something that should survive a reload (a pickup, a score, a placed thing) | a field in the save blob in `src/game/save.js`, written through the `save` store handed in as a dep | One versioned key, one safe parse, one write path; `main.js` hands the same store to `createGame` and `createLamps`. |
 | A new animated thing in the world (a prop, a ruin, a sky effect) | a new `src/world/*.js` exporting `createX(scene, deps)`, instantiated from `main.js` | World modules take a scene and return handles; `main.js` decides where they go. |
 | Something the player can do (a power, a pickup, a score, a timer) | `src/game/game.js` | That module already owns stones, powers, patrols, the sentinel and the timer. |
 | A new per-frame update (camera, drift, an animation tick) | the `update*` function in `src/game/loop.js`, wired in through `deps` from `main.js` | The loop is the only frame tick; the tick is not duplicated elsewhere. |
@@ -135,7 +148,11 @@ it actually gets run on every edit. CI runs both (`test.yml`).
 | A sound — synthesised or a sample | `src/audio.js`, and the `.wav` under `public/audio/` | One WebAudio context, one `sfx` object handed to everyone as a dep. |
 | A new 3D model | `public/models/`, loaded through the shared `GLTFLoader` in `main.js` — **and add a row to `ATTRIBUTION.md`** | `public/` is the asset root; licences are tracked in one file. |
 | Renderer, camera, bloom, the grade pass | `src/core/engine.js` | It is the only file that owns the post-processing stack. |
+| A scene-wide light, or a pass over every mesh | `src/core/stage.js` | The stage sits between the engine and the world: `createStage` and `createShadowPass`. |
+| A collider or a rigid body | `src/core/physics.js` | One place builds the Rapier world; game modules only drive the bodies (rule 6). |
+| The minimap or the settings panel | `src/ui/minimap.js`, `src/ui/settings.js` | UI is DOM-only (rule 5); both take the game state as getters. |
 | A new test | `test/<module>.test.js` | One test file per module; see the pattern below. |
+| A guard for one of the rules above | `test/wiring.test.js` | It reads the source tree and asserts the boundary rules, so a regression fails `npm test`. |
 | A browser-only check | `scripts/smoke.browser.test.js` | The only place a real browser is allowed. |
 
 ---
@@ -248,7 +265,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 228.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 298.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
@@ -261,9 +278,7 @@ Run through this on every pull request.
 
 **Pipeline**
 - [ ] `package.json` scripts are still `dev`, `build`, `preview`, `test`,
-      `test:watch`, `test:browser`, `check:budget` — CI calls them by name.
-- [ ] The JS bundle is still inside the gzip budget: `npm run build &&
-      npm run check:budget` (1,000,000 bytes; see `docs/perf.md`).
+      `test:watch`, `test:browser` — CI calls them by name.
 - [ ] No new secret is referenced in a workflow without being added to the
       repo's Actions secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`,
       `VERCEL_PROJECT_ID` are the three in use).
