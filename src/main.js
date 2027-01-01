@@ -21,6 +21,7 @@ import {
   worldSeed,
   worldRng,
   mulberry32,
+  setWorldSeed,
   STATIONS,
   FIRST_STEPS,
 } from "./config.js";
@@ -64,6 +65,7 @@ import { createState } from "./game/state.js";
 import { createHero } from "./game/hero.js";
 import { createCar } from "./game/car.js";
 import { createLoop, INTRO_LEN } from "./game/loop.js";
+import { createReplay } from "./game/replay.js";
 import { createWeather } from "./world/weather.js";
 import { createLamps } from "./game/lamps.js";
 import { createWick } from "./game/wick.js";
@@ -80,6 +82,17 @@ import { createSettings } from "./ui/settings.js";
 
 // the shared state the hero, the car and the loop all read and write
 const state = createState();
+
+/* ------------------------------------------------------------------ */
+/* Replay — a run is its seed plus its input log                       */
+/* ------------------------------------------------------------------ */
+
+// created before anything else is built: a run opened from a link re-seeds the
+// world first, so the layout is the one that was recorded. A missing or
+// unreadable hash leaves the default seed and the live mode alone.
+const replay = createReplay(state, {});
+state.replay = replay;
+if (replay.load(location.hash)) setWorldSeed(replay.seed);
 
 /* Loading screen */
 const loaderEl = document.getElementById("loader");
@@ -402,6 +415,29 @@ const { openPanel, closePanel, tryInteract, promptEl, isPanelOpen, getActiveGuid
   interactionMod;
 
 /* ------------------------------------------------------------------ */
+/* Replay: starting a run, and turning one into a link                 */
+/* ------------------------------------------------------------------ */
+
+// the start button begins the recording, seeded with the seed the layout was
+// built from, and the fixed-step counter goes back to zero
+function startRun() {
+  replay.start(worldSeed);
+  loop.resetReplaySteps();
+}
+
+// R: the run so far becomes the address bar and the clipboard. The prompt
+// element is the one message surface the game already has.
+function shareReplay() {
+  replay.stop();
+  const url = replay.toUrl();
+  location.hash = url.slice(url.indexOf("#"));
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).catch(() => {});
+  }
+  state.promptFlash = { text: "Replay link copied", until: performance.now() + 2200 };
+}
+
+/* ------------------------------------------------------------------ */
 /* Controls: keyboard, pointer lock, touch and gamepad                 */
 /* ------------------------------------------------------------------ */
 
@@ -431,6 +467,9 @@ const controlsMod = createControls({
   togglePhoto,
   toggleFullscreen,
   toggleMute,
+  replay,
+  startRun,
+  shareReplay,
 });
 const { controls, keys, E_VERB } = controlsMod;
 
@@ -539,9 +578,12 @@ const loop = createLoop(state, {
   getPadMoveZ: controlsMod.getPadMoveZ,
   getLookYaw: controlsMod.getLookYaw,
   getLookPitch: controlsMod.getLookPitch,
+  replay,
+  jump,
+  dash,
 });
 
-window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, replay, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
 
 loop.animate();
 

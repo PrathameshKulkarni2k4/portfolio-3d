@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
+import { maskOf, keysOf } from "./replay.js";
 
 // a short fly-in over the ruins when the run starts
 export const INTRO_LEN = 3.6;
@@ -59,6 +60,65 @@ export function createLoop(state, deps) {
     getLookYaw,
     getLookPitch,
   } = deps;
+
+// optional: the run recorder/replayer and the two actions controls.js fires on
+// a keydown edge. The loop still builds without any of them (the tests do that)
+const replay = deps.replay || null;
+const doJump = typeof deps.jump === "function" ? deps.jump : () => {};
+const doDash = typeof deps.dash === "function" ? deps.dash : () => {};
+
+// ---------------------------------------------------------------------------
+// Replay. The fixed physics step is the unit a run log is written in: while
+// recording, every step's input — the key mask and the look yaw/pitch — is
+// offered to the log, and while replaying the log drives the step instead of
+// the keyboard.
+// ---------------------------------------------------------------------------
+
+// the fixed steps since the run started; main.js resets it when a run starts
+// or a replay is loaded
+let replayStep = 0;
+// the key set the walker reads for the current fixed step: the recorded one
+// while replaying, null (so the live keys) otherwise
+let stepKeys = null;
+// the previous recorded mask, for the rising edges of jump and dash
+let lastMask = 0;
+
+const SPACE_BIT = maskOf(["Space"]);
+const SHIFT_BIT = maskOf(["ShiftLeft"]);
+
+// runs once per fixed step, before the walker: record the input, or read it
+// back out of the log
+function replayStepInput() {
+  if (!replay || typeof replay.isReplaying !== "function") return;
+
+  if (replay.isReplaying()) {
+    const input = replay.inputAt(replayStep);
+    const mask = input ? input.keys : 0;
+    if (!stepKeys) stepKeys = new Set();
+    stepKeys.clear();
+    for (const code of keysOf(mask)) stepKeys.add(code);
+    // the log stores the look as yaw/pitch, the same pair the touch controls
+    // write: camera.rotation.set(pitch, yaw, 0)
+    if (input) state.camera.rotation.set(input.pitch, input.yaw, 0);
+    // jump and dash are keydown edges in controls.js, so a mask alone would
+    // never fire them: replay them off the rising edge of their bit
+    const rising = mask & ~lastMask;
+    if (rising & SPACE_BIT) doJump();
+    if (rising & SHIFT_BIT) doDash();
+    lastMask = mask;
+    return;
+  }
+
+  stepKeys = null;
+  lastMask = 0;
+  if (replay.mode === "record") {
+    replay.recordFrame(replayStep, {
+      keys: maskOf(state.keys),
+      yaw: state.camera.rotation.y,
+      pitch: state.camera.rotation.x,
+    });
+  }
+}
 
 const right = new THREE.Vector3();
 
@@ -149,11 +209,15 @@ function animate() {
   physAcc = Math.min(physAcc + dt, 0.1);
   let physSteps = 0;
   while (physAcc >= FIXED_DT && physSteps < 5) {
+    // the log is written and read in fixed steps, so this is where the run's
+    // input comes from
+    replayStepInput();
     if (state.driving) driveCar(FIXED_DT);
     else walk(FIXED_DT);
     state.world.step();
     physAcc -= FIXED_DT;
     physSteps += 1;
+    replayStep += 1;
   }
 
   driftEmbers(dt);
@@ -246,7 +310,11 @@ function animate() {
 }
 
 function walk(dt) {
-  const { camera, keys, controls, charCtrl, playerCollider } = state;
+  const { camera, controls, charCtrl, playerCollider } = state;
+  // the recorded key set wins while a replay is running, so a live keypress
+  // cannot steer the run
+  const keys = stepKeys || state.keys;
+  const replaying = !!replay && typeof replay.isReplaying === "function" && replay.isReplaying();
   const playerBody = state.playerBody;
   const game = state.game;
   const mobileActive = getMobileActive();
@@ -267,7 +335,9 @@ function walk(dt) {
   let dx = 0;
   let dz = 0;
 
-  if ((controls.isLocked || mobileActive) && !getPanelOpen()) {
+  // a replay has no pointer lock and no thumb on the stick, so the gate has to
+  // let it through or the hero would stand still
+  if ((controls.isLocked || mobileActive || replaying) && !getPanelOpen()) {
     if (mobileActive) {
       dx += forward.x * moveZ + right.x * moveX;
       dz += forward.z * moveZ + right.z * moveX;
@@ -362,7 +432,8 @@ function walk(dt) {
 
   state.fovTarget = dashing ? 78 : keys.has("ShiftLeft") ? 74 : 70;
 
-  if (mobileActive) camera.rotation.set(getLookPitch(), getLookYaw(), 0);
+  // the touch look would fight the recorded look, so it stands down in a replay
+  if (mobileActive && !replaying) camera.rotation.set(getLookPitch(), getLookYaw(), 0);
 
   // proximity: stations first, then the car
   let found = null;
@@ -381,7 +452,16 @@ function walk(dt) {
     state.nearStation = found;
   }
 
-  if (getPanelOpen()) {
+  // a short message ("Replay link copied") holds the prompt until it expires,
+  // then the prompt goes back to whatever is nearby
+  const flash = state.promptFlash;
+  const flashing = !!flash && performance.now() < flash.until;
+  if (flash && !flashing) state.promptFlash = null;
+
+  if (flashing) {
+    promptEl.textContent = flash.text;
+    promptEl.classList.remove("hidden");
+  } else if (getPanelOpen()) {
     promptEl.classList.add("hidden");
   } else if (state.nearCar) {
     promptEl.textContent = `${eVerb} E — drive`;
@@ -403,6 +483,12 @@ function walk(dt) {
     cinematicCamera,
     skipIntro: () => {
       state.introT = 0;
+    },
+    // a new run (or a loaded replay) starts counting fixed steps from zero
+    resetReplaySteps: () => {
+      replayStep = 0;
+      stepKeys = null;
+      lastMask = 0;
     },
   };
 }
