@@ -9,12 +9,23 @@ export function createGhost(scene, deps) {
   const { getGame, getPlayer } = deps;
 
 const GHOST_KEY = "p3d-ghost";
-let ghostData = null;
-try {
-  ghostData = JSON.parse(localStorage.getItem(GHOST_KEY) || "null");
-} catch {
-  ghostData = null;
+const GHOST_VERSION = 1;
+
+// a corrupt blob, or one written by another version, is simply no ghost
+function readGhost() {
+  let data = null;
+  try {
+    data = JSON.parse(localStorage.getItem(GHOST_KEY) || "null");
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object") return null;
+  if (data.version !== GHOST_VERSION) return null;
+  if (!Array.isArray(data.frames) || data.frames.length < 2) return null;
+  return data;
 }
+
+let ghostData = readGhost();
 
 let ghostFrames = [];
 let ghostClock = 0;
@@ -82,8 +93,9 @@ function replayGhost() {
 
   function saveBest(ms) {
     try {
-      localStorage.setItem(GHOST_KEY, JSON.stringify({ time: ms, frames: ghostFrames }));
-      ghostData = { time: ms, frames: ghostFrames };
+      const blob = { version: GHOST_VERSION, time: ms, frames: ghostFrames };
+      localStorage.setItem(GHOST_KEY, JSON.stringify(blob));
+      ghostData = blob;
     } catch {
       /* storage full or blocked */
     }
