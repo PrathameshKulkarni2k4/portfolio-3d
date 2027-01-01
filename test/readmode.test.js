@@ -91,6 +91,19 @@ test("the read model carries the name, role, employer, city, education and email
   assert.equal(model.email, EMAIL);
 });
 
+test("the About station panel and the Read mode profile give the same job title", () => {
+  // one fact, two front doors: the panel the game renders and the profile the
+  // Read mode prints must not drift apart ("Software Developer" vs "Engineer")
+  const about = STATIONS.find((s) => s.id === "about");
+  assert.ok(about, "no About station");
+  const lead = /<p class="lead">([\s\S]*?)<\/p>/.exec(about.html)?.[1] ?? "";
+  assert.ok(lead, "the About panel has no lead line");
+  assert.ok(
+    lead.startsWith(`${PROFILE.role} at ${PROFILE.employer}`),
+    `About panel says "${lead.trim()}", the Read mode profile says "${PROFILE.role} at ${PROFILE.employer}"`
+  );
+});
+
 test("three project lines come from the shared notes, verbatim", () => {
   const model = buildReadModel();
   assert.equal(model.projects.length, 3);

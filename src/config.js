@@ -36,7 +36,7 @@ export const STATIONS = [
         <div class="stat-card"><b>200+</b><span>LeetCode solved</span></div>
         <div class="stat-card"><b>10</b><span>projects shipped</span></div>
       </div>
-      <p class="lead">Software Developer at Xperate, Pune. B.Tech CSE (2026).</p>
+      <p class="lead">Software Engineer at Xperate, Pune. B.Tech CSE (2026).</p>
       <p>I build full-stack products with the MERN stack and wire in AI where it
       earns its place — currently building bespoke software for law firms and
       SME businesses.</p>

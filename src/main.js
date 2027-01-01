@@ -256,7 +256,7 @@ const dustMod = createDust(scene, {
 const { contactShadow, torchPool, driftDust } = dustMod;
 
 /* ------------------------------------------------------------------ */
-/* The hero — an animated character (three.js Soldier, MIT)            */
+/* The hero — an archaeologist (Carve Lanternhill, CC0)               */
 /* ------------------------------------------------------------------ */
 
 // the hero model, his torch, the cape shader and the clip logic live in
