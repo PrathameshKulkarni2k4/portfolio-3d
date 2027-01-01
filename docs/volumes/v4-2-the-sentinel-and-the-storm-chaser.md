@@ -231,6 +231,7 @@ shot.vel
   .normalize()
   .multiplyScalar(18);
 blip(180, 0.18, "square", 0.14, 80);
+}
 ```
 
 The muzzle is the sentinel's current position, which bobs and chases, so the
