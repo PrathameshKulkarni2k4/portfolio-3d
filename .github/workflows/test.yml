@@ -18,6 +18,11 @@ jobs:
       - run: npm test
       - run: npm run build
 
+      # M3: the enforced half of the performance budget — fails the PR if the
+      # gzipped JS bundle goes over 1,000,000 bytes (see docs/perf.md)
+      - name: Performance budget
+        run: npm run check:budget
+
       # loads the built game in headless chromium (software WebGL) and checks
       # that it comes up: no page errors, the loader reaches "Enter the ruins"
       # and the hero clips are bound. Slow — a minute or so.

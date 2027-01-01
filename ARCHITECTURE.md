@@ -1,6 +1,6 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 34 source modules under `src/`, 28 test
+A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 30 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  28 files, 268 node:test cases
+test/                  30 files, 298 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -265,7 +265,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 268.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 298.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:

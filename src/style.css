@@ -39,6 +39,31 @@ body {
   display: none !important;
 }
 
+/* Keyboard focus. Before this rule the game drew no focus ring at all, so a
+   keyboard user could not tell which button was focused. :focus-visible only —
+   a mouse click does not draw the ring. The dark halo keeps the accent ring
+   readable on the accent-filled "Play" button and over the 3D canvas alike. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(5, 6, 10, 0.9);
+}
+
+/* the canvas is not interactive and never takes focus */
+#scene:focus-visible {
+  outline: none;
+}
+
+/* the start screen and the Read mode overlay are where a keyboard user lands
+   first, so their buttons get a bigger, unmistakable ring */
+.start button:focus-visible,
+.start a:focus-visible,
+.read-mode button:focus-visible,
+.read-mode a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 /* HUD */
 #hud {
   position: fixed;
@@ -213,13 +238,16 @@ body {
   padding: 14px 28px;
   border-radius: 999px;
   border: 0;
-  background: #d97706;
+  /* #b45309, not #d97706: white on #d97706 is 3.19:1, under the 4.5:1 the
+     label needs. This is the old hover colour, now 5.02:1. See
+     docs/accessibility.md and the palette check in src/ui/a11y.js. */
+  background: #b45309;
   color: white;
   cursor: pointer;
   box-shadow: 0 0 40px rgba(34, 197, 94, 0.45);
 }
 #start-btn:hover {
-  background: #b45309;
+  background: #92400e;
 }
 
 .start .small {
@@ -228,7 +256,9 @@ body {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #64748b;
+  /* #94a3b8 (--muted), not #64748b: 4.22:1 on the start background was under
+     the 4.5:1 floor. Now 7.83:1. */
+  color: #94a3b8;
 }
 
 /* Minimap */
@@ -355,6 +385,25 @@ body {
   }
   50% {
     opacity: 1;
+  }
+}
+
+/* CSS-side motion, and only that: the loader mask breathes, its eyes pulse, the
+   progress bar eases and the start screen fades and scales away. The OS
+   "reduce motion" preference turns all four off. The 3D-side motion (camera
+   bob, screen shake, the intro fly-in) is handled in JS — see
+   prefersReducedMotion() in src/ui/a11y.js and main.js. */
+@media (prefers-reduced-motion: reduce) {
+  .loader-mask,
+  .loader-eye {
+    animation: none;
+  }
+  .loader-bar span {
+    transition: none;
+  }
+  .start,
+  .start.hidden {
+    transition: none;
   }
 }
 
@@ -526,7 +575,7 @@ body {
   padding: 12px 26px;
   border-radius: 999px;
   border: 0;
-  background: #d97706;
+  background: #b45309; /* 5.02:1 with white; #d97706 was 3.19:1 */
   color: white;
   cursor: pointer;
 }

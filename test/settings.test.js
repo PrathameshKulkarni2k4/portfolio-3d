@@ -139,7 +139,9 @@ test("applySettings writes the settings back under p3d-settings", () => {
   const { mod } = build();
   mod.settings.sens = 0.7;
   mod.applySettings();
-  assert.equal(store.get("p3d-settings"), JSON.stringify({ sens: 0.7, reduceMotion: false, bigText: false }));
+  // reduceMotion is still the OS default (nobody touched the checkbox), so it
+  // is not written to storage — flipping the OS switch later still applies
+  assert.equal(store.get("p3d-settings"), JSON.stringify({ sens: 0.7, bigText: false }));
 });
 
 test("moving the sensitivity slider updates the pointer speed", () => {
