@@ -20,3 +20,7 @@ a place to put the thought down so it stops competing with the work in front.
   `test/physics.test.js` now samples the heightfield collider built from it —
   the one pair that must agree (see `ARCHITECTURE.md`, rule 7). The visual
   terrain mesh itself is still untested.
+- **Run the M6 playtest.** `docs/first-minute.md` and `docs/playtest.md` are
+  written, and the first-minute fixes are in, but nobody has sat five strangers
+  down yet. The results table in `docs/playtest.md` is empty — the 4-of-5
+  acceptance test is unproven until it is filled in. Needs a human facilitator.

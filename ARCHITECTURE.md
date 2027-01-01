@@ -1,11 +1,11 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 30 test
+A Vite + three.js 3D portfolio game. 35 source modules under `src/`, 31 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              539 lines — the only wiring file
+  main.js              547 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  30 files, 298 node:test cases
+test/                  31 files, 311 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -265,7 +265,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 298.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 311.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
