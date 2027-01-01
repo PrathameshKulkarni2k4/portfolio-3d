@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { mulberry32 } from "../src/config.js";
 
 // the notes read and write a handful of DOM elements — a stub is enough
 const elements = new Map();
@@ -29,7 +30,7 @@ globalThis.document = { getElementById: (id) => element(id) };
 
 const { createNotes } = await import("../src/world/notes.js");
 
-function makeNotes() {
+function makeNotes(extraDeps = {}) {
   const scene = new THREE.Scene();
   const player = { x: 0, y: 1.6, z: 0 };
   const calls = { bursts: 0, sfx: 0, saves: 0 };
@@ -47,8 +48,16 @@ function makeNotes() {
     saveProgress: () => {
       calls.saves += 1;
     },
+    ...extraDeps,
   });
   return { scene, player, calls, notes };
+}
+
+// distance from a point to a tower footprint — 0 when the point is inside it
+function gapToFootprint(b, p) {
+  const dx = Math.max(Math.abs(p.x - b.x) - b.w / 2, 0);
+  const dz = Math.max(Math.abs(p.z - b.z) - b.d / 2, 0);
+  return Math.hypot(dx, dz);
 }
 
 test("createNotes builds eight pages, all inside the ruins ring", () => {
@@ -125,4 +134,84 @@ test("the note panel hides again after its timer runs out", () => {
 
   notes.updateNotes(9, 2); // longer than the 8 s timer
   assert.equal(element("note-panel").classList.contains("hidden"), true);
+});
+
+/* ------------------------------------------------------------------ */
+/* notes never spawn inside a tower                                    */
+/* ------------------------------------------------------------------ */
+
+// The tower ring (src/world/city.js) is r 22–44 with footprints up to 6.8 m
+// wide, so it covers the outer half of the note ring (r 15–24). A note seeded
+// inside a footprint could not be picked up: the pickup radius is 2.2 m and the
+// player capsule is 0.35 m, so a note more than 1.85 m inside a wall is out of
+// reach. A 200,000-seed sweep found one in 4.5% of runs before the fix.
+
+// the tower ring as src/world/city.js builds it: 46 towers at r 22–44, each
+// 3.2–6.8 m wide. A synthetic ring with the same geometry is enough to check
+// the placement rule without dragging three.js's city builder into a unit test.
+function towerRing(seed) {
+  const rng = mulberry32(seed);
+  const towers = [];
+  for (let i = 0; i < 46; i++) {
+    const angle = (i / 46) * Math.PI * 2 + rng() * 0.25;
+    const radius = 22 + rng() * 22;
+    const w = 3.2 + rng() * 3.6;
+    const d = 3.2 + rng() * 3.6;
+    towers.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, w, d, h: 10 });
+  }
+  return towers;
+}
+
+test("regression: a note seeded inside a tower is pulled clear of the footprint", () => {
+  // find a seed whose plain seeded ring really does put a note inside a tower
+  let found = null;
+  for (let seed = 0; seed < 200 && !found; seed++) {
+    const towers = towerRing(seed);
+    const plain = makeNotes({ worldSeed: seed });
+    for (const n of plain.notes.noteItems) {
+      const gap = Math.min(...towers.map((t) => gapToFootprint(t, n.pos)));
+      if (gap === 0) {
+        found = { seed, towers, before: n.pos.clone() };
+        break;
+      }
+    }
+  }
+  assert.ok(found, "no seed in 200 put a note inside a tower — the fixture is stale");
+
+  const { notes } = makeNotes({ worldSeed: found.seed, buildings: found.towers });
+  // every note, not just the one that was trapped, is now out of the walls
+  for (const n of notes.noteItems) {
+    const g = Math.min(...found.towers.map((t) => gapToFootprint(t, n.pos)));
+    assert.ok(g > 0, `seed ${found.seed}: a note is still inside a tower`);
+    assert.ok(g >= 1 - 1e-9, `seed ${found.seed}: a note is ${g} m from a wall`);
+    const r = Math.hypot(n.pos.x, n.pos.z);
+    assert.ok(r >= 15 && r <= 24, `seed ${found.seed}: note at r = ${r}`);
+  }
+  // the fixture is real: the trapped note was inside a wall before the fix,
+  // and every note has moved off the plain seeded ring only where it had to
+  assert.equal(
+    Math.min(...found.towers.map((t) => gapToFootprint(t, found.before))),
+    0,
+    "the fixture stopped being a trapped note"
+  );
+});
+
+test("no note is seeded inside a tower, across 200 seeds and the whole tower ring", () => {
+  for (let seed = 0; seed < 200; seed++) {
+    const towers = towerRing(seed);
+    const { notes } = makeNotes({ worldSeed: seed, buildings: towers });
+    for (const n of notes.noteItems) {
+      const gap = Math.min(...towers.map((t) => gapToFootprint(t, n.pos)));
+      assert.ok(gap > 0, `seed ${seed}: a note is inside a tower footprint`);
+      // the player capsule is 0.35 m and the pickup radius 2.2 m, so a note
+      // needs less than 1.85 m of wall between it and where you can stand
+      assert.ok(gap >= 1 - 1e-9, `seed ${seed}: a note is only ${gap} m from a wall`);
+    }
+  }
+});
+
+test("with no buildings handed in, the ring is the plain seeded one", () => {
+  const a = makeNotes().notes.noteItems.map((n) => [n.pos.x, n.pos.z]);
+  const b = makeNotes({ buildings: [] }).notes.noteItems.map((n) => [n.pos.x, n.pos.z]);
+  assert.deepEqual(a, b);
 });

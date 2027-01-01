@@ -220,6 +220,8 @@ const { noteItems, updateNotes } = createNotes(scene, {
   burstAt: (...args) => gameMod.burstAt(...args),
   sfx,
   saveProgress: () => gameMod.saveProgress(),
+  // the tower footprints, so a note is never seeded inside a wall
+  buildings,
 });
 /* ------------------------------------------------------------------ */
 /* The car                                                             */
