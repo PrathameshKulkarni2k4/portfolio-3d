@@ -25,8 +25,9 @@ const ui = sources("ui");
 const core = sources("core");
 const main = readFileSync(join(src, "main.js"), "utf8");
 
-// the leaf modules a sibling is allowed to import
-const LEAVES = new Set(["config.js", "audio.js", "content.js", "a11y.js"]);
+// the leaf modules a sibling is allowed to import. replay.js is a leaf too:
+// its only import is config.js, and the loop has to read the run log itself
+const LEAVES = new Set(["config.js", "audio.js", "content.js", "a11y.js", "replay.js"]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
   const lines = main.split("\n").length - (main.endsWith("\n") ? 1 : 0);
