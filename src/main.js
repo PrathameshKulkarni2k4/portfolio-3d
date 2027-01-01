@@ -22,6 +22,7 @@ import {
   worldRng,
   mulberry32,
   STATIONS,
+  FIRST_STEPS,
 } from "./config.js";
 import {
   initAudio,
@@ -222,6 +223,8 @@ const { noteItems, updateNotes } = createNotes(scene, {
   saveProgress: () => gameMod.saveProgress(),
   // the tower footprints, so a note is never seeded inside a wall
   buildings,
+  // M6: the first page picked up completes the opening objective
+  onFirstNote: () => setObjective(FIRST_STEPS.stones),
 });
 /* ------------------------------------------------------------------ */
 /* The car                                                             */
@@ -258,7 +261,7 @@ const dustMod = createDust(scene, {
 const { contactShadow, torchPool, driftDust } = dustMod;
 
 /* ------------------------------------------------------------------ */
-/* The hero — an animated character (three.js Soldier, MIT)            */
+/* The hero — an archaeologist (Carve Lanternhill, CC0)               */
 /* ------------------------------------------------------------------ */
 
 // the hero model, his torch, the cape shader and the clip logic live in
@@ -418,6 +421,7 @@ const minimap = createMinimap({
   STATIONS,
   getBuildings: () => buildings,
   getStones: () => stones,
+  getNotes: () => noteItems,
   getSentinel: () => sentinel,
   isSentinelActive,
   getPlayer: () => playerBody,
@@ -515,6 +519,10 @@ const loop = createLoop(state, {
 window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
 
 loop.animate();
+
+// M6: what a stranger is told to do first. The marker points at the nearest
+// note until one is picked up, so this line and that arrow agree.
+setObjective(FIRST_STEPS.note);
 
 setLoading(100, "Enter the ruins");
 requestAnimationFrame(() => {

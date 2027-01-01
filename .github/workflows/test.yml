@@ -15,8 +15,34 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: npm test
+      - name: Unit tests
+        # tee so the next step can read the node:test summary; pipefail keeps
+        # a failing `npm test` failing (a bare pipe would swallow its exit code)
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/npm-test.log
       - run: npm run build
+
+      # The test count only goes up. `npm test` ends with `# pass N`; if N drops
+      # below the floor, a test file (or cases in one) was deleted by accident.
+      # The floor lives in ARCHITECTURE.md, under the review checklist.
+      - name: Test count only goes up
+        run: |
+          set -euo pipefail
+          PASS=$(grep -oE '(#|ℹ) pass [0-9]+' /tmp/npm-test.log | tail -1 | grep -oE '[0-9]+' || true)
+          if [ -z "$PASS" ]; then
+            echo "::error::no '# pass N' line in the npm test output — did the reporter change?"
+            exit 1
+          fi
+          echo "node:test passed $PASS cases; the floor is $MIN_TESTS"
+          if [ "$PASS" -lt "$MIN_TESTS" ]; then
+            echo "::error::the test count went down: $PASS < $MIN_TESTS"
+            exit 1
+          fi
+        env:
+          # 299 locally with dist/ built; CI runs npm test before the build,
+          # so the one dist-dependent case skips and the pass count is 298
+          MIN_TESTS: 298
 
       # M3: the enforced half of the performance budget — fails the PR if the
       # gzipped JS bundle goes over 1,000,000 bytes (see docs/perf.md)

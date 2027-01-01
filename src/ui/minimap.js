@@ -3,6 +3,10 @@
 // the nearest stone or at the sentinel, and the sizing that follows the
 // device pixel ratio. DOM-only — it reaches the game through the getters
 // main.js hands in, and the elements are looked up when the factory runs.
+//
+// Until the first note is picked up the marker points at the nearest note
+// instead of the nearest stone (milestone M6): a stranger's first move should
+// be a few metres away, not a walk across the plaza.
 // ---------------------------------------------------------------------------
 
 export function createMinimap(deps) {
@@ -12,6 +16,7 @@ export function createMinimap(deps) {
     STATIONS,
     getBuildings,
     getStones,
+    getNotes,
     getSentinel,
     isSentinelActive,
     getPlayer,
@@ -43,9 +48,13 @@ export function createMinimap(deps) {
     if (isSentinelActive()) {
       target = state.tmpB.copy(getSentinel().position);
     } else {
+      // the opening objective is the nearest note; once one is in hand the
+      // marker goes back to doing its old job and points at the nearest stone
+      const notes = getNotes ? getNotes() : [];
+      const pool = notes.length && !notes.some((n) => n.taken) ? notes : getStones();
       let best = null;
       let bd = Infinity;
-      for (const s of getStones()) {
+      for (const s of pool) {
         if (s.taken) continue;
         const d = Math.hypot(s.pos.x - pt.x, s.pos.z - pt.z);
         if (d < bd) {

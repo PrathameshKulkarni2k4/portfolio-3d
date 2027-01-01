@@ -18,7 +18,7 @@ plus CI, a browser smoke test and two deploy targets.
 
    ```bash
    npm install
-   npm test        # 315 node:test cases, all passing
+   npm test        # 329 node:test cases, all passing
    npm run check:budget  # after a build: the gzip budget for the JS bundle
    ```
 
@@ -39,7 +39,7 @@ plus CI, a browser smoke test and two deploy targets.
    [ARCHITECTURE.md](ARCHITECTURE.md#boundary-rules).
 
 2. **Tests that don't need a browser or a GPU.** `npm test` runs
-   `node --test test/` — **315 cases, 315 pass, 0 fail** on Node 20. No test
+   `node --test test/` — **329 cases, 329 pass, 0 fail** on Node 20. No test
    touches WebGL. Each one hands the module under test a fake `deps` object and
    a stub `document`, and stubs are installed *before* a dynamic
    `await import(...)` so the module sees them at load time. See

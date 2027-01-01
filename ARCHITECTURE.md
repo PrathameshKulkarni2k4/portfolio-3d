@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  32 files, 315 node:test cases
+test/                  32 files, 329 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -267,7 +267,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 315.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 329.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:

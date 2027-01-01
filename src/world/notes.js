@@ -59,7 +59,7 @@ function clearOfTowers(angle, radius, buildings) {
 }
 
 export function createNotes(scene, deps) {
-  const { worldSeed, getPlayer, burstAt, sfx, saveProgress, buildings = [] } = deps;
+  const { worldSeed, getPlayer, burstAt, sfx, saveProgress, buildings = [], onFirstNote } = deps;
 
 
 const noteItems = [];
@@ -107,6 +107,8 @@ const noteTitleEl = document.getElementById("note-title");
 const noteTextEl = document.getElementById("note-text");
 const noteStatEl = document.getElementById("stat-notes");
 let noteTimer = 0;
+// the first page a player picks up is the moment the opening objective is done
+let firstNoteTaken = false;
 
 function showNote(note) {
   if (!notePanel) return;
@@ -136,6 +138,10 @@ function updateNotes(dt, t) {
       sfx.pickup();
       showNote(n);
       saveProgress();
+      if (!firstNoteTaken) {
+        firstNoteTaken = true;
+        if (onFirstNote) onFirstNote(n);
+      }
     }
   }
 

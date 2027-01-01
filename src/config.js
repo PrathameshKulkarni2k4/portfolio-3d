@@ -36,7 +36,7 @@ export const STATIONS = [
         <div class="stat-card"><b>200+</b><span>LeetCode solved</span></div>
         <div class="stat-card"><b>10</b><span>projects shipped</span></div>
       </div>
-      <p class="lead">Software Developer at Xperate, Pune. B.Tech CSE (2026).</p>
+      <p class="lead">Software Engineer at Xperate, Pune. B.Tech CSE (2026).</p>
       <p>I build full-stack products with the MERN stack and wire in AI where it
       earns its place — currently building bespoke software for law firms and
       SME businesses.</p>
@@ -122,3 +122,12 @@ export const POWERS = [
 
 export const WEATHERS = ["Clear", "Rain", "Storm", "Fog", "Snow"];
 
+
+// The objective pill's copy for the first minute (milestone M6). A stranger
+// lands in the plaza with no idea what to do; the note nearest the spawn is
+// the cheapest first win, and the on-screen marker already points at it.
+// Once the first note is picked up the pill goes back to the game's own goal.
+export const FIRST_STEPS = {
+  note: "Find the glowing note",
+  stones: "Collect the six stones",
+};
