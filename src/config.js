@@ -122,3 +122,12 @@ export const POWERS = [
 
 export const WEATHERS = ["Clear", "Rain", "Storm", "Fog", "Snow"];
 
+
+// The objective pill's copy for the first minute (milestone M6). A stranger
+// lands in the plaza with no idea what to do; the note nearest the spawn is
+// the cheapest first win, and the on-screen marker already points at it.
+// Once the first note is picked up the pill goes back to the game's own goal.
+export const FIRST_STEPS = {
+  note: "Find the glowing note",
+  stones: "Collect the six stones",
+};
