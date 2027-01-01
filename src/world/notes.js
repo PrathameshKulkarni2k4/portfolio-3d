@@ -4,44 +4,15 @@
 
 import * as THREE from "three";
 import { mulberry32 } from "../config.js";
+import { NOTES } from "../content.js";
+
+// the eight project lines live in content.js so the Read mode overlay can use
+// them without pulling three.js in. Re-exported for anything that wants them.
+export { NOTES };
 
 export function createNotes(scene, deps) {
   const { worldSeed, getPlayer, burstAt, sfx, saveProgress } = deps;
 
-const NOTES = [
-  {
-    title: "TiffinSplit",
-    text: "A calculator-only tiffin splitter. Supabase and Vercel, no payments, built because splitting a mess bill should not need an app store.",
-  },
-  {
-    title: "RoomBuddy",
-    text: "Student room booking around PCMC and Pune — listings, map, booking flow, modelled on Stanza Living and Zolo.",
-  },
-  {
-    title: "DigiPanchayat",
-    text: "A panchayat portal: grievances with NLP, scheme eligibility, OCR form filling, a voice assistant and tax payments.",
-  },
-  {
-    title: "This ruin",
-    text: "three.js, Rapier physics in WASM, a day-night cycle, weather, a boss fight — built free and deployed on GitHub Pages.",
-  },
-  {
-    title: "Lamplighter",
-    text: "A Rust and Bevy roguelike. You carry a lamp and plant it to hold back shadows; oil is the only currency.",
-  },
-  {
-    title: "Wanderer",
-    text: "A GTA-like Lohagad fort game in Rust and Bevy, compiled to WASM and played in the browser.",
-  },
-  {
-    title: "Freefall",
-    text: "An open-source Windows automation agent. I work on the Rust port and the Windows verification path.",
-  },
-  {
-    title: "The plain portfolio",
-    text: "The fast, recruiter-first site — the escape hatch from this ruin. Add ?classic to the URL to jump to it.",
-  },
-];
 
 const noteItems = [];
 {
