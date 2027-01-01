@@ -199,15 +199,14 @@ CI.
 | | |
 | --- | --- |
 | **Budget** | **1,000,000 bytes** of gzip output for all `.js` under `dist/assets` |
-| Measured today (2027-01-02, Node 20, Vite 5.4.21) | **966,944 bytes = 966.94 kB** for `dist/assets/index-*.js` |
-| Raw (uncompressed) | 2,809,780 bytes = 2,809.78 kB |
-| Headroom | 33,056 bytes — about 3% |
+| Measured today (2027-01-02, Node 20, Vite 5.4.21) | **960,816 bytes = 960.82 kB** for `dist/assets/index-*.js` |
+| Raw (uncompressed) | 2,793,891 bytes = 2,793.89 kB |
+| Headroom | 39,184 bytes — about 4% |
 
-The number before this change was 960,816 bytes (960.82 kB) for the same
-single chunk: Volume 2's first district — Lamplighter's Lane, its geometry and
-the Wick Rule — added 6,128 bytes of gzip (0.64%). That is the kind of change
-the 33 kB of headroom exists to absorb; nine more districts of this size would
-not fit, which is the reason the budget is stated at all.
+The number before this change was 960,618 bytes (960.62 kB) for the same
+single chunk: the accessibility work in M4 — the reduce-motion default, the
+palette data and the focus styles — added 198 bytes of gzip. That is the kind
+of change the 39 kB of headroom exists to absorb.
 
 The budget is a round 1,000,000 bytes rather than today's number exactly, so an
 ordinary change passes and a new dependency does not. Measured with zlib's
@@ -228,8 +227,8 @@ asset, so a broken build cannot pass by having nothing to measure.
 
 ```
 Performance budget — JS download size (gzip)
-  index-*.js  2809.78 kB raw → 966.94 kB gzip
-  total gzip: 966.94 kB of 1000.00 kB budget (33.06 kB headroom)
+  index-*.js  2793.89 kB raw → 960.82 kB gzip
+  total gzip: 960.82 kB of 1000.00 kB budget (39.18 kB headroom)
 
 OK  the bundle is inside the budget (see docs/perf.md)
 ```

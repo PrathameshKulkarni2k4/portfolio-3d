@@ -24,6 +24,7 @@ export function createControls(deps) {
     setWeather,
     placeLamp,
     beginPlant,
+    drawOil,
     blast,
     portalHop,
     jump,
@@ -43,8 +44,10 @@ export function createControls(deps) {
   window.addEventListener("keydown", (e) => {
     keys.add(e.code);
     if (e.code === "KeyE") {
-      // the Wick Rule's plant key — a no-op unless you are standing at a dead post
+      // the Wick Rule's two verbs — both are no-ops unless you are standing at
+      // a dead post or a wick font on Lamplighter's Lane
       if (beginPlant) beginPlant();
+      if (drawOil) drawOil();
       tryInteract();
     }
     if (e.code === "Escape") {
@@ -211,14 +214,19 @@ export function createControls(deps) {
     if (e.pointerId === lookPointer) lookPointer = null;
   });
 
-  actBtn.addEventListener("click", () => tryInteract());
+  actBtn.addEventListener("click", () => {
+    if (drawOil) drawOil();
+    tryInteract();
+  });
 
   const btnJump = document.getElementById("btn-jump");
   const btnBlast = document.getElementById("btn-blast");
   const btnDash = document.getElementById("btn-dash");
+  const btnPlant = document.getElementById("btn-plant");
   if (btnJump) btnJump.addEventListener("click", () => jump());
   if (btnBlast) btnBlast.addEventListener("click", () => blast());
   if (btnDash) btnDash.addEventListener("click", () => dash());
+  if (btnPlant && beginPlant) btnPlant.addEventListener("click", () => beginPlant());
 
   const E_VERB = isTouch ? "Tap" : "Press";
   /* ---- gamepad: left stick to move, face buttons for the actions ---- */
@@ -244,7 +252,10 @@ export function createControls(deps) {
       if (pressed(i) && !padPrev[i]) fn();
       padPrev[i] = pressed(i);
     };
-    edge(0, () => tryInteract());
+    edge(0, () => {
+      if (drawOil) drawOil();
+      tryInteract();
+    });
     edge(1, () => jump());
     edge(2, () => dash());
     edge(3, () => blast());

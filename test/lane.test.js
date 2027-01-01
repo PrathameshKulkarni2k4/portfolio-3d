@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createLane } from "../src/world/lane.js";
 import { terrainHeight } from "../src/world/terrain.js";
-import { LANE } from "../src/config.js";
+import { LANE, bearingDeg, inLaneWedge } from "../src/config.js";
 
 // ---------------------------------------------------------------------------
 // Lamplighter's Lane — Volume 2, district 1, ring 3 wedge 4. The authored
@@ -22,15 +22,59 @@ const near = (a, b, eps = 0.05) => Math.abs(a - b) <= eps;
 
 test("the district is in wedge 4, at the chapter's gate and landmark points", () => {
   const { lane } = build();
+  // θ is the bearing from +X (atan2(z, x)), so wedge 4 — 180° to 225° — is the
+  // -x/-z quarter: the gate at r 48 θ 202.5°, the landmark at r 68 θ 210°.
   assert.ok(near(lane.gate.x, -44.34, 0.1), `gate x = ${lane.gate.x}`);
-  assert.ok(near(lane.gate.z, 18.37, 0.1), `gate z = ${lane.gate.z}`);
+  assert.ok(near(lane.gate.z, -18.37, 0.1), `gate z = ${lane.gate.z}`);
   assert.ok(near(lane.landmark.x, -58.89, 0.1), `landmark x = ${lane.landmark.x}`);
-  assert.ok(near(lane.landmark.z, 34.0, 0.1), `landmark z = ${lane.landmark.z}`);
+  assert.ok(near(lane.landmark.z, -34.0, 0.1), `landmark z = ${lane.landmark.z}`);
 
   // and both sit inside the wedge's annulus
   for (const p of [lane.gate, lane.landmark]) {
     const r = Math.hypot(p.x, p.z);
     assert.ok(r >= LANE.innerR - 0.01 && r <= LANE.outerR, `r = ${r}`);
+    const d = bearingDeg(p.x, p.z);
+    assert.ok(d >= LANE.startDeg && d <= LANE.endDeg, `θ = ${d}° is outside wedge 4`);
+  }
+});
+
+test("everything the district builds stays inside ring 3, wedge 4", () => {
+  const { lane } = build();
+  assert.equal(inLaneWedge(lane.gate.x, lane.gate.z), true);
+  assert.equal(inLaneWedge(lane.landmark.x, lane.landmark.z), true);
+  // a point just outside either edge is not in the wedge
+  assert.equal(inLaneWedge(0, 0), false, "the plaza is in the wedge");
+  assert.equal(inLaneWedge(Math.cos(Math.PI) * 30, Math.sin(Math.PI) * 30), false, "r 30 is in the wedge");
+  assert.equal(inLaneWedge(Math.cos(2.2) * 100, Math.sin(2.2) * 100), false, "r 100 is in the wedge");
+  assert.equal(inLaneWedge(Math.cos((235 * Math.PI) / 180) * 60, Math.sin((235 * Math.PI) / 180) * 60), false, "θ 235° is in the wedge");
+
+  const points = [
+    ...lane.spine,
+    ...lane.posts,
+    ...lane.fonts,
+    ...lane.volumes,
+    lane.gate,
+    lane.landmark,
+    lane.well,
+  ];
+  for (const p of points) {
+    const r = Math.hypot(p.x, p.z);
+    const d = bearingDeg(p.x, p.z);
+    assert.ok(r >= LANE.innerR - 0.5 && r <= LANE.outerR + 0.5, `a lane point sits at r = ${r}`);
+    assert.ok(d >= LANE.startDeg - 1 && d <= LANE.endDeg + 1, `a lane point sits at θ = ${d}°`);
+  }
+  // and no collider reaches outside the annulus either — a wall's own half
+  // width is the only slack allowed
+  for (const c of lane.colliders) {
+    if (c.kind === "trimesh") {
+      for (let i = 0; i < c.vertices.length; i += 3) {
+        const r = Math.hypot(c.vertices[i], c.vertices[i + 2]);
+        assert.ok(r > LANE.innerR - 3 && r < LANE.outerR + 1, `a collider vertex sits at r = ${r}`);
+      }
+    } else {
+      const r = Math.hypot(c.x, c.z);
+      assert.ok(r > LANE.innerR - 4 && r < LANE.outerR + 1, `a collider sits at r = ${r}`);
+    }
   }
 });
 
@@ -58,10 +102,31 @@ test("the pad sits on the terrain height, and the hill never buries the lane", (
   for (let d = 184; d <= 221; d += 4) {
     for (let r = 50; r <= 70; r += 4) {
       const a = (d * Math.PI) / 180;
-      const h = terrainHeight(Math.cos(a) * r, -Math.sin(a) * r);
+      const h = terrainHeight(Math.cos(a) * r, Math.sin(a) * r);
       assert.ok(h - lane.padY < 1.2, `terrain at r=${r} θ=${d} pokes ${h - lane.padY} above the pad`);
     }
   }
+});
+
+test("three wick fonts stand along the lane — the only place oil comes from", () => {
+  const { scene, lane } = build();
+  assert.equal(lane.fonts.length, LANE.fontStations.length);
+  assert.ok(lane.fonts.length >= 3, `${lane.fonts.length} fonts`);
+  for (const f of lane.fonts) {
+    const r = Math.hypot(f.x, f.z);
+    assert.ok(r > 48 && r < 70, `font at r = ${r}`);
+    // beside the lane, not in the middle of it
+    const d = Math.min(...lane.spine.map((s) => Math.hypot(s.x - f.x, s.z - f.z)));
+    assert.ok(d > 1.5 && d < 3.2, `font ${f.notch} is ${d} from the spine`);
+    // never on top of a post
+    for (const p of lane.posts) {
+      assert.ok(Math.hypot(p.x - f.x, p.z - f.z) > 0.8, `font ${f.notch} shares a spot with a post`);
+    }
+  }
+  // the basins are meshes in the scene, one per font
+  const parts = scene.getObjectByName("lamplighters-lane").children;
+  const basins = parts.filter((c) => c.geometry?.parameters?.radiusTop === 0.5);
+  assert.equal(basins.length, lane.fonts.length, "one basin per wick font");
 });
 
 test("nine dead posts stand along the lane, each with an empty cage", () => {

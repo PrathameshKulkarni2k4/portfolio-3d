@@ -130,16 +130,24 @@ export const WEATHERS = ["Clear", "Rain", "Storm", "Fog", "Snow"];
 export const FIRST_STEPS = {
   note: "Find the glowing note",
   stones: "Collect the six stones",
+  lane: "Light the posts on Lamplighter's Lane",
 };
 
 /* ------------------------------------------------------------------ */
 /* Volume 2, district 1 — Lamplighter's Lane                           */
 /*                                                                     */
-/* Ring 3, wedge 4: θ 180–225°, r 48–72. The chapter's pad height is   */
-/* y = 8.0, but the terrain in this wedge runs 0.10–3.11, so the pad   */
-/* is cut at y = 2.0 instead: just above the ring road at r = 46, with */
-/* a 2-unit ramp up to the gate and a retaining verge at r = 70–72     */
-/* where the hill is higher than the pad.                              */
+/* Placement. θ is the bearing from the +X axis in the XZ plane, taken  */
+/* as atan2(z, x) and measured in degrees: x = cos θ · r, z = sin θ · r. */
+/* Wedge 4 is the 45° sector from 180° to 225°, so the district sits in */
+/* the -x/-z quarter, across the plaza from the camp (θ ≈ 52°). Ring 3  */
+/* is the outer ring, r 48–72: 48 clears the r = 46 ring road and the   */
+/* city towers that stop at r = 44, and 72 stays well inside the 120    */
+/* half-extent of the ground slab in core/physics.js.                   */
+/*                                                                     */
+/* Height. terrainHeight() over this wedge runs −0.01–3.38, so the pad  */
+/* is cut flat at y = 2.0: just above the ring road at the gate, with a */
+/* 2-unit ramp up to the gate and a retaining verge at r = 70–72 where  */
+/* the hill is higher than the pad.                                     */
 /* ------------------------------------------------------------------ */
 
 export const LANE = {
@@ -173,9 +181,39 @@ export const LANE = {
   ],
   // where the shadow volumes stand, as a fraction of the lane's length
   volumeStations: [0.32, 0.5, 0.66, 0.82],
+  // the wick fonts: three oil basins along the lane, at a fraction of its
+  // length and an offset to one side — the only place oil comes from. Each
+  // fraction is midway between two posts, so a font and a post never crowd
+  // each other; `fontSides` puts each one opposite the post it is nearest.
+  fontStations: [0.122, 0.456, 0.789],
+  fontSides: [1, -1, 1],
+  fontOffset: 2.1,
   plantRange: 2.2,
   loreRange: 3.2,
 };
+
+// the bearing of a point from the +X axis, in degrees 0–360. The one place
+// the district's angle convention is written down in code.
+export function bearingDeg(x, z) {
+  const d = (Math.atan2(z, x) * 180) / Math.PI;
+  return d < 0 ? d + 360 : d;
+}
+
+// is a point inside the district's footprint — ring 3, wedge 4? `pad` widens
+// the annulus and the sector by that much, for the tests and the hint text.
+export function inLaneWedge(x, z, pad = 0) {
+  const r = Math.hypot(x, z);
+  const d = bearingDeg(x, z);
+  // a hair of slack, so a point built at exactly r = 48 with cos/sin is not
+  // thrown out by 47.99999999999999
+  const eps = 1e-6;
+  return (
+    r >= LANE.innerR - pad - eps &&
+    r <= LANE.outerR + pad + eps &&
+    d >= LANE.startDeg - pad - eps &&
+    d <= LANE.endDeg + pad + eps
+  );
+}
 
 // the Wick Rule's tuning table — the chapter's numbers, in one named place
 export const WICK = {
@@ -195,4 +233,11 @@ export const WICK = {
   respawnOil: 20,
   snuffTime: 1.0,
   volumeMaxFront: 16,
+  // drawing oil at a wick font: a key press gives 20 and then locks out for
+  // 3 s, and simply standing at one drips 0.5 oil a second into the reserve
+  refillRange: 2.6,
+  refillAmount: 20,
+  refillCooldown: 3.0,
+  dripRange: 2.2,
+  dripRate: 0.5,
 };

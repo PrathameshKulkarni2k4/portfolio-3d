@@ -21,6 +21,7 @@ export function createMinimap(deps) {
     isSentinelActive,
     getPlayer,
     getCarBody,
+    getLane,
   } = deps;
 
   const mm = document.getElementById("minimap");
@@ -163,6 +164,32 @@ export function createMinimap(deps) {
         ctx.fillStyle = "#e2e8f0";
         ctx.fillText(st.label, sx, sy - S * 0.09);
       }
+    }
+
+    // Lamplighter's Lane — ring 3, wedge 4. From the plaza it is always past
+    // the rim of a 42-unit map, so it is drawn clamped to the edge with its
+    // name: the district is somewhere you walk out to, and this is the sign.
+    const lane = getLane ? getLane() : null;
+    if (lane) {
+      let sx = mapX(lane.gate.x);
+      let sy = mapY(lane.gate.z);
+      const dx = sx - S / 2;
+      const dy = sy - S / 2;
+      const dist = Math.hypot(dx, dy);
+      const max = S / 2 - S * 0.09;
+      const clamped = dist > max && dist > 1e-3;
+      if (clamped) {
+        sx = S / 2 + (dx / dist) * max;
+        sy = S / 2 + (dy / dist) * max;
+      }
+      ctx.beginPath();
+      ctx.arc(sx, sy, clamped ? S * 0.03 : S * 0.04, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffb65c";
+      ctx.globalAlpha = clamped ? 0.75 : 1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffb65c";
+      ctx.fillText("LANE", sx, sy - S * 0.1);
     }
 
     // the car, while on foot
