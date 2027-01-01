@@ -54,6 +54,8 @@ asset file.
 | File | What it is | Licence |
 | --- | --- | --- |
 | `Prathamesh_Kulkarni_Resume.pdf` | The owner's own resume, linked from the Contact station (`STATIONS` in `src/config.js`) | © Prathamesh Kulkarni — all rights reserved |
+| `og.png` | The 1200×630 share card for link previews (`og:image` in `index.html`). Drawn in this repository by `scripts/make-og.py` — no third-party image | © Prathamesh Kulkarni — same terms as the project |
+| `robots.txt` | Written by hand for this site | same terms as the project |
 
 ## Adding an asset
 

@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer";
+import { SAVE_KEY, SAVE_VERSION } from "../src/game/save.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -184,6 +185,7 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       "heroActions",
       "setWeather",
       "ghost",
+      "save",
       "tapToMove",
       "placeLamp",
       "skipIntro",
@@ -304,6 +306,79 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       { timeout: 30000, polling: 100 }
     );
     t.diagnostic(`read mode: ${read.projects} project rows, Play closes the overlay`);
+
+    /* ---------------------------------------------------------------- */
+    /* the save survives a reload — milestone M2, the acceptance case    */
+    /* ---------------------------------------------------------------- */
+
+    // collect one note through the __p3d hook: teleport the player body onto
+    // it and let a frame of the loop do the pickup, exactly as walking would
+    const collected = await page.evaluate(() => {
+      const p3d = window.__p3d;
+      const note = p3d.noteItems.find((n) => !n.taken);
+      if (!note) return { ok: false };
+      p3d.playerBody.setTranslation({ x: note.pos.x, y: 1.1, z: note.pos.z }, true);
+      return { ok: true, title: note.title, x: note.pos.x, z: note.pos.z };
+    });
+    assert.equal(collected.ok, true, "every note was already collected before the test ran");
+
+    await page.waitForFunction(() => window.__p3d.noteItems.some((n) => n.taken), {
+      timeout: 60000,
+      polling: 200,
+    });
+
+    const beforeReload = await page.evaluate((key) => {
+      const stored = JSON.parse(localStorage.getItem(key) || "null");
+      return {
+        taken: window.__p3d.noteItems.filter((n) => n.taken).length,
+        version: stored ? stored.version : null,
+        savedNotes: stored && Array.isArray(stored.notes) ? stored.notes.filter(Boolean).length : -1,
+        counter: document.getElementById("stat-notes").textContent,
+        weather: document.getElementById("stat-weather").textContent,
+      };
+    }, SAVE_KEY);
+    assert.equal(beforeReload.taken, 1, `${beforeReload.taken} notes were collected, expected 1`);
+    assert.equal(beforeReload.counter, "1 / 8", `the notes counter read ${JSON.stringify(beforeReload.counter)}`);
+    assert.equal(
+      beforeReload.version,
+      SAVE_VERSION,
+      `the save blob carries version ${beforeReload.version}, expected ${SAVE_VERSION}`
+    );
+    assert.equal(beforeReload.savedNotes, 1, "the collected note never reached the save blob");
+    assert.equal(beforeReload.weather, "Clear", "collecting a note must not touch the weather");
+
+    // reload: same origin, same localStorage, a brand new game
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () =>
+        !!window.__p3d &&
+        !!window.__p3d.heroActions &&
+        !!window.__p3d.heroActions.Idle &&
+        !!window.__p3d.noteItems,
+      { timeout: 180000, polling: 250 }
+    );
+    // the counter is written by the first frame that runs, so wait for it
+    await page.waitForFunction(
+      () => /1\s*\/\s*8/.test(document.getElementById("stat-notes").textContent),
+      { timeout: 90000, polling: 200 }
+    );
+
+    const afterReload = await page.evaluate(() => {
+      const taken = window.__p3d.noteItems.filter((n) => n.taken);
+      return {
+        taken: taken.length,
+        hidden: taken.every((n) => n.group.visible === false),
+        title: taken.length ? taken[0].title : null,
+        counter: document.getElementById("stat-notes").textContent,
+        weather: document.getElementById("stat-weather").textContent,
+      };
+    });
+    assert.equal(afterReload.taken, 1, `after the reload ${afterReload.taken} notes were collected`);
+    assert.equal(afterReload.title, collected.title, `the wrong note came back: ${afterReload.title}`);
+    assert.equal(afterReload.hidden, true, "a restored note is still standing in the world");
+    assert.equal(afterReload.counter, "1 / 8", `the counter after the reload read ${JSON.stringify(afterReload.counter)}`);
+    assert.equal(afterReload.weather, "Clear", "the reload must not turn on storm weather");
+    t.diagnostic(`note "${collected.title}" collected through __p3d and still collected after a reload`);
 
     // nothing in the panel round trip should have thrown. Closing a panel asks
     // for the pointer back, which headless chromium refuses without a real
