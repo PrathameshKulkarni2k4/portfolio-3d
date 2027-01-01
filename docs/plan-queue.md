@@ -46,7 +46,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Code work — PRs to main
 
-- [ ] **C2 District: Lamplighter's Lane** — the first district from Volume 2
+- [x] **C2 District: Lamplighter's Lane** — the first district from Volume 2
       (Ring 3, wedge 4, θ 180–225°): the Wick Rule — oil as currency, lamps
       plantable, shadow volumes that advance when the light runs out. The lamp
       system already exists in the game (src/game/lamps.js), so this reuses a
