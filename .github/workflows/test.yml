@@ -40,7 +40,9 @@ jobs:
             exit 1
           fi
         env:
-          MIN_TESTS: 299
+          # 299 locally with dist/ built; CI runs npm test before the build,
+          # so the one dist-dependent case skips and the pass count is 298
+          MIN_TESTS: 298
 
       # M3: the enforced half of the performance budget — fails the PR if the
       # gzipped JS bundle goes over 1,000,000 bytes (see docs/perf.md)
