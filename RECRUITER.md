@@ -3,7 +3,7 @@
 **What this is.** A playable 3D portfolio. You walk a neon plaza in the browser
 and read four stations (About, Projects, Skills, Contact). It is built with
 three.js + Rapier physics (WASM), bundled by Vite, and it is a real codebase:
-6,366 lines across 21 source modules, 3,275 lines of tests in 14 test files,
+6,774 lines across 24 source modules, 3,763 lines of tests in 17 test files,
 plus CI, a browser smoke test and two deploy targets.
 
 **What to click.**
@@ -18,7 +18,7 @@ plus CI, a browser smoke test and two deploy targets.
 
    ```bash
    npm install
-   npm test        # 166 node:test cases, all passing
+   npm test        # 203 node:test cases, all passing
    ```
 
 4. **Run the slow one** (about a minute, needs a build first):
@@ -38,7 +38,7 @@ plus CI, a browser smoke test and two deploy targets.
    [ARCHITECTURE.md](ARCHITECTURE.md#boundary-rules).
 
 2. **Tests that don't need a browser or a GPU.** `npm test` runs
-   `node --test test/` — **166 cases, 166 pass, 0 fail** on Node 20. No test
+   `node --test test/` — **203 cases, 203 pass, 0 fail** on Node 20. No test
    touches WebGL. Each one hands the module under test a fake `deps` object and
    a stub `document`, and stubs are installed *before* a dynamic
    `await import(...)` so the module sees them at load time. See

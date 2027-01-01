@@ -14,9 +14,12 @@ a place to put the thought down so it stops competing with the work in front.
 - **A test count in CI.** `npm test` prints `# pass 166`; nothing checks that
   the count only goes up. A one-line grep in `test.yml` would catch a
   accidentally-deleted test file.
-- **Prefers-reduced-motion.** The intro fly-in, the screen shake and the bloom
-  all ignore it today. `matchMedia("(prefers-reduced-motion: reduce)")` is
-  already the pattern used for `(pointer: coarse)` in `src/core/engine.js`.
+- **Prefers-reduced-motion — mostly done (M4).** `src/ui/a11y.js` reads
+  `matchMedia("(prefers-reduced-motion: reduce)")` at startup and uses it as the
+  default for the reduce-motion setting; the intro fly-in, the camera bob, the
+  screen shake and the CSS animations now respect it. **Still open:** bloom,
+  the lightning flash (no flash-rate cap) and the weather particles ignore it.
+  See `docs/accessibility.md` §3.7.
 - **`test/terrain.test.js` is 31 lines.** It covers `terrainHeight()` but not
   the heightfield collider built from it in `main.js` — the one pair that must
   agree (see `ARCHITECTURE.md`, rule 7).

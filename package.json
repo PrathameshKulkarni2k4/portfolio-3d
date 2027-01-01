@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test test/",
     "test:watch": "node --test --watch test/",
-    "test:browser": "node --test scripts/smoke.browser.test.js"
+    "test:browser": "node --test scripts/smoke.browser.test.js",
+    "check:budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.14.0",

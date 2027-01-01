@@ -60,6 +60,7 @@ import { createSave } from "./game/save.js";
 import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
+import { prefersReducedMotion, resolveReduceMotion } from "./ui/a11y.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -1039,13 +1040,26 @@ if (victoryBtn) victoryBtn.addEventListener("click", () => location.reload());
 
 const SETTINGS_KEY = "p3d-settings";
 const settings = { sens: 1, reduceMotion: false, bigText: false };
+let storedSettings = {};
 {
   try {
-    Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
+    storedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {};
   } catch {
     /* ignore */
   }
 }
+Object.assign(settings, storedSettings);
+
+// The OS-level "reduce motion" preference is the default for our own setting,
+// so a player who never opens the help panel still gets the calmer camera.
+// An explicit choice on the checkbox always wins (resolveReduceMotion), and
+// while the value is still the OS default it is not written to localStorage,
+// so flipping the OS switch later still takes effect.
+let motionFromSystem = typeof storedSettings.reduceMotion !== "boolean";
+settings.reduceMotion = resolveReduceMotion(
+  storedSettings.reduceMotion,
+  prefersReducedMotion(window)
+);
 
 const sensEl = document.getElementById("set-sens");
 const motionEl = document.getElementById("set-motion");
@@ -1058,7 +1072,9 @@ function applySettings() {
   if (motionEl) motionEl.checked = !!settings.reduceMotion;
   if (bigEl) bigEl.checked = !!settings.bigText;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    const toSave = { ...settings };
+    if (motionFromSystem) delete toSave.reduceMotion;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(toSave));
   } catch {
     /* ignore */
   }
@@ -1073,6 +1089,7 @@ if (sensEl) {
 if (motionEl) {
   motionEl.addEventListener("change", () => {
     settings.reduceMotion = motionEl.checked;
+    motionFromSystem = false; // the player has now made the choice themselves
     applySettings();
   });
 }
