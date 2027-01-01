@@ -22,6 +22,7 @@ export function createLoop(state, deps) {
     updateBirds,
     updateSecret,
     updateNotes,
+    updateWick,
     updateChase,
     drawMinimap,
     updateMarker,
@@ -163,6 +164,7 @@ function animate() {
   updateBirds(dt, clock.elapsedTime);
   updateSecret(dt, clock.elapsedTime);
   updateNotes(dt, clock.elapsedTime);
+  if (updateWick) updateWick(dt);
   updateChase(dt);
   ghost.record(dt);
   ghost.replay();

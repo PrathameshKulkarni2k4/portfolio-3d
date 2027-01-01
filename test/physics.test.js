@@ -22,6 +22,10 @@ function makeRAPIER() {
       d.mass = m;
       return d;
     };
+    d.setRotation = (q) => {
+      d.rotation = q;
+      return d;
+    };
     return d;
   };
 
@@ -85,6 +89,7 @@ function makeRAPIER() {
       heightfield: (n, m, heights, scale) =>
         colliderDesc("heightfield", [n, m, heights, scale]),
       cylinder: (hh, r) => colliderDesc("cylinder", [hh, r]),
+      trimesh: (vertices, indices) => colliderDesc("trimesh", [vertices, indices]),
       capsule: (hh, r) => colliderDesc("capsule", [hh, r]),
     },
     RigidBodyDesc: {
@@ -207,4 +212,37 @@ test("createPhysics returns the handles main.js assigns onto state", () => {
   for (const key of ["world", "playerBody", "playerCollider", "charCtrl", "carBody", "EYE"]) {
     assert.ok(key in mod, `${key} is returned`);
   }
+});
+
+/* ------------------------------------------------------------------ */
+/* Volume 2's districts: authored geometry, built here (rule 6)        */
+/* ------------------------------------------------------------------ */
+
+test("the lane's colliders are built: trimesh, cuboid with a yaw, cylinder", () => {
+  const { RAPIER, calls } = makeRAPIER();
+  const laneColliders = [
+    {
+      kind: "trimesh",
+      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 2]),
+    },
+    { kind: "cuboid", hx: 2, hy: 3, hz: 0.5, x: 4, y: 3, z: -2, yaw: Math.PI / 2 },
+    { kind: "cylinder", radius: 0.18, halfHeight: 1.6, x: 1, y: 3.6, z: 1 },
+  ];
+  createPhysics({ RAPIER, terrainHeight, buildings: [], carStart: CAR_START, laneColliders });
+
+  const built = calls.colliders.map((c) => c.desc);
+  const mesh = built.find((d) => d.kind === "trimesh");
+  assert.ok(mesh, "no trimesh collider was built for the lane");
+  assert.equal(mesh.args[1].length, 3);
+
+  const box = built.find((d) => d.kind === "cuboid" && d.translation?.[0] === 4);
+  assert.deepEqual(box.args, [2, 3, 0.5]);
+  assert.deepEqual(box.translation, [4, 3, -2]);
+  assert.ok(Math.abs(box.rotation.w - Math.cos(Math.PI / 4)) < 1e-9, "the wall was not turned by its yaw");
+  assert.ok(Math.abs(box.rotation.y - Math.sin(Math.PI / 4)) < 1e-9);
+
+  const post = built.find((d) => d.kind === "cylinder" && d.args[1] === 0.18);
+  assert.ok(post, "the lamp post got no cylinder collider");
+  assert.deepEqual(post.args, [1.6, 0.18]);
 });
