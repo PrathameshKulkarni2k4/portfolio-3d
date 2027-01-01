@@ -59,8 +59,9 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 4 — Systems and Balance (~110 pp) — an input for the next district
 
-- [ ] **V4.1 The six powers** — jump, dash, repulsor blast, portal hop, car
+- [x] **V4.1 The six powers** — jump, dash, repulsor blast, portal hop, car
       boost, the gate: rule, numbers from the code, feel spec, acceptance test.
+      `docs/volumes/v4-1-the-six-powers.md`.
 - [ ] **V4.2 The sentinel and the storm chaser** — phases, health, damage
       numbers, spawn and safe-zone rules, tuning tables.
 - [ ] **V4.3 The ghost and the time-trial** — recording rate, save shape,
