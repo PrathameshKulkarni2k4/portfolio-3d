@@ -28,7 +28,7 @@ function makeCarBody() {
   };
 }
 
-function makeLoop({ dt = 1 / 60, weather = 0 } = {}) {
+function makeLoop({ dt = 1 / 60, weather = 0, reduceMotion = false } = {}) {
   const state = createState();
   // the loop destructures its deps once, so anything a test wants to change
   // mid-run has to go through a flag the dep closure reads
@@ -133,7 +133,7 @@ function makeLoop({ dt = 1 / 60, weather = 0 } = {}) {
     ghost: { record: () => {}, replay: () => {} },
     driveCar: () => (calls.driven += 1),
     syncCarMesh: () => (calls.synced += 1),
-    settings: { reduceMotion: false },
+    settings: { reduceMotion },
     skyState,
     sky,
     hemi,
@@ -184,6 +184,26 @@ test("the fly-in starts high above the plaza and comes down", () => {
   // the first frame is still almost at the opening shot (46, 30, 58)
   assert.ok(state.camera.position.x > 40, `x = ${state.camera.position.x}`);
   assert.ok(state.camera.position.y > 25, `y = ${state.camera.position.y}`);
+});
+
+// M4: the fly-in is motion, so it respects the reduce-motion setting — which
+// main.js now defaults from prefers-reduced-motion at startup
+test("reduce motion skips the intro fly-in", () => {
+  const { state, loop } = makeLoop({ dt: 1 / 60, reduceMotion: true });
+  state.introT = INTRO_LEN;
+  loop.animate();
+  assert.equal(state.introT, 0, "the intro should be cancelled outright");
+  assert.ok(
+    state.camera.position.y < 25,
+    `the camera should not have flown up, y = ${state.camera.position.y}`
+  );
+});
+
+test("the intro still plays when reduce motion is off", () => {
+  const { state, loop } = makeLoop({ dt: 1 / 60, reduceMotion: false });
+  state.introT = INTRO_LEN;
+  loop.animate();
+  assert.ok(state.introT > 0, "the intro timer should still be running");
 });
 
 test("a frame calls every updater once and renders once", () => {

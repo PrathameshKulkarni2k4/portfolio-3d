@@ -1,7 +1,7 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 21 source modules under `src/`, 14 test
-files under `test/`, one browser smoke test under `scripts/`.
+A Vite + three.js 3D portfolio game. 24 source modules under `src/`, 17 test
+files under `test/`, one browser smoke test and one budget check under `scripts/`.
 
 ```
 src/
@@ -12,7 +12,7 @@ src/
   game/                state, hero, car, loop, ghost, game, lamps
   world/               city, props, sky, terrain, camp, notes, weather
   ui/                  controls, interaction, overlays
-test/                  14 files, 166 node:test cases
+test/                  17 files, 203 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -248,7 +248,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 166.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 203.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:
@@ -261,7 +261,9 @@ Run through this on every pull request.
 
 **Pipeline**
 - [ ] `package.json` scripts are still `dev`, `build`, `preview`, `test`,
-      `test:watch`, `test:browser` — CI calls them by name.
+      `test:watch`, `test:browser`, `check:budget` — CI calls them by name.
+- [ ] The JS bundle is still inside the gzip budget: `npm run build &&
+      npm run check:budget` (1,000,000 bytes; see `docs/perf.md`).
 - [ ] No new secret is referenced in a workflow without being added to the
       repo's Actions secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`,
       `VERCEL_PROJECT_ID` are the three in use).

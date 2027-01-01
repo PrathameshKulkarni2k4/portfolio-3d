@@ -171,7 +171,10 @@ function animate() {
   capeUniforms.uSpeed.value = Math.min(1, state.heroSpeed / 9);
   cinematicCamera(dt);
 
-  // a short fly-in over the ruins when the run starts
+  // a short fly-in over the ruins when the run starts. With reduced motion on
+  // it is skipped outright: the follow camera below eases in from wherever the
+  // camera already is, so nothing jumps.
+  if (state.introT > 0 && settings.reduceMotion) state.introT = 0;
   if (state.introT > 0) {
     state.introT -= dt;
     const k = Math.min(1, 1 - state.introT / INTRO_LEN);
