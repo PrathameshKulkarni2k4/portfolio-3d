@@ -21,9 +21,8 @@ import { fileURLToPath } from "node:url";
 
 // The budget, in bytes of gzip output for ALL .js files under dist/assets.
 // Set from the measured build on 2027-01-02: 960,618 bytes (960.62 kB) for
-// dist/assets/index-*.js; after Lamplighter's Lane it measures 966,944 bytes
-// (966.94 kB). The budget is a round 1,000,000 bytes — about 3% of headroom
-// over today's number, so a normal change passes and a new
+// dist/assets/index-*.js. The budget is a round 1,000,000 bytes — about 4%
+// of headroom over today's number, so a normal change passes and a new
 // three.js example module or a second physics engine does not.
 // Stated again in docs/perf.md — keep the two in sync.
 export const JS_GZIP_BUDGET_BYTES = 1_000_000;

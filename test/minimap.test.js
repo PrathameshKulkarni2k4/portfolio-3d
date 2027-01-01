@@ -90,6 +90,7 @@ function build(over = {}) {
     isSentinelActive: () => !!over.sentinelActive,
     getPlayer: () => ({ translation: () => player }),
     getCarBody: () => ({ translation: () => carPos }),
+    getLane: () => over.lane ?? null,
   });
   return { mod, state, camera, player, carPos, sentinel };
 }
@@ -202,4 +203,28 @@ test("a target behind the camera sends the marker to the edge of the screen", ()
   assert.equal(markerEl.classList.contains("onscreen"), false);
   assert.match(markerArrow.style.transform, /^rotate\(/);
   assert.match(markerEl.style.transform, /^translate\(/);
+});
+
+test("Lamplighter's Lane is drawn clamped to the rim with its name", () => {
+  reset();
+  const { mod } = build({ lane: { gate: { x: -44.34, z: -18.37 } } });
+  mod.drawMinimap();
+  // the one stone plus the lane's dot, on top of the four stations
+  assert.equal(drawn.arcs.length, STATIONS.length + 2, "the lane dot is missing from the map");
+  const dot = drawn.arcs[drawn.arcs.length - 1];
+  // clamped: the dot sits on the rim of the map, not off its edge
+  const dist = Math.hypot(dot[0] - 150, dot[1] - 150);
+  assert.ok(dist <= 150 - 300 * 0.09 + 0.01, `the lane dot is ${dist} from the centre`);
+  assert.ok(
+    drawn.labels.some((l) => l[0] === "LANE"),
+    "the lane is drawn with no name"
+  );
+});
+
+test("with no lane wired in, the map draws as before", () => {
+  reset();
+  const { mod } = build();
+  mod.drawMinimap();
+  assert.equal(drawn.arcs.length, STATIONS.length + 1, "only the stations and the stone");
+  assert.equal(drawn.labels.some((l) => l[0] === "LANE"), false);
 });

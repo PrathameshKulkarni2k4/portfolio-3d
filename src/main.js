@@ -338,7 +338,7 @@ const wick = createWick(scene, {
   extinguishAll,
   sfx,
 });
-const { updateWick, beginPlant } = wick;
+const { updateWick, beginPlant, drawOil } = wick;
 
 /* ------------------------------------------------------------------ */
 /* Game: stones, powers, patrols, the sentinel, the timer              */
@@ -421,6 +421,7 @@ const controlsMod = createControls({
   setWeather,
   placeLamp,
   beginPlant,
+  drawOil,
   blast,
   portalHop,
   jump,
@@ -448,6 +449,7 @@ const minimap = createMinimap({
   isSentinelActive,
   getPlayer: () => playerBody,
   getCarBody: () => carBody,
+  getLane: () => lane,
 });
 const { sizeMinimap, drawMinimap, updateMarker } = minimap;
 

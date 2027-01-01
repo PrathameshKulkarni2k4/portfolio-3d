@@ -4,7 +4,9 @@
 // 45 s and holds a 7.0-unit radius of light, and the shadow volumes in the lane
 // advance at 1.2 u/s unless a lit lamp is inside their radius. A shadow front
 // that touches the player costs 5 oil and pushes them 3 units away; at 0 oil
-// the player is snuffed and respawns at the Wicket Gate with 20 oil.
+// the player is snuffed and respawns at the Wicket Gate with 20 oil. Oil is
+// drawn at the lane's three wick fonts: 20 on a key press (3 s lockout) and
+// 0.5 a second just for standing at one.
 //
 // The lamp meshes, the burn timer and the dimming all live in game/lamps.js —
 // this module asks for a lamp through the `buildLamp` dep rather than making
@@ -12,8 +14,31 @@
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
-import { LANE, WICK } from "../config.js";
+import { LANE, WICK, FIRST_STEPS, inLaneWedge } from "../config.js";
 import { LANE_LORE } from "../content.js";
+
+/* ------------------------------------------------------------------------- */
+/* the two pure rules, exported so the tests can drive them on their own     */
+/* ------------------------------------------------------------------------- */
+
+// the light the lamps throw over one shadow volume: a volume whose origin sits
+// inside any lit lamp's radius is being pushed back, one that is not is being
+// swallowed. `lamps` is any list of { x, z, lit }.
+export function volumeLit(lamps, x, z, radius = WICK.lampRadius) {
+  for (const l of lamps) {
+    if (!l || l.lit === false) continue;
+    if (Math.hypot(l.x - x, l.z - z) < radius) return true;
+  }
+  return false;
+}
+
+// one frame of a shadow front: it recedes at 2.0 u/s under a lit lamp and
+// advances at 1.2 u/s in the dark, never below 0 and never past the cap
+// `volumeMaxFront` — the lane's own length is the only real limit.
+export function stepFront(front, dt, lit) {
+  const next = lit ? front - WICK.shadowRecede * dt : front + WICK.shadowAdvance * dt;
+  return Math.max(0, Math.min(WICK.volumeMaxFront, next));
+}
 
 export function createWick(scene, deps) {
   const { state, getPlayer, lane, buildLamp, updateLamps, extinguishAll, sfx } = deps;
@@ -22,9 +47,11 @@ export function createWick(scene, deps) {
   const notePanel = document.getElementById("note-panel");
   const noteTitle = document.getElementById("note-title");
   const noteText = document.getElementById("note-text");
+  const promptEl = document.getElementById("prompt");
 
   const padY = lane.padY;
   const posts = lane.posts.map((p) => ({ ...p, lit: false, lamp: null }));
+  const fonts = lane.fonts || [];
   const planted = [];
 
   let oil = WICK.startOil;
@@ -34,8 +61,10 @@ export function createWick(scene, deps) {
   let snuffT = 0;
   let push = null;
   let hitCool = 0;
+  let refillCool = 0;
   let loreT = 0;
   let loreShown = false;
+  let hinted = false;
 
   /* ------------------------------------------------------------------ */
   /* oil — the only number in the district                               */
@@ -104,12 +133,50 @@ export function createWick(scene, deps) {
     v.g.visible = v.front > 0.01;
   }
 
+  // the volume's front recedes while a lit lamp stands inside its radius
   function litLampNear(x, z, radius) {
-    for (const lamp of planted) {
-      if (!lamp || lamp.lit === false) continue;
-      if (Math.hypot(lamp.x - x, lamp.z - z) < radius) return true;
+    return volumeLit(planted, x, z, radius);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* the wick fonts: the only place oil comes from                       */
+  /* ------------------------------------------------------------------ */
+
+  function nearestFont(pt) {
+    let best = null;
+    let bd = WICK.refillRange;
+    for (const f of fonts) {
+      const d = Math.hypot(pt.x - f.x, pt.z - f.z);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
     }
-    return false;
+    return best;
+  }
+
+  // the draw: a key press at a wick font adds 20 oil, then locks out for 3 s
+  function drawOil() {
+    if (refillCool > 0 || snuffT > 0 || state?.driving) return false;
+    const font = nearestFont(getPlayer().translation());
+    if (!font) return false;
+    if (oil >= WICK.oilCap) return false;
+    refillCool = WICK.refillCooldown;
+    addOil(WICK.refillAmount);
+    if (sfx?.pickup) sfx.pickup();
+    return true;
+  }
+
+  // the drip: standing at a wick font fills the reserve slowly, no key needed
+  function drip(dt) {
+    if (!fonts.length || oil >= WICK.oilCap) return;
+    const pt = getPlayer().translation();
+    for (const f of fonts) {
+      if (Math.hypot(pt.x - f.x, pt.z - f.z) <= WICK.dripRange) {
+        addOil(WICK.dripRate * dt);
+        return;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -156,6 +223,7 @@ export function createWick(scene, deps) {
       distance: 14,
     });
     planted.push(post.lamp);
+    hinted = true; // the first lamp is lit: the lane's first-step hint is done
     if (sfx?.ignite) sfx.ignite();
     else if (sfx?.pickup) sfx.pickup();
   }
@@ -227,6 +295,31 @@ export function createWick(scene, deps) {
   }
 
   /* ------------------------------------------------------------------ */
+  /* the prompt: what E does here, and where the lane is                 */
+  /* ------------------------------------------------------------------ */
+
+  // loop.js writes the prompt for stations and the car before this runs, so
+  // anything written here wins for the frame; when the lane has nothing to
+  // say it leaves the element alone rather than hiding what the loop wrote
+  function updatePrompt() {
+    if (!promptEl || state?.driving || state?.nearStation || state?.nearCar) return;
+    const pt = getPlayer().translation();
+    const font = nearestFont(pt);
+    const post = nearestPost(pt);
+    let text = null;
+    if (font) text = `E — draw oil at the wick font`;
+    else if (post) {
+      text =
+        oil >= WICK.plantCost
+          ? `E — light this post (${WICK.plantCost} oil)`
+          : `No oil — draw some at a wick font`;
+    } else if (!hinted && inLaneWedge(pt.x, pt.z)) text = FIRST_STEPS.lane;
+    if (!text) return;
+    promptEl.textContent = text;
+    promptEl.classList.remove("hidden");
+  }
+
+  /* ------------------------------------------------------------------ */
   /* the frame tick                                                      */
   /* ------------------------------------------------------------------ */
 
@@ -240,6 +333,8 @@ export function createWick(scene, deps) {
         completePlant();
       }
     }
+
+    if (refillCool > 0) refillCool -= dt;
 
     if (push) {
       const step = Math.min(dt, push.t);
@@ -260,11 +355,7 @@ export function createWick(scene, deps) {
     }
 
     for (const v of volumes) {
-      if (litLampNear(v.x, v.z, WICK.lampRadius)) {
-        v.front = Math.max(0, v.front - WICK.shadowRecede * dt);
-      } else {
-        v.front = Math.min(WICK.volumeMaxFront, v.front + WICK.shadowAdvance * dt);
-      }
+      v.front = stepFront(v.front, dt, litLampNear(v.x, v.z));
       placeVolume(v);
 
       if (snuffT > 0 || v.front <= 0.01) continue;
@@ -276,10 +367,15 @@ export function createWick(scene, deps) {
       }
     }
 
-    // out of oil: a 1.0 s fade, then the gate and 20 oil
+    // out of oil: a 1.0 s fade, then the gate and 20 oil. This is read before
+    // the drip, so standing at a font with an empty reserve still snuffs you
+    // rather than rescuing you a hundredth of an oil at a time
     if (oil <= 0 && snuffT <= 0) snuffT = WICK.snuffTime;
 
+    drip(dt);
+
     updateLore(dt);
+    updatePrompt();
     return oil;
   }
 
@@ -288,6 +384,7 @@ export function createWick(scene, deps) {
   return {
     update,
     beginPlant,
+    drawOil,
     addOil,
     getOil: () => oil,
     get oil() {
@@ -297,6 +394,7 @@ export function createWick(scene, deps) {
       return snuffT > 0;
     },
     posts,
+    fonts,
     planted,
     volumes,
   };
