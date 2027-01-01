@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  32 files, 329 node:test cases
+test/                  33 files, 329 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
