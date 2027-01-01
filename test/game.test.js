@@ -565,6 +565,23 @@ test("restoring a finished run re-opens the gate and wakes the sentinel", () => 
   );
 });
 
+// the acceptance case for the save: read a note, reload, the note is still read
+test("a collected note is still collected after a reload", () => {
+  const first = makeGame();
+  first.noteItems[2].taken = true;
+  first.gameMod.saveProgress();
+
+  const second = makeGame();
+  assert.equal(second.noteItems[2].taken, true, "the note came back after a reload");
+  assert.equal(second.noteItems[2].group.visible, false, "the collected note is visible again");
+  assert.equal(second.noteItems[0].taken, false, "a note nobody read was marked read");
+  assert.equal(
+    second.noteItems.filter((n) => n.taken).length,
+    1,
+    "the reload changed how many notes were read"
+  );
+});
+
 test("a corrupt or missing save is ignored", () => {
   store.set(SAVE_KEY, "{not json");
   assert.doesNotThrow(() => makeGame());
