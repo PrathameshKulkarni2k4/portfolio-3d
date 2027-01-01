@@ -54,7 +54,7 @@ passes, and the behaviour can be seen in the game.
       (docs/volumes or the Volume 2 PDF). Acceptance: walking out to wedge 4
       shows the lane, planting a lamp pushes the dark back, and the oil counter
       is visible.
-- [ ] **C1 Deterministic run replay** — seed + input log reproduces a run,
+- [x] **C1 Deterministic run replay** — seed + input log reproduces a run,
       addressable by URL. Touches loop.js, state.js, controls.js.
 
 ## Volume 4 — Systems and Balance (~110 pp) — an input for the next district
