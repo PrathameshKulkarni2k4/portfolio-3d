@@ -335,7 +335,6 @@ export function createWick(scene, deps) {
     }
 
     if (refillCool > 0) refillCool -= dt;
-    drip(dt);
 
     if (push) {
       const step = Math.min(dt, push.t);
@@ -368,8 +367,12 @@ export function createWick(scene, deps) {
       }
     }
 
-    // out of oil: a 1.0 s fade, then the gate and 20 oil
+    // out of oil: a 1.0 s fade, then the gate and 20 oil. This is read before
+    // the drip, so standing at a font with an empty reserve still snuffs you
+    // rather than rescuing you a hundredth of an oil at a time
     if (oil <= 0 && snuffT <= 0) snuffT = WICK.snuffTime;
+
+    drip(dt);
 
     updateLore(dt);
     updatePrompt();

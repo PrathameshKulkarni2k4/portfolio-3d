@@ -523,3 +523,13 @@ test("the prompt is left alone while a station or the car has it", () => {
   quiet.wick.update(0.05);
   assert.equal(element("prompt").textContent, "", "the lane wrote a prompt out in the plaza");
 });
+
+test("an empty reserve is snuffed even while standing at a wick font", () => {
+  const { wick, player } = withFonts();
+  player.x = 4;
+  player.z = 4;
+  wick.addOil(-60); // the reserve is empty
+  assert.equal(wick.getOil(), 0);
+  wick.update(0.05);
+  assert.equal(wick.snuffed, true, "the drip rescued an empty reserve from the snuff");
+});
