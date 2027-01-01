@@ -97,3 +97,58 @@ test("reset clears the recording so the next run starts empty", () => {
   ghost.saveBest(1);
   assert.deepEqual(JSON.parse(localStorage.getItem("p3d-ghost")).frames, []);
 });
+
+// the run blob is versioned now: a blob from another build is simply no ghost
+test("a ghost blob without the current version is ignored", () => {
+  const scene = new THREE.Scene();
+  const game = { started: true, finished: false, startAt: performance.now() - 500 };
+  const player = { x: 0, y: 1, z: 0 };
+
+  // an unversioned blob (the shape the old build wrote) with a live frame list
+  localStorage.setItem(
+    "p3d-ghost",
+    JSON.stringify({ time: 1000, frames: [{ t: 0, x: 0, y: 0, z: 0 }, { t: 10, x: 1, y: 0, z: 1 }] })
+  );
+
+  const ghost = createGhost(scene, {
+    getGame: () => game,
+    getPlayer: () => ({ translation: () => player }),
+  });
+  const group = scene.children.find((c) => c.type === "Group");
+
+  ghost.replay();
+  assert.equal(group.visible, false, "an old, unversioned ghost run was replayed");
+
+  // the same frames with the version on them do replay
+  localStorage.setItem(
+    "p3d-ghost",
+    JSON.stringify({
+      version: 1,
+      time: 1000,
+      frames: [{ t: 0, x: 0, y: 0, z: 0 }, { t: 10, x: 1, y: 0, z: 1 }],
+    })
+  );
+  const ghost2 = createGhost(scene, {
+    getGame: () => game,
+    getPlayer: () => ({ translation: () => player }),
+  });
+  const group2 = scene.children.filter((c) => c.type === "Group").at(-1);
+  ghost2.replay();
+  assert.equal(group2.visible, true, "a versioned ghost run did not replay");
+});
+
+test("a corrupt ghost blob is no ghost, and never throws", () => {
+  localStorage.setItem("p3d-ghost", "{not json");
+  const scene = new THREE.Scene();
+  const game = { started: true, finished: false, startAt: performance.now() };
+  let ghost;
+  assert.doesNotThrow(() => {
+    ghost = createGhost(scene, {
+      getGame: () => game,
+      getPlayer: () => ({ translation: () => ({ x: 0, y: 1, z: 0 }) }),
+    });
+  });
+  const group = scene.children.find((c) => c.type === "Group");
+  ghost.replay();
+  assert.equal(group.visible, false);
+});

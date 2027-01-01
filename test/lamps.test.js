@@ -30,8 +30,20 @@ globalThis.document = {
 
 const { createLamps } = await import("../src/game/lamps.js");
 const { createState } = await import("../src/game/state.js");
+const { createSave } = await import("../src/game/save.js");
 
-function makeLamps() {
+// Node has no localStorage — the save store is handed a plain map
+function fakeStorage() {
+  const map = new Map();
+  return {
+    map,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => void map.set(k, String(v)),
+    removeItem: (k) => void map.delete(k),
+  };
+}
+
+function makeLamps(extraDeps = {}) {
   const scene = new THREE.Scene();
   const state = createState();
   const player = { x: 0, y: 1.1, z: 0 };
@@ -44,6 +56,7 @@ function makeLamps() {
     addLightPool: (x, z, color, radius, strength) =>
       void calls.pools.push({ x, z, color, radius, strength }),
     sfx: { pickup: () => void calls.pickup++ },
+    ...extraDeps,
   });
 
   return { mod, scene, state, player, calls };
@@ -186,4 +199,69 @@ test("no planting while you are driving", () => {
   state.driving = false;
   mod.placeLamp();
   assert.equal(mod.placedLamps.length, 1);
+});
+
+/* ------------------------------------------------------------------ */
+/* the lamps survive a reload                                          */
+/* ------------------------------------------------------------------ */
+
+test("lamps planted before a reload are still standing after it", () => {
+  const storage = fakeStorage();
+
+  const first = makeLamps({ save: createSave({ storage }) });
+  first.player.x = 6;
+  first.player.z = 8;
+  first.mod.placeLamp();
+  first.player.x = 20;
+  first.player.z = 0;
+  first.mod.placeLamp();
+  assert.equal(first.mod.placedLamps.length, 2);
+
+  // a reload: a fresh module over the same storage
+  const second = makeLamps({ save: createSave({ storage }) });
+  assert.equal(second.mod.placedLamps.length, 2, "the planted lamps did not come back");
+  assert.deepEqual(
+    second.mod.placedLamps.map((l) => [l.x, l.z]),
+    [
+      [6, 8],
+      [20, 0],
+    ]
+  );
+
+  // the meshes and the lights are rebuilt, not just the numbers
+  for (const lamp of second.mod.placedLamps) {
+    assert.ok(second.scene.children.includes(lamp.g), "a restored lamp has no post in the scene");
+    assert.ok(second.scene.children.includes(lamp.light), "a restored lamp has no light");
+    assert.equal(lamp.g.position.y, terrainHeight(lamp.x, lamp.z), "a restored lamp floats");
+  }
+  assert.equal(second.calls.pools.length, 2, "the restored lamps laid no light pool");
+  assert.equal(second.calls.pickup, 0, "restoring a lamp clicked");
+
+  // and the two you spent stay spent: one is left, not three
+  assert.equal(element("stat-lamps").textContent, "1");
+  second.player.x = 40;
+  second.mod.placeLamp();
+  assert.equal(second.mod.placedLamps.length, 3);
+  second.player.x = 60;
+  second.mod.placeLamp();
+  assert.equal(second.mod.placedLamps.length, 3, "a fourth lamp was planted after a restore");
+});
+
+test("a fresh profile still starts with three lamps and an empty counter", () => {
+  const storage = fakeStorage();
+  const { mod } = makeLamps({ save: createSave({ storage }) });
+  assert.deepEqual(mod.placedLamps, []);
+  assert.equal(element("stat-lamps").textContent, "", "the counter was written with nothing planted");
+  assert.equal(storage.map.size, 0, "merely booting wrote a save");
+});
+
+test("a corrupt lamp list is ignored, not trusted", () => {
+  const storage = fakeStorage();
+  storage.setItem(
+    "p3d-save",
+    JSON.stringify({ version: 2, stones: [], notes: [], lamps: [{ x: "a", z: 1 }, null], best: 0 })
+  );
+  const { mod } = makeLamps({ save: createSave({ storage }) });
+  assert.deepEqual(mod.placedLamps, []);
+  assert.equal(element("stat-lamps").textContent, "");
 });

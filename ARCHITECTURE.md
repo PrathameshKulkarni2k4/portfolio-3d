@@ -1,22 +1,22 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 33 source modules under `src/`, 26 test
+A Vite + three.js 3D portfolio game. 34 source modules under `src/`, 28 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              528 lines — the only wiring file
+  main.js              539 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
   core/stage.js        the accent lights + the one-off shadow pass
   core/physics.js      the Rapier world: colliders, bodies, character controller
-  game/                state, hero, car, loop, ghost, game, lamps
+  game/                state, hero, car, loop, ghost, game, lamps, save
   world/               city, props, sky, terrain, camp, notes, weather,
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  26 files, 243 node:test cases
+test/                  28 files, 268 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -136,6 +136,7 @@ it actually gets run on every edit. CI runs both (`test.yml`).
 | --- | --- | --- |
 | A new project / stat / skill chip on a station | `src/config.js`, the `STATIONS` array's `html` | Station copy is content, not code. No rebuild of logic needed. |
 | A new constant, tuning value or seeded random | `src/config.js` (`mulberry32`, `worldRng`, `worldSeed`, `POWERS`, `WEATHERS`) | Leaf module, importable anywhere. |
+| Something that should survive a reload (a pickup, a score, a placed thing) | a field in the save blob in `src/game/save.js`, written through the `save` store handed in as a dep | One versioned key, one safe parse, one write path; `main.js` hands the same store to `createGame` and `createLamps`. |
 | A new animated thing in the world (a prop, a ruin, a sky effect) | a new `src/world/*.js` exporting `createX(scene, deps)`, instantiated from `main.js` | World modules take a scene and return handles; `main.js` decides where they go. |
 | Something the player can do (a power, a pickup, a score, a timer) | `src/game/game.js` | That module already owns stones, powers, patrols, the sentinel and the timer. |
 | A new per-frame update (camera, drift, an animation tick) | the `update*` function in `src/game/loop.js`, wired in through `deps` from `main.js` | The loop is the only frame tick; the tick is not duplicated elsewhere. |
@@ -264,7 +265,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 243.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 268.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:

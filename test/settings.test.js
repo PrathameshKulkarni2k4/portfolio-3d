@@ -84,11 +84,12 @@ const { createSettings } = await import("../src/ui/settings.js");
 
 function build(over = {}) {
   const controls = { pointerSpeed: 1 };
-  const shots = { rendered: 0, toDataURL: 0 };
+  const shots = { rendered: 0, toDataURL: 0, cleared: 0 };
   const mod = createSettings({
     getControls: () => controls,
     composer: { render: () => void shots.rendered++ },
     canvas: { toDataURL: () => (shots.toDataURL++, "data:image/png;base64,AAAA") },
+    clearSave: () => void shots.cleared++,
     ...over,
   });
   return { mod, controls, shots };
@@ -181,11 +182,12 @@ test("the screenshot button renders a frame and clicks a download link", () => {
   assert.equal(a.clicked, true);
 });
 
-test("the reset button reloads the page", () => {
+test("the reset button clears the save and reloads the page", () => {
   clearStore();
-  build();
+  const { shots } = build();
   const before = calls.reload;
   resetBtn.dispatch("click");
+  assert.ok(shots.cleared > 0, "the save store was asked to clear");
   assert.ok(calls.reload > before, "the page was asked to reload");
 });
 

@@ -1,35 +1,28 @@
 // ---------------------------------------------------------------------------
 // Lamps you can plant to light a dark corner: three of them, placed where you
-// stand. createLamps(scene, deps) keeps the count and the placed list.
+// stand. createLamps(scene, deps) keeps the count and the placed list, and
+// writes the spots into the save store so the lamps are still standing after a
+// reload.
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
 
 export function createLamps(scene, deps) {
-  const { state, getPlayer, terrainHeight, addLightPool, sfx } = deps;
+  const { state, getPlayer, terrainHeight, addLightPool, sfx, save } = deps;
 
   /* ------------------------------------------------------------------ */
   /* Lamps you can plant to light a dark corner                          */
   /* ------------------------------------------------------------------ */
 
-  let lampsLeft = 3;
+  const MAX_LAMPS = 3;
+
+  let lampsLeft = MAX_LAMPS;
   const placedLamps = [];
   const lampStatEl = document.getElementById("stat-lamps");
 
-  function placeLamp() {
-    if (lampsLeft <= 0 || state.driving) return;
-    const pt = getPlayer().translation();
-
-    // don't stack two on the same spot
-    for (const l of placedLamps) {
-      if (Math.hypot(l.x - pt.x, l.z - pt.z) < 3) return;
-    }
-
-    lampsLeft -= 1;
-    if (lampStatEl) lampStatEl.textContent = String(lampsLeft);
-
-    const x = pt.x;
-    const z = pt.z;
+  // build one lamp post at a world spot — the mesh, the point light and the
+  // pool on the ground. Used both for a fresh planting and for a restore.
+  function buildLamp(x, z) {
     const y = terrainHeight(x, z);
 
     const g = new THREE.Group();
@@ -61,6 +54,39 @@ export function createLamps(scene, deps) {
     addLightPool(x, z, 0xffd9a0, 7, 0.3);
 
     placedLamps.push({ x, z, g, light });
+  }
+
+  function writeCounter() {
+    if (lampStatEl) lampStatEl.textContent = String(lampsLeft);
+  }
+
+  function persist() {
+    if (!save) return;
+    save.patch({ lamps: placedLamps.map((l) => ({ x: l.x, z: l.z })) });
+  }
+
+  // the lamps you planted before the reload are still standing
+  if (save && Array.isArray(save.data.lamps)) {
+    for (const l of save.data.lamps.slice(0, MAX_LAMPS)) buildLamp(l.x, l.z);
+    lampsLeft = Math.max(0, MAX_LAMPS - placedLamps.length);
+    // a fresh profile leaves the counter untouched until the first planting
+    if (placedLamps.length > 0) writeCounter();
+  }
+
+  function placeLamp() {
+    if (lampsLeft <= 0 || state.driving) return;
+    const pt = getPlayer().translation();
+
+    // don't stack two on the same spot
+    for (const l of placedLamps) {
+      if (Math.hypot(l.x - pt.x, l.z - pt.z) < 3) return;
+    }
+
+    lampsLeft -= 1;
+    writeCounter();
+
+    buildLamp(pt.x, pt.z);
+    persist();
     sfx.pickup();
   }
 

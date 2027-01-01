@@ -41,14 +41,20 @@ test("every game and world module exports a createX factory", () => {
 
 test("the factories take the scene and their deps, not imported siblings", () => {
   for (const { file, text } of [...world]) {
-    assert.match(text, /export function create[A-Z]\w*\s*\(\s*scene\b/, `${file} does not take scene first`);
+    const m = text.match(/export function create[A-Z]\w*\s*\(([^)]*)\)/);
+    assert.ok(m, `${file} has no createX factory`);
+    // scene first, either positional or destructured (world/props.js)
+    assert.match(m[1].trim(), /^(\{|scene\b)/, `${file} does not take scene first`);
   }
   for (const { file, text } of [...game]) {
-    if (file === "game/state.js") continue; // createState() takes nothing — it makes the state
-    assert.match(
-      text,
-      /export function create[A-Z]\w*\s*\(\s*(state|scene)\b/,
-      `${file} does not take state or scene first`
+    const m = text.match(/export function create[A-Z]\w*\s*\(([^)]*)\)/);
+    assert.ok(m, `${file} has no createX factory`);
+    const first = m[1].split(",")[0].split("=")[0].trim();
+    // createState() takes nothing, createSave(deps) takes deps — neither is
+    // wired to a scene
+    assert.ok(
+      first === "" || /^(state|scene|deps)$/.test(first),
+      `${file} takes ${first || "nothing"} first`
     );
   }
 });

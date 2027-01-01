@@ -64,6 +64,7 @@ import { createCar } from "./game/car.js";
 import { createLoop, INTRO_LEN } from "./game/loop.js";
 import { createWeather } from "./world/weather.js";
 import { createLamps } from "./game/lamps.js";
+import { createSave } from "./game/save.js";
 import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
@@ -206,6 +207,13 @@ const { updateSecret } = createSecret(scene, {
 });
 
 /* ------------------------------------------------------------------ */
+/* The save file: stones, notes, lamps and the best time, one versioned blob   */
+/* in localStorage. Every module that writes progress is handed this store.   */
+/* ------------------------------------------------------------------ */
+
+const save = createSave();
+
+/* ------------------------------------------------------------------ */
 const { noteItems, updateNotes } = createNotes(scene, {
   worldSeed,
   getPlayer: () => playerBody,
@@ -302,6 +310,7 @@ const lamps = createLamps(scene, {
   terrainHeight,
   addLightPool,
   sfx,
+  save,
 });
 const { placeLamp, placedLamps } = lamps;
 
@@ -329,6 +338,7 @@ const gameMod = createGame(scene, {
   getPlayer: () => playerBody,
   getCharCtrl: () => charCtrl,
   getWeather,
+  save,
 });
 const {
   game,
@@ -435,6 +445,7 @@ const { settings } = createSettings({
   getControls: () => controls,
   composer,
   canvas,
+  clearSave: () => save.clear(),
 });
 
 initOverlays({
@@ -499,7 +510,7 @@ const loop = createLoop(state, {
   getLookPitch: controlsMod.getLookPitch,
 });
 
-window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
 
 loop.animate();
 

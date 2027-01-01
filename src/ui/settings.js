@@ -1,15 +1,16 @@
 // ---------------------------------------------------------------------------
 // The accessibility settings panel (sensitivity, reduced motion, big text),
-// the "save a screenshot" button and the "reset progress" button. Everything
-// is kept in localStorage under one key.
+// the "save a screenshot" button and the "reset progress" button. The settings
+// are kept in localStorage under one key; the reset button calls the save
+// store handed in as `clearSave`.
 //
-// DOM-only: the elements are looked up when the factory runs, and the two
-// hooks it needs from the game — the controls and the composer/canvas pair —
-// come in as deps.
+// DOM-only: the elements are looked up when the factory runs, and the hooks
+// it needs from the game — the controls, the composer/canvas pair and the
+// save store — come in as deps.
 // ---------------------------------------------------------------------------
 
 export function createSettings(deps = {}) {
-  const { getControls, composer, canvas } = deps;
+  const { getControls, composer, canvas, clearSave } = deps;
 
   const SETTINGS_KEY = "p3d-settings";
   const settings = { sens: 1, reduceMotion: false, bigText: false };
@@ -76,14 +77,9 @@ export function createSettings(deps = {}) {
   const resetBtn = document.getElementById("reset-progress");
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
-      try {
-        // SAVE_KEY is declared inside game/game.js, so this line has always
-        // thrown and the catch has swallowed it; kept verbatim so the button
-        // behaves exactly as it did before the refactor.
-        localStorage.removeItem(SAVE_KEY);
-      } catch {
-        /* ignore */
-      }
+      // the store clears the save, the legacy v1 blob, the old best time and
+      // the ghost run — a wipe really is a wipe
+      if (clearSave) clearSave();
       location.reload();
     });
   }

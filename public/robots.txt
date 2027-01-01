@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://prathameshkulkarni2k4.github.io/portfolio-3d/sitemap.xml
