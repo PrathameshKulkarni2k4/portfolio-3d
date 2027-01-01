@@ -144,7 +144,7 @@ export const FIRST_STEPS = {
 /* city towers that stop at r = 44, and 72 stays well inside the 120    */
 /* half-extent of the ground slab in core/physics.js.                   */
 /*                                                                     */
-/* Height. terrainHeight() over this wedge runs 0.00–3.38, so the pad   */
+/* Height. terrainHeight() over this wedge runs −0.01–3.38, so the pad  */
 /* is cut flat at y = 2.0: just above the ring road at the gate, with a */
 /* 2-unit ramp up to the gate and a retaining verge at r = 70–72 where  */
 /* the hill is higher than the pad.                                     */
