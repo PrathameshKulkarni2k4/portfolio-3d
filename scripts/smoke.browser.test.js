@@ -263,6 +263,48 @@ test("the built game loads in headless chromium with no page errors", { timeout:
     assert.equal(closed.panelHidden, true);
     assert.equal(closed.weather, "Clear", "the weather must still be clear at the end of the run");
 
+    // read mode: the recruiter's door. The button is on the start screen, one
+    // click opens the overlay, and the text comes from the shared data.
+    const readButton = await page.evaluate(() => {
+      const b = document.getElementById("read-btn");
+      return b ? b.textContent.trim() : null;
+    });
+    assert.equal(readButton, "Read the CV", "the start screen has no Read button");
+
+    await page.evaluate(() => document.getElementById("read-btn").click());
+    await page.waitForFunction(
+      () => !document.getElementById("read-mode").classList.contains("hidden"),
+      { timeout: 30000, polling: 100 }
+    );
+    const read = await page.evaluate(() => {
+      const body = document.getElementById("read-body");
+      return {
+        text: body ? body.textContent : "",
+        html: body ? body.innerHTML : "",
+        projects: body ? body.querySelectorAll(".read-project").length : 0,
+        print: !!document.getElementById("read-print"),
+      };
+    });
+    assert.ok(read.text.includes("Prathamesh Kulkarni"), "the read overlay has no name");
+    assert.ok(
+      read.text.includes("prathameshkulkarni22092004@gmail.com"),
+      "the read overlay has no email"
+    );
+    assert.ok(read.projects >= 3, `the read overlay listed ${read.projects} projects`);
+    assert.ok(read.print, "the read overlay has no print button");
+    assert.equal(
+      await page.evaluate(() => document.getElementById("stat-weather").textContent),
+      "Clear",
+      "read mode must not touch the weather"
+    );
+
+    await page.evaluate(() => document.getElementById("read-play").click());
+    await page.waitForFunction(
+      () => document.getElementById("read-mode").classList.contains("hidden"),
+      { timeout: 30000, polling: 100 }
+    );
+    t.diagnostic(`read mode: ${read.projects} project rows, Play closes the overlay`);
+
     // nothing in the panel round trip should have thrown. Closing a panel asks
     // for the pointer back, which headless chromium refuses without a real
     // click — that one rejection is expected and is not a page error.

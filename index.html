@@ -180,7 +180,10 @@
         <p class="sub">
           Full-stack &amp; AI engineer. Walk the ruins, read the four stations.
         </p>
-        <button id="start-btn">Click to enter</button>
+        <div class="start-actions">
+          <button id="start-btn">Click to enter</button>
+          <button id="read-btn" type="button">Read the CV</button>
+        </div>
         <p class="small">WASD to move · mouse to look · E to open a station</p>
         <p class="start-links">
           <a href="https://prathamesh-kulkarni-portfolio.vercel.app" target="_blank" rel="noreferrer">Classic portfolio ↗</a>
@@ -190,6 +193,23 @@
       </div>
     </div>
 
+    <!-- Read mode: the recruiter's door. Plain HTML in a full-screen overlay,
+         filled from the same data as the ruins (src/content.js + src/config.js).
+         Its own tiny entry, so it is readable before the 3D bundle loads. -->
+    <div id="read-mode" class="read-mode hidden" role="dialog" aria-modal="true" aria-label="Read the CV">
+      <div class="read-sheet">
+        <div class="read-bar">
+          <p class="eyebrow">READ MODE · THE RECRUITER'S DOOR</p>
+          <div class="read-actions">
+            <button id="read-print" type="button">Print / save as PDF</button>
+            <button id="read-play" type="button">Play ▶</button>
+          </div>
+        </div>
+        <div id="read-body" class="read-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/ui/readMode.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
