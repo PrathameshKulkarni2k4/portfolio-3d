@@ -3,7 +3,7 @@
 **What this is.** A playable 3D portfolio. You walk a neon plaza in the browser
 and read four stations (About, Projects, Skills, Contact). It is built with
 three.js + Rapier physics (WASM), bundled by Vite, and it is a real codebase:
-6,366 lines across 21 source modules, 3,275 lines of tests in 14 test files,
+6,888 lines across 33 source modules, 4,705 lines of tests in 25 test files,
 plus CI, a browser smoke test and two deploy targets.
 
 **What to click.**
@@ -12,13 +12,13 @@ plus CI, a browser smoke test and two deploy targets.
    (Click the start button, then **WASD** to move, mouse to look, **E** to open
    the station you are standing on, **Esc** to release the cursor, **Shift** to
    sprint.)
-2. **Read the code:** `src/main.js` is the wiring; `src/game/`, `src/world/`,
-   `src/ui/` hold the modules.
+2. **Read the code:** `src/main.js` is the wiring (528 lines); `src/core/`,
+   `src/game/`, `src/world/`, `src/ui/` hold the modules.
 3. **Run the tests** (about 2 seconds, no browser):
 
    ```bash
    npm install
-   npm test        # 166 node:test cases, all passing
+   npm test        # 235 node:test cases, all passing
    ```
 
 4. **Run the slow one** (about a minute, needs a build first):
@@ -38,7 +38,7 @@ plus CI, a browser smoke test and two deploy targets.
    [ARCHITECTURE.md](ARCHITECTURE.md#boundary-rules).
 
 2. **Tests that don't need a browser or a GPU.** `npm test` runs
-   `node --test test/` — **166 cases, 166 pass, 0 fail** on Node 20. No test
+   `node --test test/` — **235 cases, 235 pass, 0 fail** on Node 20. No test
    touches WebGL. Each one hands the module under test a fake `deps` object and
    a stub `document`, and stubs are installed *before* a dynamic
    `await import(...)` so the module sees them at load time. See
