@@ -65,8 +65,9 @@ passes, and the behaviour can be seen in the game.
 - [x] **V4.2 The sentinel and the storm chaser** — phases, health, damage
       numbers, spawn and safe-zone rules, tuning tables.
       `docs/volumes/v4-2-the-sentinel-and-the-storm-chaser.md`.
-- [ ] **V4.3 The ghost and the time-trial** — recording rate, save shape,
+- [x] **V4.3 The ghost and the time-trial** — recording rate, save shape,
       replay rules, the ghost-as-guide idea.
+      `docs/volumes/v4-3-the-ghost-and-the-time-trial.md`.
 - [ ] **V4.4 Collectibles and the economy of time** — stones, notes, lamps,
       what a minute of play should buy, the session-shape table.
 
