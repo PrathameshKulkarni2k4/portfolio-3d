@@ -298,10 +298,14 @@ export function createLane(scene, deps = {}) {
 
     const wall = new THREE.Mesh(
       new THREE.CylinderGeometry(3.5, 3.5, 1.6, 16, 1, true),
-      stoneMat
+      new THREE.MeshStandardMaterial({
+        color: 0x6b6660,
+        roughness: 0.92,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      })
     );
     wall.position.set(well.x, PAD_Y - 0.8, well.z);
-    wall.material.side = THREE.DoubleSide;
     group.add(wall);
 
     for (let i = 0; i < 8; i++) {
