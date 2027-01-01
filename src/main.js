@@ -51,6 +51,7 @@ import { createSecret } from "./world/secret.js";
 import { createGuides } from "./world/guides.js";
 import { createDust } from "./world/dust.js";
 import { createStage, createShadowPass } from "./core/stage.js";
+import { createPhysics } from "./core/physics.js";
 import { createCamp } from "./world/camp.js";
 import { createNotes } from "./world/notes.js";
 import { createGhost } from "./game/ghost.js";
@@ -268,77 +269,22 @@ const hero = createHero(state, {
 await RAPIER.init();
 
 setLoading(85, "Compiling physics…");
-const world = new RAPIER.World({ x: 0, y: -22, z: 0 });
 
-// ground: a flat slab under the plaza ...
-world.createCollider(
-  RAPIER.ColliderDesc.cuboid(120, 0.5, 120).setTranslation(0, -0.5, 0)
-);
-
-// ... and a heightfield for the hills, built from the same terrainHeight()
-{
-  const N = 96;
-  const SIZE = 420;
-  const heights = new Float32Array((N + 1) * (N + 1));
-  for (let j = 0; j <= N; j++) {
-    for (let i = 0; i <= N; i++) {
-      const x = -SIZE / 2 + (i / N) * SIZE;
-      const z = -SIZE / 2 + (j / N) * SIZE;
-      heights[j * (N + 1) + i] = terrainHeight(x, z);
-    }
-  }
-  const hf = RAPIER.ColliderDesc.heightfield(N, N, heights, {
-    x: SIZE,
-    y: 1,
-    z: SIZE,
-  }).setTranslation(0, -0.03, 0);
-  world.createCollider(hf);
-}
-
-// buildings
-for (const b of buildings) {
-  world.createCollider(
-    RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2, b.d / 2).setTranslation(
-      b.x,
-      b.h / 2,
-      b.z
-    )
-  );
-}
-
-// monument collider
-world.createCollider(
-  RAPIER.ColliderDesc.cylinder(5.5, 3.3).setTranslation(0, 5.5, -2)
-);
-
-const playerBody = world.createRigidBody(
-  RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 1.1, 12)
-);
-const playerCollider = world.createCollider(
-  RAPIER.ColliderDesc.capsule(0.6, 0.35),
-  playerBody
-);
-
-const charCtrl = world.createCharacterController(0.05);
-charCtrl.enableAutostep(0.4, 0.2, true);
-charCtrl.enableSnapToGround(0.4);
-charCtrl.setApplyImpulsesToDynamicBodies(true);
-
-const EYE = 0.9;
-
-// the car body: dynamic, rotations locked, yaw set by hand
-const carBody = world.createRigidBody(
-  RAPIER.RigidBodyDesc.dynamic()
-    .setTranslation(car.CAR.start.x, car.CAR.start.y, car.CAR.start.z)
-    .setLinearDamping(0.6)
-    .setAngularDamping(5)
-    .setCcdEnabled(true)
-);
-carBody.lockRotations(true, true);
-world.createCollider(
-  RAPIER.ColliderDesc.cuboid(0.95, 0.45, 2.1).setMass(900),
-  carBody
-);
+// the Rapier world, its colliders and the player/car bodies live in
+// core/physics.js
+const {
+  world,
+  playerBody,
+  playerCollider,
+  charCtrl,
+  carBody,
+  EYE,
+} = createPhysics({
+  RAPIER,
+  terrainHeight,
+  buildings,
+  carStart: car.CAR.start,
+});
 
 Object.assign(state, { world, playerBody, playerCollider, charCtrl, carBody });
 
