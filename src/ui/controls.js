@@ -34,6 +34,10 @@ export function createControls(deps) {
     togglePhoto,
     toggleFullscreen,
     toggleMute,
+    // replay wiring: startRun(seed) begins recording, shareReplay() turns the
+    // run so far into a link. Both are optional so the tests can leave them out
+    startRun,
+    shareReplay,
   } = deps;
 
   const controls = new PointerLockControls(camera, document.body);
@@ -42,6 +46,15 @@ export function createControls(deps) {
   const keys = new Set();
   state.keys = keys;
   window.addEventListener("keydown", (e) => {
+    // Escape is the one key that still works in a replay: it lets you out
+    if (e.code === "Escape") {
+      closePanel();
+      toggleHelp(false);
+      return;
+    }
+    // during a replay the log is the only input, so a live keypress must not
+    // start anything
+    if (state.replay && state.replay.isReplaying && state.replay.isReplaying()) return;
     keys.add(e.code);
     if (e.code === "KeyE") {
       // the Wick Rule's two verbs — both are no-ops unless you are standing at
@@ -49,10 +62,6 @@ export function createControls(deps) {
       if (beginPlant) beginPlant();
       if (drawOil) drawOil();
       tryInteract();
-    }
-    if (e.code === "Escape") {
-      closePanel();
-      toggleHelp(false);
     }
     if (e.code === "KeyH") toggleHelp();
     if (e.code === "KeyG") setWeather(getWeather() + 1);
@@ -67,6 +76,7 @@ export function createControls(deps) {
     if (e.code === "KeyL") placeLamp();
     if (e.code === "KeyF") blast();
     if (e.code === "KeyQ") portalHop();
+    if (e.code === "KeyR" && shareReplay) shareReplay();
     if (e.code === "Space" && !state.driving) jump();
     if (e.code === "ShiftLeft" && !state.driving) dash();
   });
@@ -80,6 +90,9 @@ export function createControls(deps) {
       game.startAt = performance.now();
       state.introT = INTRO_LEN;
       ghost.reset();
+      // the run is recorded from its first fixed step, seeded with the seed the
+      // world was built from
+      if (startRun) startRun();
     }
     if (isTouch) startMobile();
     else controls.lock();
@@ -88,6 +101,15 @@ export function createControls(deps) {
   controls.addEventListener("unlock", () => {
     if (!getPanelOpen() && !state.driving) startEl.classList.remove("hidden");
   });
+
+  // a run opened from a replay link plays itself: no start button to press, no
+  // fly-in, and no pointer lock — the log is the input
+  if (state.replay && state.replay.isReplaying && state.replay.isReplaying()) {
+    game.started = true;
+    game.startAt = performance.now();
+    state.introT = 0;
+    startEl.classList.add("hidden");
+  }
   /* ------------------------------------------------------------------ */
   /* Touch controls (phones)                                             */
   /* ------------------------------------------------------------------ */

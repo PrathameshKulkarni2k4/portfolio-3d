@@ -96,11 +96,15 @@ globalThis.navigator = { getGamepads: () => pads };
 
 const { createControls } = await import("../src/ui/controls.js");
 const { createState } = await import("../src/game/state.js");
+const { createReplay } = await import("../src/game/replay.js");
 
 const canvas = stubElement("canvas");
 
 function makeControls(overrides = {}) {
   const state = createState();
+  // a run opened from a link is already replaying before the controls exist,
+  // so the replay has to be on the state the module is handed
+  if (overrides.replay) state.replay = overrides.replay;
   const camera = new THREE.PerspectiveCamera(90, 1280 / 720, 0.1, 1000);
   camera.position.set(0, 10, 0);
   camera.lookAt(0, 0, 0);
@@ -466,4 +470,87 @@ test("the other gamepad buttons map to jump, dash, blast, torch and help", () =>
   help.mod.pollGamepad();
   assert.equal(help.calls.toggleHelp, 1);
   assert.equal(help.calls.toggleHelpForce, "toggle", "the pad should just flip the help");
+});
+
+/* ------------------------------------------------------------------ */
+/* the replay wiring                                                   */
+/* ------------------------------------------------------------------ */
+
+// a replay object that is mid-replay: the controls only ever ask it whether
+// the run is being replayed
+function replayingState() {
+  const replay = createReplay(createState(), {});
+  assert.equal(replay.load({ v: 1, seed: 12, log: [[0, 0, 0, 0]] }), true);
+  return replay;
+}
+
+test("R asks for a replay link", () => {
+  let shared = 0;
+  const { mod } = makeControls({ shareReplay: () => (shared += 1) });
+  pressWindow("keydown", { code: "KeyR" });
+  assert.equal(shared, 1, "R should call shareReplay()");
+  assert.equal(mod.keys.has("KeyR"), true, "R is still an ordinary key");
+});
+
+test("no gameplay key fires while a replay is running", () => {
+  const codes = [
+    "KeyE",
+    "Space",
+    "KeyF",
+    "KeyQ",
+    "KeyL",
+    "KeyT",
+    "KeyG",
+    "KeyM",
+    "KeyP",
+    "KeyN",
+    "KeyV",
+    "KeyR",
+    "KeyH",
+    "ShiftLeft",
+  ];
+  let shared = 0;
+  const { calls, mod } = makeControls({
+    replay: replayingState(),
+    shareReplay: () => (shared += 1),
+  });
+  for (const code of codes) pressWindow("keydown", { code });
+
+  assert.deepEqual(calls, {}, `a live key reached the game: ${JSON.stringify(calls)}`);
+  assert.equal(shared, 0, "R shared a link during a replay");
+  assert.equal(mod.keys.size, 0, "a live key landed in the key set during a replay");
+});
+
+test("Escape still works during a replay", () => {
+  const { calls } = makeControls({ replay: replayingState() });
+  pressWindow("keydown", { code: "Escape" });
+  assert.equal(calls.closePanel, 1);
+  assert.equal(calls.toggleHelp, 1);
+});
+
+test("a run opened from a link starts the game by itself", () => {
+  const { game, state, mod } = makeControls({ replay: replayingState() });
+  assert.equal(game.started, true, "the start button was still required");
+  assert.ok(Number.isFinite(game.startAt) && game.startAt > 0, "the timer did not start");
+  assert.equal(state.introT, 0, "the fly-in should be skipped");
+  assert.equal(mod.startEl.classList.contains("hidden"), true, "the start card should be gone");
+});
+
+test("with no run in the URL the game still waits for the start button", () => {
+  const replay = createReplay(createState(), {}); // live, nothing loaded
+  const { game, mod } = makeControls({ replay });
+  assert.equal(game.started, false);
+  assert.equal(mod.startEl.classList.contains("hidden"), false);
+});
+
+test("the start button starts the recording", () => {
+  let started = 0;
+  const { game } = makeControls({ startRun: () => (started += 1) });
+  elements.get("start-btn").click();
+  assert.equal(started, 1, "the start button should call startRun()");
+  assert.equal(game.started, true);
+
+  // a second click is not a new run, so it must not restart the recording
+  elements.get("start-btn").click();
+  assert.equal(started, 1, "the run was restarted on a second click");
 });

@@ -454,6 +454,49 @@ test("a run with a seed keeps its seed through the URL", () => {
   assert.equal(other.replay.seed, 0);
 });
 
+/* ------------------------------------------------------------------ */
+/* main.js wiring, read as text                                        */
+/* ------------------------------------------------------------------ */
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const main = readFileSync(join(root, "src/main.js"), "utf8");
+
+test("main.js creates the replay before the world is built", () => {
+  const replayAt = main.indexOf("createReplay(");
+  assert.ok(replayAt > 0, "main.js never creates a replay");
+  for (const world of ["createPlaza(", "createCity(", "createTerrain("]) {
+    const at = main.indexOf(world);
+    assert.ok(at > 0, `main.js never calls ${world}`);
+    assert.ok(replayAt < at, `the replay is created after ${world}`);
+  }
+  assert.match(main, /state\.replay = replay/);
+});
+
+test("main.js reads the URL hash before it applies the seed", () => {
+  const loadAt = main.indexOf("replay.load(location.hash)");
+  assert.ok(loadAt > 0, "main.js never reads the run out of the URL");
+  const seedAt = main.indexOf("setWorldSeed(replay.seed)");
+  assert.ok(seedAt > 0, "main.js never applies the run's seed");
+  assert.ok(loadAt < seedAt, "the seed is applied before the hash is read");
+  assert.ok(seedAt < main.indexOf("createPlaza("), "the seed is applied after the world was built");
+});
+
+test("main.js hands the replay to the loop and the controls", () => {
+  const loopDeps = main.slice(main.indexOf("createLoop(state, {"));
+  assert.match(loopDeps, /\n\s*replay,\n/, "createLoop is not given the replay");
+  assert.match(loopDeps, /\n\s*jump,\n/, "createLoop is not given jump()");
+  assert.match(loopDeps, /\n\s*dash,\n/, "createLoop is not given dash()");
+
+  const controlDeps = main.slice(main.indexOf("createControls({"));
+  assert.match(controlDeps, /\n\s*replay,\n/, "createControls is not given the replay");
+  assert.match(controlDeps, /\n\s*startRun,\n/, "createControls is not given startRun()");
+  assert.match(controlDeps, /\n\s*shareReplay,\n/, "createControls is not given shareReplay()");
+});
+
+test("main.js exposes the replay for manual testing", () => {
+  assert.match(main, /window\.__p3d = \{[^}]*replay/);
+});
+
 test("a valid run string survives encode and decode", () => {
   const run = { v: 1, seed: 8, log: [[0, maskOf(["KeyW"]), 12.5, -3.25]] };
   const env = makeLoop();
