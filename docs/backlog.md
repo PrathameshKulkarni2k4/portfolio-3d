@@ -25,3 +25,16 @@ a place to put the thought down so it stops competing with the work in front.
   `test/physics.test.js` now samples the heightfield collider built from it —
   the one pair that must agree (see `ARCHITECTURE.md`, rule 7). The visual
   terrain mesh itself is still untested.
+- **Lamplighter's Lane is a vertical slice, not the whole chapter.** What is
+  built (Volume 2, district 1 — ring 3, wedge 4): the pad, the lane ribbon, the
+  building rows, the nine dead posts, the Shadow Well rim, the Wicket Gate and
+  the landmark lamp, with their colliders; the oil counter; the 0.35 s plant
+  hold for 10 oil; the 45 s burn with its 8 s dim; 4 of the chapter's 9 shadow
+  volumes (advance 1.2, recede 2.0, −5 oil and a 3-unit push, snuff at 0 oil
+  with a respawn at the gate on 20 oil); the lore card at the landmark.
+  **Still open:** the 8-oil burn-off payout, the Oil Stair, Wick & Tallow
+  Stall, Keeper's Hut, Tally Post, the Bell of Third Watch, the 40-oil pour and
+  its 1.2 s relight sweep, the long wick, the 4-point-light cap and the glow
+  sprites, the audio voices, the shadow volumes' scrolling front-edge shader
+  (the front is a flat violet plate for now), the oil ring at the hero's feet,
+  and the mobile pass. See `src/world/lane.js` and `src/game/wick.js`.

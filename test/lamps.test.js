@@ -312,3 +312,64 @@ test("regression: a restored lamp off the slab is skipped, not rebuilt", () => {
   assert.equal(calls.pools.length, 1, "a skipped lamp still laid a light pool");
   assert.equal(element("stat-lamps").textContent, "2", "the skipped lamp was still counted as spent");
 });
+
+/* ------------------------------------------------------------------ */
+/* the lamps the Wick Rule plants: they burn out on their own           */
+/* ------------------------------------------------------------------ */
+
+test("a timed lamp burns 45 s and then goes dark", () => {
+  const { mod, scene } = makeLamps();
+  const lamp = mod.buildLamp(4, 4, { y: 2, burn: 45, track: false });
+
+  // it is a timed lamp: not one of the three you carry
+  assert.equal(mod.placedLamps.length, 0, "a timed lamp spent one of the carried three");
+  assert.ok(scene.children.includes(lamp.g));
+  assert.equal(lamp.lit, true);
+  assert.equal(lamp.g.position.y, 2, "the lamp was not stood on the height it was given");
+
+  // 44.9 s in: still lit, and dimming over its last 8 s
+  for (let t = 0; t < 44.9; t += 0.1) mod.updateLamps(0.1);
+  assert.equal(lamp.lit, true, "the lamp went out early");
+  assert.ok(
+    lamp.bulb.material.emissiveIntensity > 0.3 && lamp.bulb.material.emissiveIntensity < 2.4,
+    `the glass is at ${lamp.bulb.material.emissiveIntensity}, not dimming`
+  );
+  assert.ok(lamp.light.intensity > 0, "the light went out before the glass did");
+
+  // and at 45.0 s it is dark
+  mod.updateLamps(0.2);
+  assert.equal(lamp.lit, false, "the lamp is still lit at 45 s");
+  assert.equal(lamp.light.intensity, 0, "a dark lamp still casts light");
+  assert.equal(lamp.bulb.material.emissiveIntensity, 0, "a dark lamp still glows");
+  assert.equal(lamp.burnLeft, 0);
+});
+
+test("a timed lamp starts at the full burn and dims only over the last 8 s", () => {
+  const { mod } = makeLamps();
+  const lamp = mod.buildLamp(6, 6, { y: 2, burn: 45, track: false });
+  assert.equal(lamp.bulb.material.emissiveIntensity, 2.4);
+
+  mod.updateLamps(36.5); // 8.5 s left
+  assert.equal(lamp.bulb.material.emissiveIntensity, 2.4, "the glass dimmed before the last 8 s");
+  assert.equal(lamp.light.intensity, lamp.baseIntensity);
+
+  mod.updateLamps(4); // 4.5 s left
+  assert.ok(lamp.bulb.material.emissiveIntensity < 2.4);
+  assert.ok(lamp.light.intensity < lamp.baseIntensity);
+});
+
+test("extinguishAll puts every timed lamp out at once", () => {
+  const { mod } = makeLamps();
+  const a = mod.buildLamp(2, 2, { y: 2, burn: 45, track: false });
+  const b = mod.buildLamp(8, 8, { y: 2, burn: 45, track: false });
+  mod.updateLamps(10);
+  mod.extinguishAll();
+  for (const l of [a, b]) {
+    assert.equal(l.lit, false);
+    assert.equal(l.light.intensity, 0);
+    assert.equal(l.bulb.material.emissiveIntensity, 0);
+  }
+  // and a lamp you carry is untouched by the district's snuff
+  const carried = mod.placedLamps;
+  assert.equal(carried.length, 0);
+});

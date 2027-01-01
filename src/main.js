@@ -54,6 +54,7 @@ import { createDust } from "./world/dust.js";
 import { createStage, createShadowPass } from "./core/stage.js";
 import { createPhysics } from "./core/physics.js";
 import { createCamp } from "./world/camp.js";
+import { createLane } from "./world/lane.js";
 import { createNotes } from "./world/notes.js";
 import { createGhost } from "./game/ghost.js";
 import { createGuardians, createMonument, DOOM_GOLD } from "./world/props.js";
@@ -65,6 +66,7 @@ import { createCar } from "./game/car.js";
 import { createLoop, INTRO_LEN } from "./game/loop.js";
 import { createWeather } from "./world/weather.js";
 import { createLamps } from "./game/lamps.js";
+import { createWick } from "./game/wick.js";
 import { createSave } from "./game/save.js";
 import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
@@ -149,6 +151,9 @@ const {
 
 // the ring road and the camp out on the hills
 createCamp(scene, terrainHeight, addLightPool, addGlow);
+
+// Volume 2, district 1 — Lamplighter's Lane, in ring 3's wedge 4
+const lane = createLane(scene, { terrainHeight, addLightPool, addGlow });
 
 /* ------------------------------------------------------------------ */
 /* Station guardians — animated characters standing on each pad       */
@@ -299,6 +304,7 @@ const {
   terrainHeight,
   buildings,
   carStart: car.CAR.start,
+  laneColliders: lane.colliders,
 });
 
 Object.assign(state, { world, playerBody, playerCollider, charCtrl, carBody });
@@ -317,7 +323,22 @@ const lamps = createLamps(scene, {
   sfx,
   save,
 });
-const { placeLamp, placedLamps } = lamps;
+const { placeLamp, placedLamps, buildLamp, updateLamps, extinguishAll } = lamps;
+
+/* ------------------------------------------------------------------ */
+/* The Wick Rule — oil, planted lamps and the shadow volumes of the lane */
+/* ------------------------------------------------------------------ */
+
+const wick = createWick(scene, {
+  state,
+  getPlayer: () => playerBody,
+  lane,
+  buildLamp,
+  updateLamps,
+  extinguishAll,
+  sfx,
+});
+const { updateWick, beginPlant } = wick;
 
 /* ------------------------------------------------------------------ */
 /* Game: stones, powers, patrols, the sentinel, the timer              */
@@ -399,6 +420,7 @@ const controlsMod = createControls({
   closePanel,
   setWeather,
   placeLamp,
+  beginPlant,
   blast,
   portalHop,
   jump,
@@ -479,6 +501,7 @@ const loop = createLoop(state, {
   updateBirds,
   updateSecret,
   updateNotes,
+  updateWick,
   updateChase: car.updateChase,
   drawMinimap,
   updateMarker,
@@ -516,7 +539,7 @@ const loop = createLoop(state, {
   getLookPitch: controlsMod.getLookPitch,
 });
 
-window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
 
 loop.animate();
 

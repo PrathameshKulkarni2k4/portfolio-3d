@@ -23,6 +23,7 @@ export function createControls(deps) {
     closePanel,
     setWeather,
     placeLamp,
+    beginPlant,
     blast,
     portalHop,
     jump,
@@ -41,7 +42,11 @@ export function createControls(deps) {
   state.keys = keys;
   window.addEventListener("keydown", (e) => {
     keys.add(e.code);
-    if (e.code === "KeyE") tryInteract();
+    if (e.code === "KeyE") {
+      // the Wick Rule's plant key — a no-op unless you are standing at a dead post
+      if (beginPlant) beginPlant();
+      tryInteract();
+    }
     if (e.code === "Escape") {
       closePanel();
       toggleHelp(false);

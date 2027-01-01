@@ -1110,6 +1110,10 @@ body.photo #touch {
   color: #dbeafe;
 }
 
+.note-panel p {
+  white-space: pre-line;
+}
+
 .note-panel b {
   display: block;
   margin-bottom: 6px;
