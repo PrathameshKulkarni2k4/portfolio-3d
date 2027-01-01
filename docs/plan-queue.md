@@ -62,8 +62,9 @@ passes, and the behaviour can be seen in the game.
 - [x] **V4.1 The six powers** — jump, dash, repulsor blast, portal hop, car
       boost, the gate: rule, numbers from the code, feel spec, acceptance test.
       `docs/volumes/v4-1-the-six-powers.md`.
-- [ ] **V4.2 The sentinel and the storm chaser** — phases, health, damage
+- [x] **V4.2 The sentinel and the storm chaser** — phases, health, damage
       numbers, spawn and safe-zone rules, tuning tables.
+      `docs/volumes/v4-2-the-sentinel-and-the-storm-chaser.md`.
 - [ ] **V4.3 The ghost and the time-trial** — recording rate, save shape,
       replay rules, the ghost-as-guide idea.
 - [ ] **V4.4 Collectibles and the economy of time** — stones, notes, lamps,
