@@ -30,6 +30,7 @@ export function createGame(scene, deps) {
     getPlayer,
     getCharCtrl,
     getWeather,
+    save,
   } = deps;
 
   /* ------------------------------------------------------------------ */
@@ -54,7 +55,8 @@ export function createGame(scene, deps) {
     startAt: 0,
     finishAt: 0,
     finished: false,
-    best: Number(localStorage.getItem("p3d-best") || 0),
+    // the best time-trial lives in the save file (src/game/save.js)
+    best: save ? save.data.best : 0,
     gateOpen: false,
     lastHurt: -10,
     blastReady: 0,
@@ -231,9 +233,9 @@ export function createGame(scene, deps) {
     }
   }
 
-  // the save key the restore reads; the restore itself runs once the ability
-  // buttons further down have been looked up, because it syncs them
-  const SAVE_KEY = "p3d-save-v1";
+  // the save store is handed in as a dep (src/game/save.js). The restore
+  // itself runs once the ability buttons further down have been looked up,
+  // because it syncs them.
 
   function fireSentinelShot() {
     const shot = sentinelShots.find((x) => !x.active);
@@ -358,44 +360,36 @@ export function createGame(scene, deps) {
   }
 
   function saveProgress() {
-    try {
-      localStorage.setItem(
-        SAVE_KEY,
-        JSON.stringify({
-          taken: stones.map((st) => st.taken),
-          notes: noteItems.map((n) => n.taken),
-          best: game.best,
-        })
-      );
-    } catch {
-      /* storage may be blocked */
-    }
+    if (!save) return;
+    // the store owns the version field, the safe parse and the try/catch
+    save.patch({
+      stones: stones.map((st) => st.taken),
+      notes: noteItems.map((n) => n.taken),
+      best: game.best,
+    });
   }
 
   function restoreProgress() {
-    let data = null;
-    try {
-      data = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    } catch {
-      data = null;
-    }
-    if (!data || !Array.isArray(data.taken)) return;
+    if (!save) return;
+    // the store already parsed, version-checked and defaulted this
+    const data = save.data;
+    const anyStone = data.stones.some(Boolean);
+    const anyNote = data.notes.some(Boolean);
+    if (!anyStone && !anyNote) return; // a fresh profile
 
     stones.forEach((st, i) => {
-      if (!data.taken[i]) return;
+      if (!data.stones[i]) return;
       st.taken = true;
       st.core.visible = false;
       st.ring.visible = false;
       st.light.intensity = 0;
     });
-    if (Array.isArray(data.notes)) {
-      data.notes.forEach((taken, i) => {
-        if (taken && noteItems[i]) {
-          noteItems[i].taken = true;
-          noteItems[i].group.visible = false;
-        }
-      });
-    }
+    data.notes.forEach((taken, i) => {
+      if (taken && noteItems[i]) {
+        noteItems[i].taken = true;
+        noteItems[i].group.visible = false;
+      }
+    });
 
     game.stones = stones.filter((st) => st.taken).length;
     syncPowerButtons();
@@ -528,7 +522,7 @@ export function createGame(scene, deps) {
     const ms = game.finishAt - game.startAt;
     if (!game.best || ms < game.best) {
       game.best = ms;
-      localStorage.setItem("p3d-best", String(ms));
+      if (save) save.patch({ best: ms });
       // keep this run as the ghost to race next time
       ghost.saveBest(ms);
     }

@@ -57,9 +57,20 @@ globalThis.performance = { now: () => nowMs };
 
 const { createGame } = await import("../src/game/game.js");
 const { createState } = await import("../src/game/state.js");
+const { createSave, SAVE_KEY, SAVE_VERSION } = await import("../src/game/save.js");
 const { STATIONS, POWERS, WEATHERS } = await import("../src/config.js");
 
-const SAVE_KEY = "p3d-save-v1";
+// a save blob as the store writes it, for the tests that seed one by hand
+function saveBlob(fields = {}) {
+  return JSON.stringify({
+    version: SAVE_VERSION,
+    stones: [],
+    notes: [],
+    lamps: [],
+    best: 0,
+    ...fields,
+  });
+}
 
 function makeGame(overrides = {}) {
   const scene = new THREE.Scene();
@@ -142,6 +153,9 @@ function makeGame(overrides = {}) {
     }),
     getCharCtrl: () => ({ computedGrounded: () => grounded }),
     getWeather: () => weather,
+    // the save store reads globalThis.localStorage lazily, so the "blocked
+    // storage" case below reaches the real write path
+    save: createSave(),
     ...overrides,
   });
 
@@ -431,7 +445,7 @@ test("win() stops the clock, records the best time and shows the victory panel",
   assert.equal(h.game.finished, true);
   assert.equal(h.game.finishAt, 4800);
   assert.equal(h.game.best, 3800);
-  assert.equal(store.get("p3d-best"), "3800");
+  assert.equal(JSON.parse(store.get(SAVE_KEY)).best, 3800);
   assert.equal(h.calls.ghostBest, 3800, "the winning run was not saved as the ghost");
   assert.equal(h.calls.victory, 1);
   assert.equal(h.gameMod.isSentinelActive(), false);
@@ -451,7 +465,7 @@ test("win() stops the clock, records the best time and shows the victory panel",
 });
 
 test("a slower run leaves the best time alone", () => {
-  store.set("p3d-best", "5000");
+  store.set(SAVE_KEY, saveBlob({ best: 5000 }));
   const h = makeGame();
   assert.equal(h.game.best, 5000);
   h.gameMod.updateGame(0.016);
@@ -466,7 +480,7 @@ test("a slower run leaves the best time alone", () => {
   }
   assert.equal(h.game.finished, true);
   assert.equal(h.game.best, 5000, "the slower run overwrote the best time");
-  assert.equal(store.get("p3d-best"), "5000");
+  assert.equal(JSON.parse(store.get(SAVE_KEY)).best, 5000);
   assert.equal(h.calls.ghostBest, null);
   assert.equal(element("victory-stats").textContent, "Time 0:08 · best 0:05");
 });
@@ -482,8 +496,9 @@ test("saveProgress writes the stones, the notes and the best time", () => {
   h.gameMod.saveProgress();
 
   const saved = JSON.parse(store.get(SAVE_KEY));
-  assert.equal(saved.taken.length, 6);
-  assert.deepEqual(saved.taken, [true, true, false, false, false, false]);
+  assert.equal(saved.version, SAVE_VERSION, "the save carries no version");
+  assert.equal(saved.stones.length, 6);
+  assert.deepEqual(saved.stones, [true, true, false, false, false, false]);
   assert.equal(saved.notes.length, 8);
   assert.equal(saved.notes[0], true);
   assert.equal(saved.notes[1], false);
@@ -550,11 +565,29 @@ test("restoring a finished run re-opens the gate and wakes the sentinel", () => 
   );
 });
 
+// the acceptance case for the save: read a note, reload, the note is still read
+test("a collected note is still collected after a reload", () => {
+  const first = makeGame();
+  first.noteItems[2].taken = true;
+  first.gameMod.saveProgress();
+
+  const second = makeGame();
+  assert.equal(second.noteItems[2].taken, true, "the note came back after a reload");
+  assert.equal(second.noteItems[2].group.visible, false, "the collected note is visible again");
+  assert.equal(second.noteItems[0].taken, false, "a note nobody read was marked read");
+  assert.equal(
+    second.noteItems.filter((n) => n.taken).length,
+    1,
+    "the reload changed how many notes were read"
+  );
+});
+
 test("a corrupt or missing save is ignored", () => {
   store.set(SAVE_KEY, "{not json");
   assert.doesNotThrow(() => makeGame());
 
-  store.set(SAVE_KEY, JSON.stringify({ taken: "nope" }));
+  // a save from an older build: right shape, no version
+  store.set(SAVE_KEY, JSON.stringify({ taken: [true, true], notes: [true], best: 0 }));
   const h = makeGame();
   assert.equal(h.game.stones, 0);
   assert.equal(h.game.gateOpen, false);
