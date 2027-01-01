@@ -9,6 +9,20 @@ Work happens on the long-lived branch `volumes/end-to-end`. Code changes that
 touch the game itself still go through a PR to `main` (CI gates them); documents
 accumulate on the branch.
 
+## The order, and why
+
+**Build first, write from what was built.** A volume written before the code
+describes a game that does not exist and is rewritten the moment the district
+lands.
+
+1. Code items first — they are the game growing.
+2. Then the two volumes that are *inputs* to the next district: Volume 4
+   (systems and tuning) and Volume 5 (art and audio).
+3. Then Volume 3 (narrative) — the notes and panels are written per district as
+   each one ships, so the strings have stopped moving.
+4. Then the reference volumes — Volume 6, 7, 8, 9, 10 — which describe a game
+   that has actually grown.
+
 ## How an item is done
 
 1. Branch from `volumes/end-to-end` for the item, or commit straight to it for docs.
@@ -25,7 +39,48 @@ Acceptance for every document item: the file exists under `docs/volumes/`,
 every claim is true to the repo (no invented numbers — read the code), and
 unknowns are written "not stated" rather than guessed.
 
-## Volume 3 — The Narrative Bible (~90 pp)
+Acceptance for every code item: it builds, `npm test` passes, the budget check
+passes, and the behaviour can be seen in the game.
+
+---
+
+## Code work — PRs to main
+
+- [ ] **C2 District: Lamplighter's Lane** — the first district from Volume 2
+      (Ring 3, wedge 4, θ 180–225°): the Wick Rule — oil as currency, lamps
+      plantable, shadow volumes that advance when the light runs out. The lamp
+      system already exists in the game (src/game/lamps.js), so this reuses a
+      mechanic the player has met. Chapter: Volume 2, Chapter 1
+      (docs/volumes or the Volume 2 PDF). Acceptance: walking out to wedge 4
+      shows the lane, planting a lamp pushes the dark back, and the oil counter
+      is visible.
+- [ ] **C1 Deterministic run replay** — seed + input log reproduces a run,
+      addressable by URL. Touches loop.js, state.js, controls.js.
+
+## Volume 4 — Systems and Balance (~110 pp) — an input for the next district
+
+- [ ] **V4.1 The six powers** — jump, dash, repulsor blast, portal hop, car
+      boost, the gate: rule, numbers from the code, feel spec, acceptance test.
+- [ ] **V4.2 The sentinel and the storm chaser** — phases, health, damage
+      numbers, spawn and safe-zone rules, tuning tables.
+- [ ] **V4.3 The ghost and the time-trial** — recording rate, save shape,
+      replay rules, the ghost-as-guide idea.
+- [ ] **V4.4 Collectibles and the economy of time** — stones, notes, lamps,
+      what a minute of play should buy, the session-shape table.
+
+## Volume 5 — The Art and Audio Bible (~100 pp) — an input for the next district
+
+- [ ] **V5.1 Palette, materials and lighting** — the real values from
+      src/style.css and the material code; the three rules of the world.
+- [ ] **V5.2 The asset pipeline** — every file under public/ with licence,
+      the triangle/KB budgets, the 60-second model checklist.
+- [ ] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
+      dust.js, shafts.js, weather.js) and what to add, ranked with costs.
+- [ ] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
+      the drone, the tick, the rain, the thunder, the splash; audio
+      accessibility rules.
+
+## Volume 3 — The Narrative Bible (~90 pp) — after the districts
 
 - [ ] **V3.1 String inventory** — `docs/volumes/v3-strings.md`: every
       player-visible string in the game (index.html, src/config.js STATIONS,
@@ -44,29 +99,6 @@ unknowns are written "not stated" rather than guessed.
 - [ ] **V3.5 Loading lines, prompts and errors** — every transient string:
       loader beats, the prompt line, the objective pill, the note panel, the
       victory text, the error fallbacks.
-
-## Volume 4 — Systems and Balance (~110 pp)
-
-- [ ] **V4.1 The six powers** — jump, dash, repulsor blast, portal hop, car
-      boost, the gate: rule, numbers from the code, feel spec, acceptance test.
-- [ ] **V4.2 The sentinel and the storm chaser** — phases, health, damage
-      numbers, spawn and safe-zone rules, tuning tables.
-- [ ] **V4.3 The ghost and the time-trial** — recording rate, save shape,
-      replay rules, the ghost-as-guide idea.
-- [ ] **V4.4 Collectibles and the economy of time** — stones, notes, lamps,
-      what a minute of play should buy, the session-shape table.
-
-## Volume 5 — The Art and Audio Bible (~100 pp)
-
-- [ ] **V5.1 Palette, materials and lighting** — the real values from
-      src/style.css and the material code; the three rules of the world.
-- [ ] **V5.2 The asset pipeline** — every file under public/ with licence,
-      the triangle/KB budgets, the 60-second model checklist.
-- [ ] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
-      dust.js, shafts.js, weather.js) and what to add, ranked with costs.
-- [ ] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
-      the drone, the tick, the rain, the thunder, the splash; audio
-      accessibility rules.
 
 ## Volume 6 — The Engineering Reference (~120 pp)
 
@@ -102,13 +134,6 @@ unknowns are written "not stated" rather than guessed.
 - [ ] **V10.1 Templates** — lore card, district brief, season retro, bug
       report, playtest script.
 - [ ] **V10.2 Glossary and index** — every named idea in the plan.
-
-## Code work (PRs to main)
-
-- [ ] **C1 Deterministic run replay** — seed + input log reproduces a run,
-      addressable by URL. Touches loop.js, state.js, controls.js.
-- [ ] **C2 District: Lamplighter's Lane** — the first district from Volume 2
-      (Ring 3, wedge 4): the Wick Rule, oil, shadow volumes.
 
 ## Blocked on the owner
 
