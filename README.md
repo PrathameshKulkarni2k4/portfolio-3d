@@ -2,6 +2,22 @@
 
 A game-like 3D portfolio: walk a neon plaza and read four stations (About, Projects, Skills, Contact).
 
+## Hiring manager? Start here
+
+You have about five minutes. In that order:
+
+1. **Play it** — <https://prathameshkulkarni2k4.github.io/portfolio-3d/>
+2. **Run the tests** — `npm install && npm test` → **166 node:test cases, all
+   passing**, in about two seconds, with no browser and no GPU.
+3. **Read the one-pager** — [RECRUITER.md](RECRUITER.md): what this is, what to
+   click, and four things worth noticing.
+4. **Read the design rules** — [ARCHITECTURE.md](ARCHITECTURE.md): the boundary
+   rules and why each exists, a "where does new code go" table, the fake-deps
+   test pattern, and a review checklist.
+
+Also: [ATTRIBUTION.md](ATTRIBUTION.md) for every asset under `public/` and its
+licence, and [docs/backlog.md](docs/backlog.md) for what is not built yet.
+
 ## Stack
 
 - **three.js** — WebGL renderer, UnrealBloomPass post-processing
