@@ -67,6 +67,8 @@ import { createLamps } from "./game/lamps.js";
 import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
+import { createMinimap } from "./ui/minimap.js";
+import { createSettings } from "./ui/settings.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -398,192 +400,18 @@ const { controls, keys, E_VERB } = controlsMod;
 /* Minimap                                                             */
 /* ------------------------------------------------------------------ */
 
-const mm = document.getElementById("minimap");
-const mmCtx = mm.getContext("2d");
-
-function sizeMinimap() {
-  const dpr = Math.min(window.devicePixelRatio, 2);
-  const rect = mm.getBoundingClientRect();
-  mm.width = Math.round(rect.width * dpr);
-  mm.height = Math.round(rect.height * dpr);
-}
-sizeMinimap();
-
-const MM_RANGE = 42; // world units from the centre to the edge
-
-const markerEl = document.getElementById("marker");
-const markerArrow = document.getElementById("marker-arrow");
-const markerDist = document.getElementById("marker-dist");
-
-function updateMarker() {
-  if (!markerEl) return;
-  const pt = playerBody.translation();
-
-  let target = null;
-  if (isSentinelActive()) {
-    target = state.tmpB.copy(sentinel.position);
-  } else {
-    let best = null;
-    let bd = Infinity;
-    for (const s of stones) {
-      if (s.taken) continue;
-      const d = Math.hypot(s.pos.x - pt.x, s.pos.z - pt.z);
-      if (d < bd) {
-        bd = d;
-        best = s;
-      }
-    }
-    if (best) target = state.tmpB.copy(best.pos);
-  }
-
-  if (!target) {
-    markerEl.classList.add("hidden");
-    return;
-  }
-  markerEl.classList.remove("hidden");
-
-  const dist = Math.hypot(target.x - pt.x, target.z - pt.z);
-  markerDist.textContent = `${Math.round(dist)} m`;
-
-  const v = state.tmpA.copy(target).project(camera);
-  let x = v.x;
-  let y = v.y;
-  const behind = v.z > 1;
-  if (behind) {
-    x = -x;
-    y = -y;
-  }
-
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  const onScreen = !behind && Math.abs(x) < 0.85 && Math.abs(y) < 0.8;
-
-  if (onScreen) {
-    markerEl.style.transform = `translate(${(x * 0.5 + 0.5) * W}px, ${(-y * 0.5 + 0.5) * H}px)`;
-    markerArrow.style.transform = "rotate(0deg)";
-    markerEl.classList.add("onscreen");
-  } else {
-    const ang = Math.atan2(y, x);
-    const sx = W / 2 + Math.cos(ang) * W * 0.42;
-    const sy = H / 2 - Math.sin(ang) * H * 0.38;
-    markerEl.style.transform = `translate(${sx}px, ${sy}px)`;
-    markerArrow.style.transform = `rotate(${90 - (ang * 180) / Math.PI}deg)`;
-    markerEl.classList.remove("onscreen");
-  }
-}
-
-function drawMinimap() {
-  const S = mm.width;
-  const k = S / (MM_RANGE * 2);
-  const ctx = mmCtx;
-
-  const p = state.driving ? carBody.translation() : playerBody.translation();
-  let fx;
-  let fz;
-  if (state.driving) {
-    fx = Math.sin(state.carYaw);
-    fz = Math.cos(state.carYaw);
-  } else {
-    camera.getWorldDirection(state.forward);
-    fx = state.forward.x;
-    fz = state.forward.z;
-  }
-
-  ctx.clearRect(0, 0, S, S);
-  ctx.fillStyle = "rgba(8,10,18,0.78)";
-  ctx.fillRect(0, 0, S, S);
-
-  const cx = p.x;
-  const cz = p.z;
-  const mapX = (x) => (x - cx) * k + S / 2;
-  const mapY = (z) => (z - cz) * k + S / 2;
-
-  // buildings
-  ctx.fillStyle = "rgba(120,140,190,0.22)";
-  for (const b of buildings) {
-    if (Math.hypot(b.x - cx, b.z - cz) > MM_RANGE + 6) continue;
-    ctx.fillRect(mapX(b.x - b.w / 2), mapY(b.z - b.d / 2), b.w * k, b.d * k);
-  }
-
-  // stations, clamped to the rim when out of range
-  ctx.font = `${Math.round(S * 0.062)}px Inter, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (const st of STATIONS) {
-    let sx = mapX(st.pos[0]);
-    let sy = mapY(st.pos[2]);
-    const dx = sx - S / 2;
-    const dy = sy - S / 2;
-    const dist = Math.hypot(dx, dy);
-    const max = S / 2 - S * 0.09;
-    let clamped = false;
-    if (dist > max) {
-      sx = S / 2 + (dx / dist) * max;
-      sy = S / 2 + (dy / dist) * max;
-      clamped = true;
-    }
-    const col = "#" + st.color.toString(16).padStart(6, "0");
-    ctx.beginPath();
-    ctx.arc(sx, sy, clamped ? S * 0.026 : S * 0.036, 0, Math.PI * 2);
-    ctx.fillStyle = col;
-    ctx.globalAlpha = clamped ? 0.6 : 1;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    if (!clamped) {
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(st.label, sx, sy - S * 0.09);
-    }
-  }
-
-  // the car, while on foot
-  if (!state.driving) {
-    const ct = carBody.translation();
-    const cxm = mapX(ct.x);
-    const cym = mapY(ct.z);
-    if (Math.hypot(cxm - S / 2, cym - S / 2) < S / 2 - 2) {
-      ctx.fillStyle = "#22d3ee";
-      ctx.fillRect(cxm - S * 0.028, cym - S * 0.045, S * 0.056, S * 0.09);
-    }
-  }
-
-  // the six stones
-  for (const st of stones) {
-    if (st.taken) continue;
-    const sx = mapX(st.pos.x);
-    const sy = mapY(st.pos.z);
-    if (Math.hypot(sx - S / 2, sy - S / 2) < S / 2 - 2) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, S * 0.022, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffd166";
-      ctx.fill();
-    }
-  }
-
-  // the sentinel
-  if (isSentinelActive()) {
-    const sx = mapX(sentinel.position.x);
-    const sy = mapY(sentinel.position.z);
-    ctx.beginPath();
-    ctx.arc(sx, sy, S * 0.03, 0, Math.PI * 2);
-    ctx.fillStyle = "#ef4444";
-    ctx.fill();
-  }
-
-  // the heading arrow, always at the centre
-  ctx.save();
-  ctx.translate(S / 2, S / 2);
-  ctx.rotate(Math.atan2(fz, fx) + Math.PI / 2);
-  ctx.beginPath();
-  ctx.moveTo(0, -S * 0.055);
-  ctx.lineTo(S * 0.038, S * 0.045);
-  ctx.lineTo(0, S * 0.022);
-  ctx.lineTo(-S * 0.038, S * 0.045);
-  ctx.closePath();
-  ctx.fillStyle = state.driving ? "#22d3ee" : "#ffffff";
-  ctx.fill();
-  ctx.restore();
-}
+const minimap = createMinimap({
+  state,
+  camera,
+  STATIONS,
+  getBuildings: () => buildings,
+  getStones: () => stones,
+  getSentinel: () => sentinel,
+  isSentinelActive,
+  getPlayer: () => playerBody,
+  getCarBody: () => carBody,
+});
+const { sizeMinimap, drawMinimap, updateMarker } = minimap;
 
 // small hook so a headless test can drive the car without pointer lock
 const victoryBtn = document.getElementById("victory-btn");
@@ -601,78 +429,13 @@ createShafts(scene, { addGlow, addLightPool });
 
 /* ---- accessibility settings, kept in localStorage ---- */
 
-const SETTINGS_KEY = "p3d-settings";
-const settings = { sens: 1, reduceMotion: false, bigText: false };
-{
-  try {
-    Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
-  } catch {
-    /* ignore */
-  }
-}
-
-const sensEl = document.getElementById("set-sens");
-const motionEl = document.getElementById("set-motion");
-const bigEl = document.getElementById("set-big");
-
-function applySettings() {
-  controls.pointerSpeed = settings.sens;
-  document.body.classList.toggle("big-text", !!settings.bigText);
-  if (sensEl) sensEl.value = String(settings.sens);
-  if (motionEl) motionEl.checked = !!settings.reduceMotion;
-  if (bigEl) bigEl.checked = !!settings.bigText;
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    /* ignore */
-  }
-}
-
-if (sensEl) {
-  sensEl.addEventListener("input", () => {
-    settings.sens = Number(sensEl.value);
-    applySettings();
-  });
-}
-if (motionEl) {
-  motionEl.addEventListener("change", () => {
-    settings.reduceMotion = motionEl.checked;
-    applySettings();
-  });
-}
-if (bigEl) {
-  bigEl.addEventListener("change", () => {
-    settings.bigText = bigEl.checked;
-    applySettings();
-  });
-}
-
-applySettings();
-
-const shotBtn = document.getElementById("share-shot");
-if (shotBtn) {
-  shotBtn.addEventListener("click", () => {
-    // render one frame, then grab it — the WebGL buffer is only valid right after
-    composer.render();
-    const url = canvas.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "portfolio-3d.png";
-    a.click();
-  });
-}
-
-const resetBtn = document.getElementById("reset-progress");
-if (resetBtn) {
-  resetBtn.addEventListener("click", () => {
-    try {
-      localStorage.removeItem(SAVE_KEY);
-    } catch {
-      /* ignore */
-    }
-    location.reload();
-  });
-}
+// the settings panel, the screenshot button and the reset button live in
+// ui/settings.js
+const { settings } = createSettings({
+  getControls: () => controls,
+  composer,
+  canvas,
+});
 
 initOverlays({
   onTravel: (st) =>
