@@ -24,12 +24,30 @@ export function createLamps(scene, deps) {
 
   let lampsLeft = MAX_LAMPS;
   const placedLamps = [];
+  // lamps that burn out on their own (Lamplighter's Lane) live in their own
+  // list: they are not carried, not counted and not saved
+  const timedLamps = [];
   const lampStatEl = document.getElementById("stat-lamps");
 
+  // the last 8 s of a burn: the glass dims from 2.4 to 0.3 and the light falls
+  // with it, then the lamp goes dark
+  const DIM_TIME = 8;
+  const FULL_EMISSIVE = 2.4;
+  const LOW_EMISSIVE = 0.3;
+
   // build one lamp post at a world spot — the mesh, the point light and the
-  // pool on the ground. Used both for a fresh planting and for a restore.
-  function buildLamp(x, z) {
-    const y = terrainHeight(x, z);
+  // pool on the ground. Used for a fresh planting, for a restore, and (with a
+  // `burn`) for a lamp the Wick Rule will put out on its own.
+  //   opts.y         sit the lamp on this height instead of the terrain
+  //   opts.burn      seconds it burns before going dark (0 = forever)
+  //   opts.track     false → a timed lamp, not one of the three you carry
+  //   opts.color / intensity / distance  the point light's own values
+  function buildLamp(x, z, opts = {}) {
+    const y = opts.y ?? terrainHeight(x, z);
+    const color = opts.color ?? 0xffd9a0;
+    const intensity = opts.intensity ?? 24;
+    const distance = opts.distance ?? 20;
+    const burn = opts.burn || 0;
 
     const g = new THREE.Group();
     const pole = new THREE.Mesh(
@@ -43,8 +61,8 @@ export function createLamps(scene, deps) {
       new THREE.SphereGeometry(0.22, 10, 8),
       new THREE.MeshStandardMaterial({
         color: 0x000000,
-        emissive: new THREE.Color(0xffd9a0),
-        emissiveIntensity: 3,
+        emissive: new THREE.Color(color),
+        emissiveIntensity: burn ? FULL_EMISSIVE : 3,
       })
     );
     bulb.position.y = 2.0;
@@ -53,13 +71,54 @@ export function createLamps(scene, deps) {
     g.position.set(x, y, z);
     scene.add(g);
 
-    const light = new THREE.PointLight(0xffd9a0, 24, 20, 2);
+    const light = new THREE.PointLight(color, intensity, distance, 2);
     light.position.set(x, y + 2, z);
     scene.add(light);
 
-    addLightPool(x, z, 0xffd9a0, 7, 0.3);
+    addLightPool(x, z, color, 7, 0.3);
 
-    placedLamps.push({ x, z, g, light });
+    const rec = {
+      x,
+      z,
+      g,
+      light,
+      bulb,
+      baseIntensity: intensity,
+      burn,
+      burnLeft: burn,
+      lit: true,
+    };
+    if (opts.track === false) timedLamps.push(rec);
+    else placedLamps.push(rec);
+    return rec;
+  }
+
+  // burn the timed lamps down: dim over the last 8 s, then go dark
+  function updateLamps(dt) {
+    for (const l of timedLamps) {
+      if (!l.lit) continue;
+      l.burnLeft -= dt;
+      if (l.burnLeft <= 0) {
+        l.burnLeft = 0;
+        l.lit = false;
+        l.light.intensity = 0;
+        l.bulb.material.emissiveIntensity = 0;
+        continue;
+      }
+      const k = l.burnLeft < DIM_TIME ? l.burnLeft / DIM_TIME : 1;
+      l.bulb.material.emissiveIntensity = LOW_EMISSIVE + (FULL_EMISSIVE - LOW_EMISSIVE) * k;
+      l.light.intensity = l.baseIntensity * k;
+    }
+  }
+
+  // every timed lamp out at once — the district's snuff
+  function extinguishAll() {
+    for (const l of timedLamps) {
+      l.lit = false;
+      l.burnLeft = 0;
+      l.light.intensity = 0;
+      l.bulb.material.emissiveIntensity = 0;
+    }
   }
 
   function writeCounter() {
@@ -108,5 +167,5 @@ export function createLamps(scene, deps) {
     sfx.pickup();
   }
 
-  return { placeLamp, placedLamps };
+  return { placeLamp, placedLamps, buildLamp, updateLamps, extinguishAll };
 }

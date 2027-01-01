@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 
 export function createPhysics(deps) {
-  const { RAPIER, terrainHeight, buildings = [], carStart } = deps;
+  const { RAPIER, terrainHeight, buildings = [], carStart, laneColliders = [] } = deps;
 
   const world = new RAPIER.World({ x: 0, y: -22, z: 0 });
 
@@ -47,6 +47,24 @@ export function createPhysics(deps) {
         b.z
       )
     );
+  }
+
+  // Volume 2's districts: authored geometry with its own colliders. world/lane.js
+  // hands them over as plain data — a trimesh, a cuboid with a yaw, a cylinder —
+  // so the district module never touches Rapier itself.
+  for (const c of laneColliders) {
+    let desc = null;
+    if (c.kind === "trimesh") {
+      desc = RAPIER.ColliderDesc.trimesh(c.vertices, c.indices);
+    } else if (c.kind === "cuboid") {
+      desc = RAPIER.ColliderDesc.cuboid(c.hx, c.hy, c.hz).setTranslation(c.x, c.y, c.z);
+      if (c.yaw) {
+        desc = desc.setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) });
+      }
+    } else if (c.kind === "cylinder") {
+      desc = RAPIER.ColliderDesc.cylinder(c.halfHeight, c.radius).setTranslation(c.x, c.y, c.z);
+    }
+    if (desc) world.createCollider(desc);
   }
 
   // monument collider

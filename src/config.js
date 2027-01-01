@@ -131,3 +131,68 @@ export const FIRST_STEPS = {
   note: "Find the glowing note",
   stones: "Collect the six stones",
 };
+
+/* ------------------------------------------------------------------ */
+/* Volume 2, district 1 — Lamplighter's Lane                           */
+/*                                                                     */
+/* Ring 3, wedge 4: θ 180–225°, r 48–72. The chapter's pad height is   */
+/* y = 8.0, but the terrain in this wedge runs 0.10–3.11, so the pad   */
+/* is cut at y = 2.0 instead: just above the ring road at r = 46, with */
+/* a 2-unit ramp up to the gate and a retaining verge at r = 70–72     */
+/* where the hill is higher than the pad.                              */
+/* ------------------------------------------------------------------ */
+
+export const LANE = {
+  ring: 3,
+  wedge: 4,
+  startDeg: 180,
+  endDeg: 225,
+  innerR: 48,
+  outerR: 72,
+  padY: 2.0,
+  gateDeg: 202.5,
+  landmarkR: 68,
+  landmarkDeg: 210,
+  wellR: 62,
+  wellDeg: 206,
+  wellOffset: 4.4,
+  laneHalfWidth: 3.0,
+  wallHeight: 5.8,
+  wallThickness: 1.1,
+  postCount: 9,
+  postOffset: 2.1,
+  // the spine W2…W8 of the chapter's walk, as [radius, degrees]
+  spine: [
+    [50, 202.5],
+    [52, 202.5],
+    [56, 202.5],
+    [58, 204],
+    [62, 206],
+    [65, 208],
+    [68, 210],
+  ],
+  // where the shadow volumes stand, as a fraction of the lane's length
+  volumeStations: [0.32, 0.5, 0.66, 0.82],
+  plantRange: 2.2,
+  loreRange: 3.2,
+};
+
+// the Wick Rule's tuning table — the chapter's numbers, in one named place
+export const WICK = {
+  oilCap: 100,
+  startOil: 60,
+  plantCost: 10,
+  holdTime: 0.35,
+  burnTime: 45,
+  lampRadius: 7.0,
+  shadowAdvance: 1.2,
+  shadowRecede: 2.0,
+  hitCost: 5,
+  hitPush: 3.0,
+  pushTime: 0.25,
+  hitCooldown: 0.8,
+  hitRadius: 1.2,
+  respawnOil: 20,
+  snuffTime: 1.0,
+  volumeMaxFront: 16,
+};
