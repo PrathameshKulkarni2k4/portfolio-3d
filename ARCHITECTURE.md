@@ -1,6 +1,6 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 33 source modules under `src/`, 25 test
+A Vite + three.js 3D portfolio game. 33 source modules under `src/`, 26 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
@@ -16,7 +16,7 @@ src/
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  25 files, 235 node:test cases
+test/                  26 files, 243 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```
@@ -151,6 +151,7 @@ it actually gets run on every edit. CI runs both (`test.yml`).
 | A collider or a rigid body | `src/core/physics.js` | One place builds the Rapier world; game modules only drive the bodies (rule 6). |
 | The minimap or the settings panel | `src/ui/minimap.js`, `src/ui/settings.js` | UI is DOM-only (rule 5); both take the game state as getters. |
 | A new test | `test/<module>.test.js` | One test file per module; see the pattern below. |
+| A guard for one of the rules above | `test/wiring.test.js` | It reads the source tree and asserts the boundary rules, so a regression fails `npm test`. |
 | A browser-only check | `scripts/smoke.browser.test.js` | The only place a real browser is allowed. |
 
 ---
@@ -263,7 +264,7 @@ Run through this on every pull request.
 **Tests**
 - [ ] New behaviour has a case in `test/<module>.test.js`, in the fake-deps
       pattern (stub → dynamic import → fake `deps`).
-- [ ] `npm test` passes and the count went **up**, not down. (Today: 235.)
+- [ ] `npm test` passes and the count went **up**, not down. (Today: 243.)
 - [ ] No test in `test/` needs a browser, WebGL or the network.
 - [ ] `npm run build` succeeds.
 - [ ] If the change touches loading, the loader text or hero clips:

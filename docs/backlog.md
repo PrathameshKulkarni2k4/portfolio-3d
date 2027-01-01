@@ -7,7 +7,7 @@ a place to put the thought down so it stops competing with the work in front.
   call the hero "three.js Soldier, MIT"; the shipped `public/models/hero.glb`
   is the Carve Lanternhill archaeologist under CC0 (see `ATTRIBUTION.md`).
   Docs-only change.
-- **A test count in CI.** `npm test` prints `# pass 235`; nothing checks that
+- **A test count in CI.** `npm test` prints `# pass 243`; nothing checks that
   the count only goes up. A one-line grep in `test.yml` would catch a
   accidentally-deleted test file.
 - **Prefers-reduced-motion.** The intro fly-in, the screen shake and the bloom
