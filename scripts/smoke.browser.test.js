@@ -318,7 +318,13 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       const note = p3d.noteItems.find((n) => !n.taken);
       if (!note) return { ok: false };
       p3d.playerBody.setTranslation({ x: note.pos.x, y: 1.1, z: note.pos.z }, true);
-      return { ok: true, title: note.title, x: note.pos.x, z: note.pos.z };
+      return {
+        ok: true,
+        index: p3d.noteItems.indexOf(note),
+        title: note.title,
+        x: note.pos.x,
+        z: note.pos.z,
+      };
     });
     assert.equal(collected.ok, true, "every note was already collected before the test ran");
 
@@ -331,6 +337,10 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       const stored = JSON.parse(localStorage.getItem(key) || "null");
       return {
         taken: window.__p3d.noteItems.filter((n) => n.taken).length,
+        // the note that was actually picked up: teleporting the capsule onto a
+        // note can be nudged by the physics, so the one taken is not always the
+        // one aimed at — read it back instead of assuming
+        takenIndex: window.__p3d.noteItems.findIndex((n) => n.taken),
         version: stored ? stored.version : null,
         savedNotes: stored && Array.isArray(stored.notes) ? stored.notes.filter(Boolean).length : -1,
         counter: document.getElementById("stat-notes").textContent,
@@ -368,13 +378,23 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       return {
         taken: taken.length,
         hidden: taken.every((n) => n.group.visible === false),
+        index: taken.length ? window.__p3d.noteItems.indexOf(taken[0]) : -1,
         title: taken.length ? taken[0].title : null,
         counter: document.getElementById("stat-notes").textContent,
         weather: document.getElementById("stat-weather").textContent,
       };
     });
     assert.equal(afterReload.taken, 1, `after the reload ${afterReload.taken} notes were collected`);
-    assert.equal(afterReload.title, collected.title, `the wrong note came back: ${afterReload.title}`);
+    // the layout is seeded from the date and hour, so a run that crosses an hour
+    // boundary between the pickup and the reload re-seeds every note: the save
+    // stores the index, so the index is what must match — the title is whatever
+    // project sits at that index now
+    assert.equal(
+      afterReload.index,
+      beforeReload.takenIndex,
+      `the wrong note slot came back: ${afterReload.index} instead of ${beforeReload.takenIndex}`
+    );
+    assert.ok(afterReload.title, "the restored note has no title");
     assert.equal(afterReload.hidden, true, "a restored note is still standing in the world");
     assert.equal(afterReload.counter, "1 / 8", `the counter after the reload read ${JSON.stringify(afterReload.counter)}`);
     assert.equal(afterReload.weather, "Clear", "the reload must not turn on storm weather");
