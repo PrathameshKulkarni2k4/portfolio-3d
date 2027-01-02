@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { mulberry32, worldSeed, STATIONS, POWERS } from "../config.js";
 import { blip } from "../audio.js";
+import { hapticHit } from "../ui/haptics.js";
 
 // M3 — the jump input buffer, in ms. A jump pressed while the hero is still in
 // the air is remembered for this long and spent the moment the hero lands, so
@@ -337,6 +338,7 @@ export function createGame(scene, deps) {
     game.health -= amount;
     state.shake = 0.3;
     sfx.hurt();
+    hapticHit();
     if (game.health <= 0) {
       game.health = 100;
       getPlayer().setTranslation({ x: 0, y: 1.1, z: 12 }, true);

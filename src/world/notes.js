@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { mulberry32 } from "../config.js";
 import { NOTES } from "../content.js";
+import { hapticPickup } from "../ui/haptics.js";
 
 // the eight project lines live in content.js so the Read mode overlay can use
 // them without pulling three.js in. Re-exported for anything that wants them.
@@ -136,6 +137,7 @@ function updateNotes(dt, t) {
       n.group.visible = false;
       burstAt(n.pos.x, 0.4, n.pos.z, 0x7dd3fc);
       sfx.pickup();
+      hapticPickup();
       showNote(n);
       saveProgress();
       if (!firstNoteTaken) {

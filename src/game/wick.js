@@ -16,6 +16,7 @@
 import * as THREE from "three";
 import { LANE, WICK, FIRST_STEPS, inLaneWedge } from "../config.js";
 import { LANE_LORE } from "../content.js";
+import { hapticPlant, hapticHit } from "../ui/haptics.js";
 
 /* ------------------------------------------------------------------------- */
 /* the two pure rules, exported so the tests can drive them on their own     */
@@ -226,6 +227,7 @@ export function createWick(scene, deps) {
     hinted = true; // the first lamp is lit: the lane's first-step hint is done
     if (sfx?.ignite) sfx.ignite();
     else if (sfx?.pickup) sfx.pickup();
+    hapticPlant();
   }
 
   /* ------------------------------------------------------------------ */
@@ -249,6 +251,7 @@ export function createWick(scene, deps) {
     const speed = WICK.hitPush / WICK.pushTime;
     push = { vx: ax * speed, vz: az * speed, t: WICK.pushTime };
     if (sfx?.hurt) sfx.hurt();
+    hapticHit();
   }
 
   function respawn() {
