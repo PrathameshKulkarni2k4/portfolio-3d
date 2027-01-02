@@ -23,6 +23,18 @@ lands.
 4. Then the reference volumes — Volume 6, 7, 8, 9, 10 — which describe a game
    that has actually grown.
 
+## The loop runs on completion
+
+The queue is chained, not ticked on a clock: **when a sub-agent's result
+arrives, the same turn verifies it, merges it, ticks the box and starts the
+next item immediately** — no waiting for the next schedule.
+
+The scheduled task is a watchdog, not the driver. It fires every two hours and
+only does something when the chain has stalled (a result never arrived, an
+agent failed, a run was cut short): it takes the first unchecked item and
+restarts the chain from there. If the chain is healthy it says so in one line
+and stops.
+
 ## How an item is done
 
 1. Branch from `volumes/end-to-end` for the item, or commit straight to it for docs.
