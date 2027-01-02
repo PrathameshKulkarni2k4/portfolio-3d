@@ -150,7 +150,7 @@ passes, and the behaviour can be seen in the game.
 
 - [x] **V10.1 Templates** — lore card, district brief, season retro, bug
       report, playtest script.
-- [ ] **V10.2 Glossary and index** — every named idea in the plan.
+- [x] **V10.2 Glossary and index** — every named idea in the plan.
 
 ## Blocked on the owner
 
