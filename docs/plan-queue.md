@@ -165,7 +165,7 @@ mobile pass, in the order they should run.
       middle of the screen stays clear; add `viewport-fit=cover` to the viewport
       meta. Acceptance: at 360×800 and in landscape no control is clipped by a
       rounded corner or a notch, and every tap target measures ≥ 48 px.
-- [ ] **M2 Floating stick** — the stick appears where the left thumb lands
+- [x] **M2 Floating stick** — the stick appears where the left thumb lands
       (a fixed stick stays available as a setting); a dead zone so a resting
       thumb does not drift; tracking continues when the thumb slides outside
       the ring. Acceptance: a touch anywhere on the left half shows the stick
