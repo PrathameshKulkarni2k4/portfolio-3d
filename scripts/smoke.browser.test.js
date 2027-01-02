@@ -735,7 +735,33 @@ test("the phone case: tap to enter, the floating stick, tap-to-move, no overflow
 
     let target = null;
     for (let attempt = 1; attempt <= 3 && !target; attempt++) {
-      await page.touchscreen.tap(tapPoint.x, tapPoint.y);
+      // A real touchscreen tap in this headless CI takes over a second from
+      // pointerdown to pointerup (the software renderer starves the main
+      // thread), which the gesture rule rightly reads as a hold, not a tap.
+      // Dispatch the two pointer events in-page with a 20 ms gap so the rule
+      // itself is what is under test, not the frame rate.
+      await page.evaluate(
+        ({ x, y }) =>
+          new Promise((resolve) => {
+            const canvas = document.getElementById("scene");
+            const init = {
+              bubbles: true,
+              cancelable: true,
+              clientX: x,
+              clientY: y,
+              pointerId: 91,
+              pointerType: "touch",
+              isPrimary: true,
+              button: 0,
+            };
+            canvas.dispatchEvent(new PointerEvent("pointerdown", init));
+            setTimeout(() => {
+              canvas.dispatchEvent(new PointerEvent("pointerup", init));
+              resolve();
+            }, 20);
+          }),
+        tapPoint
+      );
       target = await tryWaitPhone(
         page,
         () => {
