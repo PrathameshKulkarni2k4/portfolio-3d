@@ -81,7 +81,7 @@ passes, and the behaviour can be seen in the game.
 - [x] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
       dust.js, shafts.js, weather.js) and what to add, ranked with costs.
       `docs/volumes/v5-3-vfx-priority-list.md`.
-- [ ] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
+- [x] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
       the drone, the tick, the rain, the thunder, the splash; audio
       accessibility rules.
 
