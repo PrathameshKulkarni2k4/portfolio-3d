@@ -337,6 +337,10 @@ test("the built game loads in headless chromium with no page errors", { timeout:
       const stored = JSON.parse(localStorage.getItem(key) || "null");
       return {
         taken: window.__p3d.noteItems.filter((n) => n.taken).length,
+        // the note that was actually picked up: teleporting the capsule onto a
+        // note can be nudged by the physics, so the one taken is not always the
+        // one aimed at — read it back instead of assuming
+        takenIndex: window.__p3d.noteItems.findIndex((n) => n.taken),
         version: stored ? stored.version : null,
         savedNotes: stored && Array.isArray(stored.notes) ? stored.notes.filter(Boolean).length : -1,
         counter: document.getElementById("stat-notes").textContent,
@@ -387,8 +391,8 @@ test("the built game loads in headless chromium with no page errors", { timeout:
     // project sits at that index now
     assert.equal(
       afterReload.index,
-      collected.index,
-      `the wrong note slot came back: ${afterReload.index} instead of ${collected.index}`
+      beforeReload.takenIndex,
+      `the wrong note slot came back: ${afterReload.index} instead of ${beforeReload.takenIndex}`
     );
     assert.ok(afterReload.title, "the restored note has no title");
     assert.equal(afterReload.hidden, true, "a restored note is still standing in the world");
