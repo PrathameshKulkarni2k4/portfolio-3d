@@ -216,7 +216,7 @@ mobile pass, in the order they should run.
       viewport + touch): the stick moves the player, tap-to-move sets a target,
       no horizontal overflow; plus a real-device checklist in docs/.
       Acceptance: the case runs in CI and fails if the touch layer breaks.
-- [ ] **M10 Landscape support** — portrait is the default one-handed layout and
+- [x] **M10 Landscape support** — portrait is the default one-handed layout and
       landscape works: a rotate hint and a layout that keeps the stick off the
       notch. Acceptance: in landscape both sticks' zones and the E button are
       reachable and nothing is clipped. Done (PR open, not merged): the
