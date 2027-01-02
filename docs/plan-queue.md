@@ -76,7 +76,7 @@ passes, and the behaviour can be seen in the game.
 - [x] **V5.1 Palette, materials and lighting** — the real values from
       src/style.css and the material code; the three rules of the world.
       `docs/volumes/v5-1-palette-materials-and-lighting.md`.
-- [ ] **V5.2 The asset pipeline** — every file under public/ with licence,
+- [x] **V5.2 The asset pipeline** — every file under public/ with licence,
       the triangle/KB budgets, the 60-second model checklist.
 - [ ] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
       dust.js, shafts.js, weather.js) and what to add, ranked with costs.
