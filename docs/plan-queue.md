@@ -190,7 +190,7 @@ mobile pass, in the order they should run.
       `src/ui/firstRunHint.js` shows `#gesture-hint` for 3 s or until the first
       touch, with its own seen key `p3d-touch-hint-seen`; `test/first-run.test.js`
       pins it and the Read button's place above the touch layer.
-- [ ] **M6 Haptics and audio unlock** — `navigator.vibrate` on plant, hit and
+- [x] **M6 Haptics and audio unlock** — `navigator.vibrate` on plant, hit and
       pickup where supported; the AudioContext is resumed on the first touch
       (iOS needs a user gesture). Acceptance: after the first tap the audio
       context state is `running`; a plant or a hit vibrates where the API
