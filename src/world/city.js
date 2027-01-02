@@ -550,6 +550,7 @@ export function createCity(scene, setLoading) {
 
     const light = new THREE.PointLight(st.color, 9, 18, 2);
     light.position.set(x, 3.2, z);
+    light.userData.pointLightRole = "station";
     scene.add(light);
 
     addGlow(x, 1.2, z, st.color, 7, 0.5);
@@ -643,6 +644,7 @@ export function createCity(scene, setLoading) {
 
     const glow = new THREE.PointLight(0xffb347, 90, 70, 2);
     glow.position.set(0, 24, 12);
+    glow.userData.pointLightRole = "castle-glow";
     g.add(glow);
 
     /* ---- old-castle dressing ---- */
@@ -951,6 +953,7 @@ export function createCity(scene, setLoading) {
     if (i % 4 === 0) {
       const l = new THREE.PointLight(0xffd9a0, 26, 28, 2);
       l.position.set(x, 4.8, z);
+      l.userData.pointLightRole = "lamp-post";
       scene.add(l);
     }
   }

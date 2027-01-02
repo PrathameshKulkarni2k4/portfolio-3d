@@ -29,6 +29,7 @@ export function createWeather(scene, deps) {
   scene.add(bolt);
 
   const strikeLight = new THREE.PointLight(0xcfe4ff, 0, 70, 2);
+  strikeLight.userData.pointLightRole = "lightning";
   scene.add(strikeLight);
 
   let strikeT = 0;

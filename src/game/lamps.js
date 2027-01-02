@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
+import { pointLightAllowed } from "../core/quality.js";
 
 export function createLamps(scene, deps) {
   const { state, getPlayer, terrainHeight, addLightPool, sfx, save } = deps;
@@ -73,6 +74,10 @@ export function createLamps(scene, deps) {
 
     const light = new THREE.PointLight(color, intensity, distance, 2);
     light.position.set(x, y + 2, z);
+    // a planted lamp is a decorative point light: the mobile tier skips it and
+    // leaves the glowing bulb and the pool on the ground to carry the look
+    light.userData.pointLightRole = "player-lamp";
+    light.visible = pointLightAllowed("player-lamp");
     scene.add(light);
 
     addLightPool(x, z, color, 7, 0.3);

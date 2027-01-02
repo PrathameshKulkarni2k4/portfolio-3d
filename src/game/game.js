@@ -114,6 +114,7 @@ export function createGame(scene, deps) {
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
     const stoneLight = new THREE.PointLight(0xffd166, 12, 12, 2);
+    stoneLight.userData.pointLightRole = "stone";
     g.add(stoneLight);
     g.position.set(x, y, z);
     scene.add(g);
@@ -214,6 +215,7 @@ export function createGame(scene, deps) {
   sentinelRing.rotation.x = Math.PI / 2;
   sentinel.add(sentinelRing);
   const sentinelLight = new THREE.PointLight(0xff5a3c, 0, 30, 2);
+  sentinelLight.userData.pointLightRole = "sentinel";
   sentinel.add(sentinelLight);
   sentinel.position.set(0, 5, -56);
   sentinel.visible = false;

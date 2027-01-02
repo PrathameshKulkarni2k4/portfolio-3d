@@ -83,6 +83,7 @@ export function createCamp(scene, terrainHeight, addLightPool, addGlow) {
 
   const fireLight = new THREE.PointLight(0xffa53a, 26, 24, 2);
   fireLight.position.set(0, 1.4, 0);
+  fireLight.userData.pointLightRole = "camp-fire";
   camp.add(fireLight);
 
   // a signpost at the edge of the camp

@@ -1,23 +1,24 @@
 # Architecture
 
-A Vite + three.js 3D portfolio game. 38 source modules under `src/`, 37 test
+A Vite + three.js 3D portfolio game. 39 source modules under `src/`, 42 test
 files under `test/`, one browser smoke test under `scripts/`.
 
 ```
 src/
-  main.js              616 lines — the only wiring file
+  main.js              660 lines — the only wiring file
   config.js            content, constants, the seeded RNG
   audio.js             WebAudio: synthesised sfx + the sampled beds
   core/engine.js       renderer, scene, camera, post-processing stack
   core/stage.js        the accent lights + the one-off shadow pass
   core/physics.js      the Rapier world: colliders, bodies, character controller
+  core/quality.js      the Low / Medium / High tier table (the mobile tier)
   game/                state, hero, car, loop, replay, ghost, game, lamps,
                        wick, save
   world/               city, props, sky, terrain, camp, notes, weather,
                        plaza, effects, shafts, secret, guides, dust
   ui/                  controls, interaction, overlays, readMode,
                        minimap, settings
-test/                  37 files, 421 node:test cases
+test/                  42 files, 484 node:test cases
 scripts/
   smoke.browser.test.js  headless Chromium smoke test of the built bundle
 ```

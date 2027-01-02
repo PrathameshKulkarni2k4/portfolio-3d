@@ -52,6 +52,7 @@ const sensEl = stubEl("set-sens");
 const motionEl = stubEl("set-motion");
 const bigEl = stubEl("set-big");
 const floatingEl = stubEl("set-floating");
+const qualityEl = stubEl("set-quality");
 const shotBtn = stubEl("share-shot");
 const resetBtn = stubEl("reset-progress");
 
@@ -60,6 +61,7 @@ const elements = new Map([
   ["set-motion", motionEl],
   ["set-big", bigEl],
   ["set-floating", floatingEl],
+  ["set-quality", qualityEl],
   ["share-shot", shotBtn],
   ["reset-progress", resetBtn],
 ]);
@@ -103,6 +105,23 @@ function clearStore() {
   motionEl.checked = false;
   bigEl.checked = false;
   floatingEl.checked = false;
+  qualityEl.value = "";
+}
+
+// a fake window with a pointer type — the quality default is read off it (M4).
+// No window stub at all is the node default and reads as a desktop.
+function withPointer(coarse, fn) {
+  const had = "window" in globalThis;
+  const prev = globalThis.window;
+  globalThis.window = {
+    matchMedia: (q) => ({ matches: q === "(pointer: coarse)" ? !!coarse : false }),
+  };
+  try {
+    return fn();
+  } finally {
+    if (had) globalThis.window = prev;
+    else delete globalThis.window;
+  }
 }
 
 test("the defaults are sens 1, motion on, big text off, floating stick on — and they reach the controls", () => {
@@ -113,6 +132,7 @@ test("the defaults are sens 1, motion on, big text off, floating stick on — an
     reduceMotion: false,
     bigText: false,
     floatingStick: true,
+    quality: "high",
   });
   assert.equal(controls.pointerSpeed, 1);
   assert.equal(body.classList.contains("big-text"), false);
@@ -144,6 +164,7 @@ test("broken JSON in localStorage falls back to the defaults", () => {
     reduceMotion: false,
     bigText: false,
     floatingStick: true,
+    quality: "high",
   });
 });
 
@@ -156,7 +177,7 @@ test("applySettings writes the settings back under p3d-settings", () => {
   // is not written to storage — flipping the OS switch later still applies
   assert.equal(
     store.get("p3d-settings"),
-    JSON.stringify({ sens: 0.7, bigText: false, floatingStick: true })
+    JSON.stringify({ sens: 0.7, bigText: false, floatingStick: true, quality: "high" })
   );
 });
 
@@ -222,5 +243,89 @@ test("missing elements do not throw — the panel just does less", () => {
     assert.equal(mod.settings.sens, 1);
   } finally {
     for (const [k, v] of saved) elements.set(k, v);
+  }
+});
+
+/* ---- the quality tier toggle (M4) -------------------------------------- */
+
+test("a desktop default is unchanged: the quality tier is High and the tier hook is told so", () => {
+  clearStore();
+  const tiers = [];
+  const { mod } = build({ setQualityTier: (t) => tiers.push(t) });
+  assert.equal(mod.settings.quality, "high");
+  assert.deepEqual(tiers, ["high"]);
+  assert.equal(qualityEl.value, "high");
+});
+
+test("a coarse pointer defaults to the mobile tier", () => {
+  clearStore();
+  withPointer(true, () => {
+    const tiers = [];
+    const { mod } = build({ setQualityTier: (t) => tiers.push(t) });
+    assert.equal(mod.settings.quality, "low");
+    assert.deepEqual(tiers, ["low"]);
+    assert.equal(qualityEl.value, "low");
+  });
+});
+
+test("the quality toggle changes the tier, reaches the hook and persists", () => {
+  clearStore();
+  const tiers = [];
+  const { mod } = build({ setQualityTier: (t) => tiers.push(t) });
+  qualityEl.value = "low";
+  qualityEl.dispatch("change");
+  assert.equal(mod.settings.quality, "low");
+  assert.equal(tiers[tiers.length - 1], "low");
+  assert.equal(JSON.parse(store.get("p3d-settings")).quality, "low");
+});
+
+test("the quality choice survives a reload — a second panel reads it back", () => {
+  clearStore();
+  qualityEl.value = "medium";
+  qualityEl.dispatch("change");
+  assert.equal(JSON.parse(store.get("p3d-settings")).quality, "medium");
+
+  // a fresh factory run over the same store is a reload
+  const tiers = [];
+  const { mod } = build({ setQualityTier: (t) => tiers.push(t) });
+  assert.equal(mod.settings.quality, "medium");
+  assert.deepEqual(tiers, ["medium"]);
+  assert.equal(qualityEl.value, "medium");
+});
+
+test("a stored quality wins over the coarse-pointer default", () => {
+  clearStore();
+  store.set("p3d-settings", JSON.stringify({ quality: "high" }));
+  withPointer(true, () => {
+    const { mod } = build();
+    assert.equal(mod.settings.quality, "high");
+  });
+});
+
+test("an unknown stored quality falls back to the pointer default", () => {
+  clearStore();
+  store.set("p3d-settings", JSON.stringify({ quality: "ultra" }));
+  withPointer(true, () => {
+    const { mod } = build();
+    assert.equal(mod.settings.quality, "low");
+  });
+  clearStore();
+  store.set("p3d-settings", JSON.stringify({ quality: "ultra" }));
+  const { mod } = build();
+  assert.equal(mod.settings.quality, "high");
+});
+
+test("the quality select is optional — a panel without it still applies the tier", () => {
+  clearStore();
+  const saved = elements.get("set-quality");
+  elements.delete("set-quality");
+  try {
+    const tiers = [];
+    const { mod } = build({ setQualityTier: (t) => tiers.push(t) });
+    assert.equal(mod.qualityEl, null);
+    assert.equal(mod.settings.quality, "high");
+    assert.deepEqual(tiers, ["high"]);
+  } finally {
+    elements.set("set-quality", saved);
   }
 });
