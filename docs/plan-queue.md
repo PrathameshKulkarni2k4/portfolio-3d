@@ -160,7 +160,7 @@ layout ignores safe areas, the stick is fixed, the audio may never unlock on
 iOS, and the loop never pauses when the tab is hidden. These ten items are the
 mobile pass, in the order they should run.
 
-- [ ] **M1 Safe areas and thumb layout** — the stick and the action buttons sit
+- [x] **M1 Safe areas and thumb layout** — the stick and the action buttons sit
       inside `env(safe-area-inset-*)`; every target is at least 48 px; the
       middle of the screen stays clear; add `viewport-fit=cover` to the viewport
       meta. Acceptance: at 360×800 and in landscape no control is clipped by a
