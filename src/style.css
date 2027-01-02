@@ -103,6 +103,32 @@ body {
   backdrop-filter: blur(6px);
 }
 
+/* M5: the one-time gesture hint on a phone — left thumb moves · drag to look ·
+   E acts. It sits inside #hud (which is pointer-events: none), so it never
+   takes a touch away from the stick or a button, and it is placed above the
+   thumb zones and below the top HUD: 38% of the height, centred. It is on
+   screen for about three seconds, then controls.js puts .hidden back. */
+.gesture-hint {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(88vw, 320px);
+  text-align: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
+  color: #ffe4bd;
+  background: rgba(5, 6, 10, 0.72);
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  padding: 8px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
 .prompt {
   position: absolute;
   bottom: 90px;
@@ -185,6 +211,11 @@ body {
 }
 
 /* Start screen */
+/* M5: the start card is the top layer while it is up — z-index 30 against the
+   touch layer's 15 and the HUD's 10 — and the touch layer is display: none
+   (class .hidden) until startMobile() shows it, so the stick and the action
+   buttons can never sit over the Read the CV button. test/first-run.test.js
+   pins both halves of that. */
 .start {
   position: fixed;
   inset: 0;

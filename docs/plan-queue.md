@@ -181,11 +181,15 @@ mobile pass, in the order they should run.
       a Low / Medium / High toggle in settings that persists. Acceptance: the
       coarse-pointer tier reports the lower light count and shadow size; the
       toggle survives a reload.
-- [ ] **M5 First-run on a phone** — the start button says "Tap to enter", a
+- [x] **M5 First-run on a phone** — the start button says "Tap to enter", a
       3-second gesture hint shows (left thumb move · drag to look · E act), and
       Read the CV is reachable without the stick covering it. Acceptance: a
       first visit on a phone shows the hint once and never again; the Read
-      button is not under the stick.
+      button is not under the stick. Done: the start card swaps to the phone's
+      words (`left thumb moves · drag to look · E acts`, "tap in" in the pitch);
+      `src/ui/firstRunHint.js` shows `#gesture-hint` for 3 s or until the first
+      touch, with its own seen key `p3d-touch-hint-seen`; `test/first-run.test.js`
+      pins it and the Read button's place above the touch layer.
 - [ ] **M6 Haptics and audio unlock** — `navigator.vibrate` on plant, hit and
       pickup where supported; the AudioContext is resumed on the first touch
       (iOS needs a user gesture). Acceptance: after the first tap the audio

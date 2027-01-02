@@ -124,6 +124,10 @@
         <span id="marker-arrow">▲</span><b id="marker-dist"></b>
       </div>
       <div class="hint">WASD move · mouse look · E interact · T torch · G weather · H help · Esc release</div>
+      <!-- M5: the one-time gesture hint on a phone. Shown for about three
+           seconds (or until the first touch) on the first visit only; it sits
+           in the HUD, not in the touch layer, so it never takes a touch. -->
+      <div id="gesture-hint" class="gesture-hint hidden" role="status" aria-live="polite">left thumb moves · drag to look · E acts</div>
       <button id="help-btn" class="help-btn" type="button" aria-label="How to play">?</button>
     </div>
 

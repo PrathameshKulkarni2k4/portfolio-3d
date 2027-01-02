@@ -30,9 +30,9 @@ cheapest win in the game, a few seconds of walking from the spawn.
 | 7 | loading | 100 % | `Enter the ruins` | `src/main.js:517` |
 | 8 | loader fades (700 ms) | **Start screen** — eyebrow | `DOOMSDAY · 3D PORTFOLIO` | `index.html` |
 | 9 | start screen | Name | `Prathamesh Kulkarni` | `index.html` |
-| 10 | start screen | One-line pitch | **before M6:** `Full-stack & AI engineer. Walk the ruins, read the four stations.`<br>**after M6:** `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | `index.html` `.start .sub` |
+| 10 | start screen | One-line pitch | **before M6:** `Full-stack & AI engineer. Walk the ruins, read the four stations.`<br>**after M6:** `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.`<br>**on a phone (M5):** `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` | `index.html` `.start .sub`; `src/ui/controls.js` |
 | 11 | start screen | Two buttons | `Click to enter` · `Read the CV` | `index.html` `#start-btn`, `#read-btn` |
-| 12 | start screen | Key line | `WASD to move · mouse to look · E to open a station` (touch: `left stick to move · drag to look · E to act`, button becomes `Tap to enter`) | `index.html` `.start .small`; `src/ui/controls.js` |
+| 12 | start screen | Key line | `WASD to move · mouse to look · E to open a station` (touch, after M5: `left thumb moves · drag to look · E acts`, button becomes `Tap to enter`) | `index.html` `.start .small`; `src/ui/controls.js` |
 | 13 | start screen | Links | `Classic portfolio ↗` · `Download résumé ↗` | `index.html` |
 | 14 | click **Click to enter** | Pointer lock is requested; the start card fades out over 1.1 s; the camera flies in from (46, 30, 58) to (0, 2.6, 16.4) over 3.6 s (`INTRO_LEN`) | — | `src/game/loop.js:11,178-189`; `src/style.css` `.start.hidden` |
 | 15 | during the fly-in, HUD appears | Brand | `PK·3D` | `index.html` |
@@ -49,6 +49,13 @@ cheapest win in the game, a few seconds of walking from the spawn.
 | 26 | first note taken (after M6) | Objective pill returns to the game's own goal | `Collect the six stones` | `src/main.js` `onFirstNote` |
 | 27 | anywhere, key `H` | Help panel: lead paragraph + the key grid + settings + `Save a screenshot` / `Reset progress` | `How to play` | `index.html` `#help` |
 | 28 | on the start screen, **Read the CV** (or `?read`) | Full-screen text CV, no 3D | `READ MODE · THE RECRUITER'S DOOR`, `Print / save as PDF`, `Play ▶` | `src/ui/readMode.js` |
+
+**On a phone, after M5.** The start card swaps to the phone's words (`Tap to enter`,
+`… — tap in, then walk to the glowing note.`, `left thumb moves · drag to look · E acts`),
+and the first visit alone shows one transient overlay for about three seconds, or until
+the first touch: `left thumb moves · drag to look · E acts` (`#gesture-hint`,
+`src/ui/firstRunHint.js`; the seen flag is its own localStorage key,
+`p3d-touch-hint-seen`). It is shown once and never again. The desktop path is unchanged.
 
 ---
 

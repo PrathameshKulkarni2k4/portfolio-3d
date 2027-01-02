@@ -36,6 +36,8 @@ const LEAVES = new Set([
   "a11y.js",
   "replay.js",
   "quality.js",
+  // M5: the one-time gesture hint — reads localStorage, imports nothing
+  "firstRunHint.js",
 ]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
