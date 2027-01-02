@@ -148,7 +148,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 10 — Appendices (~60 pp)
 
-- [ ] **V10.1 Templates** — lore card, district brief, season retro, bug
+- [x] **V10.1 Templates** — lore card, district brief, season retro, bug
       report, playtest script.
 - [ ] **V10.2 Glossary and index** — every named idea in the plan.
 
