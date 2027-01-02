@@ -233,27 +233,27 @@ text is at the file and line given.
 | `src/content.js` | 68 | `The district rule: oil is the only money here too. Ten oil plants a lamp. A lamp burns forty-five seconds. Shadows move…` | LANE_LORE station |
 | `src/content.js` | 70 | `Nine posts. One lamp at the end that takes forty oil.` | LANE_LORE station |
 | `src/content.js` | 72 | `Built: not stated — the owner must confirm.` | LANE_LORE station |
-| `src/game/game.js` | 284 | `${game.stones} / ${game.total}` | textContent assignment (hud.stones.textContent) |
-| `src/game/game.js` | 333 | `Aegis shield absorbed the hit — recharging` | objective pill |
-| `src/game/game.js` | 343 | `You were overwhelmed — back at the plaza` | objective pill |
-| `src/game/game.js` | 414 | `Destroy the sentinel at the castle` | objective pill |
-| `src/game/game.js` | 416 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
-| `src/game/game.js` | 441 | `Aegis shield armed — destroy the sentinel at the castle` | objective pill |
-| `src/game/game.js` | 443 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
-| `src/game/game.js` | 564 | `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` | textContent assignment (hud.victoryStats.textContent) |
+| `src/game/game.js` | 285 | `${game.stones} / ${game.total}` | textContent assignment (hud.stones.textContent) |
+| `src/game/game.js` | 334 | `Aegis shield absorbed the hit — recharging` | objective pill |
+| `src/game/game.js` | 345 | `You were overwhelmed — back at the plaza` | objective pill |
+| `src/game/game.js` | 416 | `Destroy the sentinel at the castle` | objective pill |
+| `src/game/game.js` | 418 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
+| `src/game/game.js` | 443 | `Aegis shield armed — destroy the sentinel at the castle` | objective pill |
+| `src/game/game.js` | 445 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
+| `src/game/game.js` | 566 | `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` | textContent assignment (hud.victoryStats.textContent) |
 | `src/game/loop.js` | 471 | `${eVerb} E — drive` | textContent assignment (promptEl.textContent) |
 | `src/game/loop.js` | 474 | `${eVerb} E — ${state.nearStation.label}` | textContent assignment (promptEl.textContent) |
-| `src/game/wick.js` | 287 | `${LANE_LORE.note} ${LANE_LORE.station}` | textContent assignment (noteText.textContent) |
-| `src/game/wick.js` | 310 | `E — draw oil at the wick font` | text literal |
-| `src/game/wick.js` | 314 | `E — light this post (${WICK.plantCost} oil)` | text literal |
-| `src/game/wick.js` | 315 | `No oil — draw some at a wick font` | text literal |
-| `src/main.js` | 120 | `Waking the ruins…` | loading line |
-| `src/main.js` | 148 | `Lighting the fog…` | loading line |
-| `src/main.js` | 205 | `Raising the monument…` | loading line |
-| `src/main.js` | 319 | `Compiling physics…` | loading line |
-| `src/main.js` | 340 | `Warming the engine…` | loading line |
-| `src/main.js` | 452 | `Replay link copied` | prompt flash |
-| `src/main.js` | 635 | `Enter the ruins` | loading line |
+| `src/game/wick.js` | 290 | `${LANE_LORE.note} ${LANE_LORE.station}` | textContent assignment (noteText.textContent) |
+| `src/game/wick.js` | 313 | `E — draw oil at the wick font` | text literal |
+| `src/game/wick.js` | 317 | `E — light this post (${WICK.plantCost} oil)` | text literal |
+| `src/game/wick.js` | 318 | `No oil — draw some at a wick font` | text literal |
+| `src/main.js` | 121 | `Waking the ruins…` | loading line |
+| `src/main.js` | 149 | `Lighting the fog…` | loading line |
+| `src/main.js` | 206 | `Raising the monument…` | loading line |
+| `src/main.js` | 320 | `Compiling physics…` | loading line |
+| `src/main.js` | 341 | `Warming the engine…` | loading line |
+| `src/main.js` | 453 | `Replay link copied` | prompt flash |
+| `src/main.js` | 642 | `Enter the ruins` | loading line |
 | `src/ui/controls.js` | 221 | `Tap to enter` | textContent assignment (startBtn.textContent) |
 | `src/ui/controls.js` | 224 | `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` | textContent assignment (sub.textContent) |
 | `src/ui/controls.js` | 453 | `Tap` | prompt verb (E_VERB) |
@@ -283,7 +283,7 @@ text is at the file and line given.
 | `src/world/city.js` | 116 | `DOOMSDAY 3D PORTFOLIO` | monument inscription (carveArc) |
 | `src/world/city.js` | 433 | `Raising the towers…` | loading line |
 | `src/world/city.js` | 562 | `Setting the stations…` | loading line |
-| `src/world/notes.js` | 148 | `${found} / ${noteItems.length}` | textContent assignment (noteStatEl.textContent) |
+| `src/world/notes.js` | 150 | `${found} / ${noteItems.length}` | textContent assignment (noteStatEl.textContent) |
 | `src/world/secret.js` | 61 | `Secret found — the relic answers only to fog and snow` | objective pill |
 
 ## Grouped
@@ -314,12 +314,12 @@ text is at the file and line given.
 - `WASD to move · mouse to look · E to open a station` — `index.html:291` (text in p.small)
 - `Classic portfolio ↗` — `index.html:293` (text in a)
 - `Download résumé ↗` — `index.html:295` (text in a)
-- `Waking the ruins…` — `src/main.js:120` (loading line)
-- `Lighting the fog…` — `src/main.js:148` (loading line)
-- `Raising the monument…` — `src/main.js:205` (loading line)
-- `Compiling physics…` — `src/main.js:319` (loading line)
-- `Warming the engine…` — `src/main.js:340` (loading line)
-- `Enter the ruins` — `src/main.js:635` (loading line)
+- `Waking the ruins…` — `src/main.js:121` (loading line)
+- `Lighting the fog…` — `src/main.js:149` (loading line)
+- `Raising the monument…` — `src/main.js:206` (loading line)
+- `Compiling physics…` — `src/main.js:320` (loading line)
+- `Warming the engine…` — `src/main.js:341` (loading line)
+- `Enter the ruins` — `src/main.js:642` (loading line)
 - `Tap to enter` — `src/ui/controls.js:221` (textContent assignment (startBtn.textContent))
 - `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` — `src/ui/controls.js:224` (textContent assignment (sub.textContent))
 - `Raising the towers…` — `src/world/city.js:433` (loading line)
@@ -363,9 +363,9 @@ text is at the file and line given.
 - `Storm` — `src/config.js:132` (weather name (shown in the HUD))
 - `Fog` — `src/config.js:132` (weather name (shown in the HUD))
 - `Snow` — `src/config.js:132` (weather name (shown in the HUD))
-- `${game.stones} / ${game.total}` — `src/game/game.js:284` (textContent assignment (hud.stones.textContent))
+- `${game.stones} / ${game.total}` — `src/game/game.js:285` (textContent assignment (hud.stones.textContent))
 - `${Math.round(dist)} m` — `src/ui/minimap.js:76` (textContent assignment (markerDist.textContent))
-- `${found} / ${noteItems.length}` — `src/world/notes.js:148` (textContent assignment (noteStatEl.textContent))
+- `${found} / ${noteItems.length}` — `src/world/notes.js:150` (textContent assignment (noteStatEl.textContent))
 
 ### Panels and overlays — 120
 
@@ -488,7 +488,7 @@ text is at the file and line given.
 - `GitHub` — `src/config.js:115` (station panel html — text in a)
 - `LinkedIn` — `src/config.js:116` (station panel html — text in a)
 - `LeetCode` — `src/config.js:117` (station panel html — text in a)
-- `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` — `src/game/game.js:564` (textContent assignment (hud.victoryStats.textContent))
+- `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` — `src/game/game.js:566` (textContent assignment (hud.victoryStats.textContent))
 
 ### Notes — 16
 
@@ -520,24 +520,24 @@ text is at the file and line given.
 - `Find the glowing note` — `src/config.js:140` (objective pill (first step: note))
 - `Collect the six stones` — `src/config.js:141` (objective pill (first step: stones))
 - `Light the posts on Lamplighter's Lane` — `src/config.js:142` (objective pill (first step: lane))
-- `Destroy the sentinel at the castle` — `src/game/game.js:414` (objective pill)
-- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:416` (objective pill)
-- `Aegis shield armed — destroy the sentinel at the castle` — `src/game/game.js:441` (objective pill)
-- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:443` (objective pill)
+- `Destroy the sentinel at the castle` — `src/game/game.js:416` (objective pill)
+- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:418` (objective pill)
+- `Aegis shield armed — destroy the sentinel at the castle` — `src/game/game.js:443` (objective pill)
+- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:445` (objective pill)
 - `${eVerb} E — drive` — `src/game/loop.js:471` (textContent assignment (promptEl.textContent))
 - `${eVerb} E — ${state.nearStation.label}` — `src/game/loop.js:474` (textContent assignment (promptEl.textContent))
-- `E — draw oil at the wick font` — `src/game/wick.js:310` (text literal)
-- `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:314` (text literal)
-- `Replay link copied` — `src/main.js:452` (prompt flash)
+- `E — draw oil at the wick font` — `src/game/wick.js:313` (text literal)
+- `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:317` (text literal)
+- `Replay link copied` — `src/main.js:453` (prompt flash)
 - `Tap` — `src/ui/controls.js:453` (prompt verb (E_VERB))
 - `Press` — `src/ui/controls.js:453` (prompt verb (E_VERB))
 - `Secret found — the relic answers only to fog and snow` — `src/world/secret.js:61` (objective pill)
 
 ### Errors and setbacks — 3
 
-- `Aegis shield absorbed the hit — recharging` — `src/game/game.js:333` (objective pill)
-- `You were overwhelmed — back at the plaza` — `src/game/game.js:343` (objective pill)
-- `No oil — draw some at a wick font` — `src/game/wick.js:315` (text literal)
+- `Aegis shield absorbed the hit — recharging` — `src/game/game.js:334` (objective pill)
+- `You were overwhelmed — back at the plaza` — `src/game/game.js:345` (objective pill)
+- `No oil — draw some at a wick font` — `src/game/wick.js:318` (text literal)
 
 ### Read mode — 23
 
@@ -579,7 +579,7 @@ text is at the file and line given.
 - `The district rule: oil is the only money here too. Ten oil plants a lamp. A lamp burns forty-five seconds. Shadows move…` — `src/content.js:68` (LANE_LORE station)
 - `Nine posts. One lamp at the end that takes forty oil.` — `src/content.js:70` (LANE_LORE station)
 - `Built: not stated — the owner must confirm.` — `src/content.js:72` (LANE_LORE station)
-- `${LANE_LORE.note} ${LANE_LORE.station}` — `src/game/wick.js:287` (textContent assignment (noteText.textContent))
+- `${LANE_LORE.note} ${LANE_LORE.station}` — `src/game/wick.js:290` (textContent assignment (noteText.textContent))
 - `LANE` — `src/ui/minimap.js:192` (minimap canvas label)
 
 ### World text (carved into the monument) — 4
