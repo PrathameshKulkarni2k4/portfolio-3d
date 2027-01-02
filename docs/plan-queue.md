@@ -121,7 +121,7 @@ passes, and the behaviour can be seen in the game.
 
 - [x] **V6.1 The module map and the API of every createX factory** — read
       every src module header and list the exports and the deps.
-- [ ] **V6.2 Testing patterns and the CI pipeline** — the fake-deps pattern,
+- [x] **V6.2 Testing patterns and the CI pipeline** — the fake-deps pattern,
       the smoke test, the budget check, the test-count guard.
 - [ ] **V6.3 Performance budget and profiling** — from docs/perf.md, made a
       reference chapter.
