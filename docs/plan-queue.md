@@ -136,7 +136,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 8 — Playtest and Metrics Log (~70 pp)
 
-- [ ] **V8.1 The protocols** — the 5-tester script (from docs/playtest.md),
+- [x] **V8.1 The protocols** — the 5-tester script (from docs/playtest.md),
       the stopwatch marks, the three questions.
 - [ ] **V8.2 The ledger** — a template that records every change made for
       "fun" with a before and an after (empty rows until a playtest happens).
