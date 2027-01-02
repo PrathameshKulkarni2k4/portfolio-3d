@@ -76,6 +76,7 @@ import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
 import { createMinimap } from "./ui/minimap.js";
 import { createSettings, SETTINGS_KEY } from "./ui/settings.js";
+import { installResize } from "./core/resize.js";
 import {
   applyBloomTier,
   applyPointLightTier,
@@ -651,15 +652,19 @@ requestAnimationFrame(() => {
 /* Resize                                                              */
 /* ------------------------------------------------------------------ */
 
-window.addEventListener("resize", () => {
-  sizeMinimap();
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
-  // the composer resize re-sizes every pass to the window, so the bloom buffer
-  // goes back to the tier's resolution rather than the full one
-  applyBloomTier(bloom, window.innerWidth, window.innerHeight, settings.quality);
+// M7: one handler for the three events that change innerWidth/innerHeight on
+// a phone — resize, the rotation's orientationchange, and the iOS URL bar
+// collapsing (a visualViewport resize). It resizes the renderer, the composer
+// and the bloom buffer, and leaves the pixel ratio alone.
+installResize({
+  win: window,
+  camera,
+  renderer,
+  composer,
+  bloom,
+  quality: () => settings.quality,
+  applyBloomTier,
+  before: () => sizeMinimap(),
 });
 
 /* ------------------------------------------------------------------ */

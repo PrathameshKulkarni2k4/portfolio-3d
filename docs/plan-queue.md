@@ -195,11 +195,18 @@ mobile pass, in the order they should run.
       (iOS needs a user gesture). Acceptance: after the first tap the audio
       context state is `running`; a plant or a hit vibrates where the API
       exists.
-- [ ] **M7 Pause and resume** — the loop pauses on `visibilitychange` (no
+- [x] **M7 Pause and resume** — the loop pauses on `visibilitychange` (no
       runaway dt on return), and the renderer and composer resize on
       `orientationchange` and `visualViewport` changes (the iOS URL bar).
       Acceptance: hiding the tab for 30 s does not move the player on return;
-      rotating the phone keeps the scene at the right aspect.
+      rotating the phone keeps the scene at the right aspect. Done: a frame
+      steps nothing while `document.hidden`, and the `visibilitychange`
+      listener stops the clock on the way out and restarts it on the way back
+      (elapsedTime kept, so the shader time does not jump) — `src/game/loop.js`,
+      pinned by `test/loop.test.js`; the resize path moved to
+      `src/core/resize.js` and listens on `resize`, `orientationchange` and
+      `visualViewport.resize`, resizing the renderer, the composer and the
+      bloom tier and leaving the pixel ratio alone — `test/resize.test.js`.
 - [ ] **M8 Loading on phone networks** — loading progress in bytes while the
       models load, non-essential assets deferred until after the first frame,
       and the Read-the-CV text split so it paints before the 3D bundle.
