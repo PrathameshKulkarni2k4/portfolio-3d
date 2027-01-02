@@ -26,6 +26,27 @@ export function stickTravel(ringWidth) {
   return Math.max(w / 2 - STICK_RIM_INSET, 1);
 }
 
+/* ------------------------------------------------------------------ */
+/* The gesture rules (M3)                                              */
+/* ------------------------------------------------------------------ */
+
+// One gesture, one meaning:
+//
+//   tap on the scene        → walk there (a move target on the ground)
+//   drag on the scene       → look (right half) or the stick (left half)
+//   press in the left half  → the floating stick; lift without dragging and
+//                             the same press is a walk order instead
+//   a button, the ring or a panel → that control's own action, never a walk
+//
+// A touch is a TAP when it travels less than TAP_MAX_PX from where it landed
+// AND lifts within TAP_MAX_MS of landing. 10 px is a little under 3 mm on a
+// phone — smaller than the wobble of a thumb resting on the glass, and smaller
+// than any deliberate drag. Anything further is a drag: on the right half it
+// turns the camera, on the left half it steers the stick, and neither orders a
+// walk. A press that lasts longer than 400 ms is a hold, not a tap.
+export const TAP_MAX_PX = 10;
+export const TAP_MAX_MS = 400;
+
 /**
  * Thumb offset from the stick's centre in px → the knob's offset (clamped to
  * the rim) and the move axes.
@@ -304,6 +325,23 @@ export function createControls(deps) {
   let tapStartX = 0;
   let tapStartY = 0;
   let tapStartT = 0;
+  // the one pointer that landed on the scene — a pointerup that never had a
+  // pointerdown on the scene is not a tap
+  let tapPointer = null;
+
+  /**
+   * Is this pointer event on the scene itself?
+   *
+   * The canvas is the scene. A pointerdown whose target is a button, the ring
+   * or a panel belongs to that control and must not also start a look drag, a
+   * stick or a walk order. The same test runs on the way up: a finger that
+   * lands on the scene and lifts over a button was not a tap on the ground.
+   * An event with no target at all (a synthetic one in the tests) is the
+   * scene.
+   */
+  function onScene(e) {
+    return !e.target || e.target === canvas;
+  }
 
   function tapToMove(clientX, clientY) {
     tapNdc.set(
@@ -319,14 +357,18 @@ export function createControls(deps) {
   /** A short touch that did not travel is a "walk there" order, either half. */
   function isTap(e) {
     const moved = Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY);
-    return moved < 10 && performance.now() - tapStartT < 400;
+    return moved < TAP_MAX_PX && performance.now() - tapStartT < TAP_MAX_MS;
   }
 
   canvas.addEventListener("pointerdown", (e) => {
     if (!mobileActive || e.pointerId === stickPointer) return;
+    // a press on a button, the ring or a panel is that control's, not the
+    // scene's: it must not start a look drag, a stick or a walk order
+    if (!onScene(e)) return;
     tapStartX = e.clientX;
     tapStartY = e.clientY;
     tapStartT = performance.now();
+    tapPointer = e.pointerId;
     // the left half of the screen is the stick's: the ring appears under the
     // thumb and this pointer steers, it does not look
     if (floatingStick && e.clientX < window.innerWidth / 2 && stickPointer === null) {
@@ -350,19 +392,24 @@ export function createControls(deps) {
     lookLastY = e.clientY;
   });
   canvas.addEventListener("pointerup", (e) => {
+    // a walk order needs the whole gesture on the scene: it started on the
+    // canvas, it ended on the canvas, it did not travel and it was quick
+    const tapped = e.pointerId === tapPointer && onScene(e) && isTap(e);
+    if (e.pointerId === tapPointer) tapPointer = null;
     if (e.pointerId === stickPointer) {
       endStick();
       // a short tap with no drag still walks there, dead zone and all
-      if (isTap(e)) tapToMove(e.clientX, e.clientY);
+      if (tapped) tapToMove(e.clientX, e.clientY);
       return;
     }
     if (e.pointerId === lookPointer) {
       lookPointer = null;
-      // a short tap with no drag is a "walk there" order
-      if (isTap(e)) tapToMove(e.clientX, e.clientY);
+      // a short tap with no drag is a "walk there" order; a drag is a look
+      if (tapped) tapToMove(e.clientX, e.clientY);
     }
   });
   canvas.addEventListener("pointercancel", (e) => {
+    if (e.pointerId === tapPointer) tapPointer = null;
     if (e.pointerId === stickPointer) endStick();
     if (e.pointerId === lookPointer) lookPointer = null;
   });
