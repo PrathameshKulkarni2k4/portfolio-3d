@@ -152,6 +152,64 @@ passes, and the behaviour can be seen in the game.
       report, playtest script.
 - [x] **V10.2 Glossary and index** — every named idea in the plan.
 
+## Mobile — the phone experience (M1–M10)
+
+The phone is the second door to this game and today it is only half open: the
+stick, the action buttons, tap-to-move and a capped pixel ratio exist, but the
+layout ignores safe areas, the stick is fixed, the audio may never unlock on
+iOS, and the loop never pauses when the tab is hidden. These ten items are the
+mobile pass, in the order they should run.
+
+- [ ] **M1 Safe areas and thumb layout** — the stick and the action buttons sit
+      inside `env(safe-area-inset-*)`; every target is at least 48 px; the
+      middle of the screen stays clear; add `viewport-fit=cover` to the viewport
+      meta. Acceptance: at 360×800 and in landscape no control is clipped by a
+      rounded corner or a notch, and every tap target measures ≥ 48 px.
+- [ ] **M2 Floating stick** — the stick appears where the left thumb lands
+      (a fixed stick stays available as a setting); a dead zone so a resting
+      thumb does not drift; tracking continues when the thumb slides outside
+      the ring. Acceptance: a touch anywhere on the left half shows the stick
+      there and moves the player; a 6 px wobble inside the dead zone does not
+      move the player.
+- [ ] **M3 Gesture rules** — one rule per gesture: tap = walk there, drag = look,
+      stick = walk, buttons = act; a tap that lands on a button or a panel must
+      not also set a move target; a 200 ms input buffer so an early jump still
+      fires. Acceptance: tapping the E button never starts a walk; a jump
+      pressed 150 ms before landing still jumps on landing.
+- [ ] **M4 Mobile quality tier** — on a coarse pointer the game uses fewer point
+      lights (24 → ~8), a 512 shadow map, half-resolution bloom and no bokeh;
+      a Low / Medium / High toggle in settings that persists. Acceptance: the
+      coarse-pointer tier reports the lower light count and shadow size; the
+      toggle survives a reload.
+- [ ] **M5 First-run on a phone** — the start button says "Tap to enter", a
+      3-second gesture hint shows (left thumb move · drag to look · E act), and
+      Read the CV is reachable without the stick covering it. Acceptance: a
+      first visit on a phone shows the hint once and never again; the Read
+      button is not under the stick.
+- [ ] **M6 Haptics and audio unlock** — `navigator.vibrate` on plant, hit and
+      pickup where supported; the AudioContext is resumed on the first touch
+      (iOS needs a user gesture). Acceptance: after the first tap the audio
+      context state is `running`; a plant or a hit vibrates where the API
+      exists.
+- [ ] **M7 Pause and resume** — the loop pauses on `visibilitychange` (no
+      runaway dt on return), and the renderer and composer resize on
+      `orientationchange` and `visualViewport` changes (the iOS URL bar).
+      Acceptance: hiding the tab for 30 s does not move the player on return;
+      rotating the phone keeps the scene at the right aspect.
+- [ ] **M8 Loading on phone networks** — loading progress in bytes while the
+      models load, non-essential assets deferred until after the first frame,
+      and the Read-the-CV text split so it paints before the 3D bundle.
+      Acceptance: the loader shows a real percentage; the CV text is readable
+      before the 3D bundle finishes downloading.
+- [ ] **M9 Mobile smoke test** — a device-emulated Puppeteer case (iPhone
+      viewport + touch): the stick moves the player, tap-to-move sets a target,
+      no horizontal overflow; plus a real-device checklist in docs/.
+      Acceptance: the case runs in CI and fails if the touch layer breaks.
+- [ ] **M10 Landscape support** — portrait is the default one-handed layout and
+      landscape works: a rotate hint and a layout that keeps the stick off the
+      notch. Acceptance: in landscape both sticks' zones and the E button are
+      reachable and nothing is clipped.
+
 ## Blocked on the owner
 
 - [ ] **B1 The 20-second capture** — needs a real GPU and a recorder; the shot
