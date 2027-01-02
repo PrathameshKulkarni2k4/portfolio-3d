@@ -51,6 +51,7 @@ const body = stubEl("body");
 const sensEl = stubEl("set-sens");
 const motionEl = stubEl("set-motion");
 const bigEl = stubEl("set-big");
+const floatingEl = stubEl("set-floating");
 const shotBtn = stubEl("share-shot");
 const resetBtn = stubEl("reset-progress");
 
@@ -58,6 +59,7 @@ const elements = new Map([
   ["set-sens", sensEl],
   ["set-motion", motionEl],
   ["set-big", bigEl],
+  ["set-floating", floatingEl],
   ["share-shot", shotBtn],
   ["reset-progress", resetBtn],
 ]);
@@ -100,12 +102,18 @@ function clearStore() {
   sensEl.value = "";
   motionEl.checked = false;
   bigEl.checked = false;
+  floatingEl.checked = false;
 }
 
-test("the defaults are sens 1, motion on, big text off — and they reach the controls", () => {
+test("the defaults are sens 1, motion on, big text off, floating stick on — and they reach the controls", () => {
   clearStore();
   const { mod, controls } = build();
-  assert.deepEqual(mod.settings, { sens: 1, reduceMotion: false, bigText: false });
+  assert.deepEqual(mod.settings, {
+    sens: 1,
+    reduceMotion: false,
+    bigText: false,
+    floatingStick: true,
+  });
   assert.equal(controls.pointerSpeed, 1);
   assert.equal(body.classList.contains("big-text"), false);
   assert.equal(sensEl.value, "1");
@@ -131,7 +139,12 @@ test("broken JSON in localStorage falls back to the defaults", () => {
   clearStore();
   store.set("p3d-settings", "{not json");
   const { mod } = build();
-  assert.deepEqual(mod.settings, { sens: 1, reduceMotion: false, bigText: false });
+  assert.deepEqual(mod.settings, {
+    sens: 1,
+    reduceMotion: false,
+    bigText: false,
+    floatingStick: true,
+  });
 });
 
 test("applySettings writes the settings back under p3d-settings", () => {
@@ -141,7 +154,10 @@ test("applySettings writes the settings back under p3d-settings", () => {
   mod.applySettings();
   // reduceMotion is still the OS default (nobody touched the checkbox), so it
   // is not written to storage — flipping the OS switch later still applies
-  assert.equal(store.get("p3d-settings"), JSON.stringify({ sens: 0.7, bigText: false }));
+  assert.equal(
+    store.get("p3d-settings"),
+    JSON.stringify({ sens: 0.7, bigText: false, floatingStick: true })
+  );
 });
 
 test("moving the sensitivity slider updates the pointer speed", () => {

@@ -14,7 +14,7 @@ regenerate:
 node scripts/strings.mjs > docs/volumes/v3-strings.md
 ```
 
-**256 strings** across 13 files (`index.html` and 12 under `src/`).
+**257 strings** across 13 files (`index.html` and 12 under `src/`).
 
 Long strings are clipped at 120 characters in the table and the grouped list; the full
 text is at the file and line given.
@@ -105,27 +105,28 @@ text is at the file and line given.
 | `index.html` | 193 | `Look sensitivity` | text in span |
 | `index.html` | 198 | `Reduce motion (no camera bob or shake)` | text in span |
 | `index.html` | 202 | `Bigger text` | text in span |
-| `index.html` | 205 | `Save a screenshot` | text in button#share-shot |
-| `index.html` | 206 | `Reset progress` | text in button#reset-progress |
-| `index.html` | 210 | `Close panel` | aria-label on button#panel-close |
-| `index.html` | 212 | `A` | text in div#panel-emblem |
-| `index.html` | 222 | `DOOMSDAY` | text in p.loader-title |
-| `index.html` | 260 | `Waking the ruins…` | text in p#loader-text |
-| `index.html` | 266 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
-| `index.html` | 267 | `Prathamesh Kulkarni` | text in h1 |
-| `index.html` | 269 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
-| `index.html` | 272 | `Click to enter` | text in button#start-btn |
-| `index.html` | 273 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
-| `index.html` | 273 | `Read the CV` | text in button#read-btn |
-| `index.html` | 275 | `WASD to move · mouse to look · E to open a station` | text in p.small |
-| `index.html` | 277 | `Classic portfolio ↗` | text in a |
-| `index.html` | 279 | `Download résumé ↗` | text in a |
-| `index.html` | 287 | `Read the CV` | aria-label on div#read-mode |
-| `index.html` | 290 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
-| `index.html` | 292 | `Print or save the CV as a PDF` | aria-label on button#read-print |
-| `index.html` | 292 | `Print / save as PDF` | text in button#read-print |
-| `index.html` | 293 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
-| `index.html` | 293 | `Play ▶` | text in button#read-play |
+| `index.html` | 206 | `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` | text in span |
+| `index.html` | 209 | `Save a screenshot` | text in button#share-shot |
+| `index.html` | 210 | `Reset progress` | text in button#reset-progress |
+| `index.html` | 214 | `Close panel` | aria-label on button#panel-close |
+| `index.html` | 216 | `A` | text in div#panel-emblem |
+| `index.html` | 226 | `DOOMSDAY` | text in p.loader-title |
+| `index.html` | 264 | `Waking the ruins…` | text in p#loader-text |
+| `index.html` | 270 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
+| `index.html` | 271 | `Prathamesh Kulkarni` | text in h1 |
+| `index.html` | 273 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
+| `index.html` | 276 | `Click to enter` | text in button#start-btn |
+| `index.html` | 277 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
+| `index.html` | 277 | `Read the CV` | text in button#read-btn |
+| `index.html` | 279 | `WASD to move · mouse to look · E to open a station` | text in p.small |
+| `index.html` | 281 | `Classic portfolio ↗` | text in a |
+| `index.html` | 283 | `Download résumé ↗` | text in a |
+| `index.html` | 291 | `Read the CV` | aria-label on div#read-mode |
+| `index.html` | 294 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
+| `index.html` | 296 | `Print or save the CV as a PDF` | aria-label on button#read-print |
+| `index.html` | 296 | `Print / save as PDF` | text in button#read-print |
+| `index.html` | 297 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
+| `index.html` | 297 | `Play ▶` | text in button#read-play |
 | `src/config.js` | 37 | `About` | station label |
 | `src/config.js` | 38 | `The Chronicler` | station guide |
 | `src/config.js` | 43 | `8.74` | station panel html — text in b |
@@ -247,11 +248,11 @@ text is at the file and line given.
 | `src/main.js` | 304 | `Compiling physics…` | loading line |
 | `src/main.js` | 325 | `Warming the engine…` | loading line |
 | `src/main.js` | 437 | `Replay link copied` | prompt flash |
-| `src/main.js` | 594 | `Enter the ruins` | loading line |
-| `src/ui/controls.js` | 139 | `Tap to enter` | textContent assignment (startBtn.textContent) |
-| `src/ui/controls.js` | 141 | `left stick to move · drag to look · E to act` | textContent assignment (small.textContent) |
-| `src/ui/controls.js` | 253 | `Tap` | prompt verb (E_VERB) |
-| `src/ui/controls.js` | 253 | `Press` | prompt verb (E_VERB) |
+| `src/main.js` | 596 | `Enter the ruins` | loading line |
+| `src/ui/controls.js` | 189 | `Tap to enter` | textContent assignment (startBtn.textContent) |
+| `src/ui/controls.js` | 191 | `left stick to move · drag to look · E to act` | textContent assignment (small.textContent) |
+| `src/ui/controls.js` | 384 | `Tap` | prompt verb (E_VERB) |
+| `src/ui/controls.js` | 384 | `Press` | prompt verb (E_VERB) |
 | `src/ui/minimap.js` | 76 | `${Math.round(dist)} m` | textContent assignment (markerDist.textContent) |
 | `src/ui/minimap.js` | 192 | `LANE` | minimap canvas label |
 | `src/ui/readMode.js` | 22 | `Prathamesh Kulkarni` | Read mode profile field (name) |
@@ -286,7 +287,7 @@ text is at the file and line given.
 | --- | --- |
 | Start screen (the loader and the card) | 22 |
 | HUD | 38 |
-| Panels and overlays | 115 |
+| Panels and overlays | 116 |
 | Notes | 16 |
 | Prompts and the objective pill | 21 |
 | Errors and setbacks | 3 |
@@ -297,25 +298,25 @@ text is at the file and line given.
 ### Start screen (the loader and the card) — 22
 
 - `Prathamesh Kulkarni — a 3D portfolio you can walk through` — `index.html:6` (document title (browser tab))
-- `DOOMSDAY` — `index.html:222` (text in p.loader-title)
-- `Waking the ruins…` — `index.html:260` (text in p#loader-text)
-- `DOOMSDAY · 3D PORTFOLIO` — `index.html:266` (text in p.eyebrow)
-- `Prathamesh Kulkarni` — `index.html:267` (text in h1)
-- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:269` (text in p.sub)
-- `Click to enter` — `index.html:272` (text in button#start-btn)
-- `Read the CV as text, without the 3D scene` — `index.html:273` (aria-label on button#read-btn)
-- `Read the CV` — `index.html:273` (text in button#read-btn)
-- `WASD to move · mouse to look · E to open a station` — `index.html:275` (text in p.small)
-- `Classic portfolio ↗` — `index.html:277` (text in a)
-- `Download résumé ↗` — `index.html:279` (text in a)
+- `DOOMSDAY` — `index.html:226` (text in p.loader-title)
+- `Waking the ruins…` — `index.html:264` (text in p#loader-text)
+- `DOOMSDAY · 3D PORTFOLIO` — `index.html:270` (text in p.eyebrow)
+- `Prathamesh Kulkarni` — `index.html:271` (text in h1)
+- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:273` (text in p.sub)
+- `Click to enter` — `index.html:276` (text in button#start-btn)
+- `Read the CV as text, without the 3D scene` — `index.html:277` (aria-label on button#read-btn)
+- `Read the CV` — `index.html:277` (text in button#read-btn)
+- `WASD to move · mouse to look · E to open a station` — `index.html:279` (text in p.small)
+- `Classic portfolio ↗` — `index.html:281` (text in a)
+- `Download résumé ↗` — `index.html:283` (text in a)
 - `Waking the ruins…` — `src/main.js:112` (loading line)
 - `Lighting the fog…` — `src/main.js:133` (loading line)
 - `Raising the monument…` — `src/main.js:190` (loading line)
 - `Compiling physics…` — `src/main.js:304` (loading line)
 - `Warming the engine…` — `src/main.js:325` (loading line)
-- `Enter the ruins` — `src/main.js:594` (loading line)
-- `Tap to enter` — `src/ui/controls.js:139` (textContent assignment (startBtn.textContent))
-- `left stick to move · drag to look · E to act` — `src/ui/controls.js:141` (textContent assignment (small.textContent))
+- `Enter the ruins` — `src/main.js:596` (loading line)
+- `Tap to enter` — `src/ui/controls.js:189` (textContent assignment (startBtn.textContent))
+- `left stick to move · drag to look · E to act` — `src/ui/controls.js:191` (textContent assignment (small.textContent))
 - `Raising the towers…` — `src/world/city.js:433` (loading line)
 - `Setting the stations…` — `src/world/city.js:561` (loading line)
 
@@ -360,7 +361,7 @@ text is at the file and line given.
 - `${Math.round(dist)} m` — `src/ui/minimap.js:76` (textContent assignment (markerDist.textContent))
 - `${found} / ${noteItems.length}` — `src/world/notes.js:148` (textContent assignment (noteStatEl.textContent))
 
-### Panels and overlays — 115
+### Panels and overlays — 116
 
 - `DOOMSDAY CLEARED` — `index.html:143` (text in p.eyebrow)
 - `The sentinel falls.` — `index.html:144` (text in h2#victory-title)
@@ -413,10 +414,11 @@ text is at the file and line given.
 - `Look sensitivity` — `index.html:193` (text in span)
 - `Reduce motion (no camera bob or shake)` — `index.html:198` (text in span)
 - `Bigger text` — `index.html:202` (text in span)
-- `Save a screenshot` — `index.html:205` (text in button#share-shot)
-- `Reset progress` — `index.html:206` (text in button#reset-progress)
-- `Close panel` — `index.html:210` (aria-label on button#panel-close)
-- `A` — `index.html:212` (text in div#panel-emblem)
+- `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` — `index.html:206` (text in span)
+- `Save a screenshot` — `index.html:209` (text in button#share-shot)
+- `Reset progress` — `index.html:210` (text in button#reset-progress)
+- `Close panel` — `index.html:214` (aria-label on button#panel-close)
+- `A` — `index.html:216` (text in div#panel-emblem)
 - `About` — `src/config.js:37` (station label)
 - `The Chronicler` — `src/config.js:38` (station guide)
 - `8.74` — `src/config.js:43` (station panel html — text in b)
@@ -517,8 +519,8 @@ text is at the file and line given.
 - `E — draw oil at the wick font` — `src/game/wick.js:310` (text literal)
 - `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:314` (text literal)
 - `Replay link copied` — `src/main.js:437` (prompt flash)
-- `Tap` — `src/ui/controls.js:253` (prompt verb (E_VERB))
-- `Press` — `src/ui/controls.js:253` (prompt verb (E_VERB))
+- `Tap` — `src/ui/controls.js:384` (prompt verb (E_VERB))
+- `Press` — `src/ui/controls.js:384` (prompt verb (E_VERB))
 - `Secret found — the relic answers only to fog and snow` — `src/world/secret.js:61` (objective pill)
 
 ### Errors and setbacks — 3
@@ -529,12 +531,12 @@ text is at the file and line given.
 
 ### Read mode — 23
 
-- `Read the CV` — `index.html:287` (aria-label on div#read-mode)
-- `READ MODE · THE RECRUITER'S DOOR` — `index.html:290` (text in p.eyebrow)
-- `Print or save the CV as a PDF` — `index.html:292` (aria-label on button#read-print)
-- `Print / save as PDF` — `index.html:292` (text in button#read-print)
-- `Close Read mode and play the 3D scene` — `index.html:293` (aria-label on button#read-play)
-- `Play ▶` — `index.html:293` (text in button#read-play)
+- `Read the CV` — `index.html:291` (aria-label on div#read-mode)
+- `READ MODE · THE RECRUITER'S DOOR` — `index.html:294` (text in p.eyebrow)
+- `Print or save the CV as a PDF` — `index.html:296` (aria-label on button#read-print)
+- `Print / save as PDF` — `index.html:296` (text in button#read-print)
+- `Close Read mode and play the 3D scene` — `index.html:297` (aria-label on button#read-play)
+- `Play ▶` — `index.html:297` (text in button#read-play)
 - `Prathamesh Kulkarni` — `src/ui/readMode.js:22` (Read mode profile field (name))
 - `Software Engineer` — `src/ui/readMode.js:23` (Read mode profile field (role))
 - `Xperate, Pune` — `src/ui/readMode.js:24` (Read mode profile field (employer))

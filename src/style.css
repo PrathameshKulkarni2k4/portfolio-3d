@@ -434,6 +434,20 @@ body {
   touch-action: none;
 }
 
+/* M2: the floating stick. With the setting on, the ring is invisible and
+   untouchable until a thumb lands on the left half of the screen; the controls
+   then put it under the thumb (left/top are set inline) and add .live. The
+   fixed stick keeps its corner above and stays tappable. */
+.stick.floating {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+
+.stick.floating.live {
+  opacity: 1;
+}
+
 .knob {
   position: absolute;
   left: 50%;
