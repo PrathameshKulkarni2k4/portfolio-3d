@@ -8,6 +8,15 @@
 import * as THREE from "three";
 import { mulberry32, worldSeed, STATIONS, POWERS } from "../config.js";
 import { blip } from "../audio.js";
+import { hapticHit } from "../ui/haptics.js";
+
+// M3 — the jump input buffer, in ms. A jump pressed while the hero is still in
+// the air is remembered for this long and spent the moment the hero lands, so
+// a press up to 200 ms early still jumps; a press older than that is dropped
+// rather than turning into a surprise hop. 200 ms is about twelve frames at
+// 60 fps — roughly the window in which a player still feels the press as
+// "this one".
+export const JUMP_BUFFER_MS = 200;
 
 export function createGame(scene, deps) {
   const {
@@ -106,6 +115,7 @@ export function createGame(scene, deps) {
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
     const stoneLight = new THREE.PointLight(0xffd166, 12, 12, 2);
+    stoneLight.userData.pointLightRole = "stone";
     g.add(stoneLight);
     g.position.set(x, y, z);
     scene.add(g);
@@ -206,6 +216,7 @@ export function createGame(scene, deps) {
   sentinelRing.rotation.x = Math.PI / 2;
   sentinel.add(sentinelRing);
   const sentinelLight = new THREE.PointLight(0xff5a3c, 0, 30, 2);
+  sentinelLight.userData.pointLightRole = "sentinel";
   sentinel.add(sentinelLight);
   sentinel.position.set(0, 5, -56);
   sentinel.visible = false;
@@ -327,6 +338,7 @@ export function createGame(scene, deps) {
     game.health -= amount;
     state.shake = 0.3;
     sfx.hurt();
+    hapticHit();
     if (game.health <= 0) {
       game.health = 100;
       getPlayer().setTranslation({ x: 0, y: 1.1, z: 12 }, true);
@@ -435,9 +447,34 @@ export function createGame(scene, deps) {
     saveProgress();
   }
 
+  // M3: the timestamp (performance.now() ms) of a jump pressed while airborne,
+  // or null when nothing is waiting. Spent by consumeJumpBuffer on landing.
+  let jumpBufferedAt = null;
+
   function jump() {
     if (game.stones < 1 || state.driving) return;
+    if (!getCharCtrl().computedGrounded()) {
+      // M3: still in the air. Remember when the press came in; updateGame
+      // spends it on landing if the press is younger than JUMP_BUFFER_MS.
+      jumpBufferedAt = performance.now();
+      return;
+    }
+    jumpBufferedAt = null;
+    state.vy = 12.5;
+    sfx.jump();
+  }
+
+  // the buffer's other half: a pending press is spent the first frame the hero
+  // is on the ground again, and dropped once it is older than the window
+  function consumeJumpBuffer() {
+    if (jumpBufferedAt === null) return;
+    if (performance.now() - jumpBufferedAt > JUMP_BUFFER_MS) {
+      jumpBufferedAt = null;
+      return;
+    }
+    if (game.stones < 1 || state.driving) return;
     if (!getCharCtrl().computedGrounded()) return;
+    jumpBufferedAt = null;
     state.vy = 12.5;
     sfx.jump();
   }
@@ -536,6 +573,9 @@ export function createGame(scene, deps) {
     const t = state.clock.elapsedTime;
     const now = performance.now() / 1000;
     const pt = getPlayer().translation();
+
+    // M3: a jump pressed just before the landing fires on the landing
+    consumeJumpBuffer();
 
     for (const s of stones) {
       if (s.taken) continue;

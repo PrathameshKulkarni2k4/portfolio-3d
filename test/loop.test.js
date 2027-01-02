@@ -345,3 +345,163 @@ test("the cinematic camera frames the guide while a panel is open", () => {
   assert.equal(state.camDesired.y, 2.35);
   assert.equal(state.camTarget.y, 1.45);
 });
+
+// ---------------------------------------------------------------------------
+// M7 — pause and resume.
+//
+// A background tab gets no frames, so the clock keeps its old timestamp and
+// the first frame back would hand the whole hidden stretch over as one delta.
+// These tests drive a document stub and a fake clock to check both halves: the
+// frame steps nothing while hidden, and the visibility change resets the clock
+// so the first dt back is small.
+// ---------------------------------------------------------------------------
+
+// the smallest document the loop talks to: a hidden flag and a listener list
+function makeDocument() {
+  const listeners = new Map();
+  return {
+    hidden: false,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    },
+    fire(type) {
+      for (const fn of listeners.get(type) || []) fn({ type });
+    },
+    listenerCount(type) {
+      return (listeners.get(type) || []).length;
+    },
+  };
+}
+
+// a clock that behaves like THREE.Clock: getDelta is the time since the last
+// read, stop() freezes it, start() puts its timestamp at now and zeroes
+// elapsedTime. `deltas` records what the loop was actually handed.
+function makeFakeClock() {
+  let now = 0;
+  const clock = {
+    running: true,
+    elapsedTime: 0,
+    _last: 0,
+    reads: 0,
+    deltas: [],
+    getDelta() {
+      clock.reads += 1;
+      if (!clock.running) return 0;
+      const d = (now - clock._last) / 1000;
+      clock._last = now;
+      clock.elapsedTime += d;
+      clock.deltas.push(d);
+      return d;
+    },
+    stop() {
+      clock.running = false;
+    },
+    start() {
+      clock.running = true;
+      clock._last = now;
+      clock.elapsedTime = 0;
+    },
+  };
+  return {
+    clock,
+    advance(ms) {
+      now += ms;
+    },
+  };
+}
+
+test("M7: the loop steps nothing while document.hidden is true", () => {
+  const doc = makeDocument();
+  globalThis.document = doc;
+  try {
+    const { state, loop, calls } = makeLoop({ dt: 1 / 60 });
+    doc.hidden = true;
+    loop.animate();
+    assert.equal(state.world.steps, 0, "physics must not step in a hidden tab");
+    assert.equal(calls.updaters, 0, "no per-frame updater should run");
+    assert.equal(calls.stepped.length, 0, "the walker must not run");
+    assert.equal(calls.rendered, 0, "a hidden frame must not render");
+
+    // …and it steps again the moment the tab is back
+    doc.hidden = false;
+    loop.animate();
+    assert.ok(state.world.steps > 0, "the loop should resume once visible");
+    assert.equal(calls.rendered, 1);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("M7: the loop listens for visibilitychange when there is a document", () => {
+  const doc = makeDocument();
+  globalThis.document = doc;
+  try {
+    makeLoop({ dt: 1 / 60 });
+    assert.equal(doc.listenerCount("visibilitychange"), 1);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("M7: becoming visible resets the clock, so the first dt back is small", () => {
+  const doc = makeDocument();
+  globalThis.document = doc;
+  try {
+    const { state, loop } = makeLoop({ dt: 1 / 60 });
+    const fake = makeFakeClock();
+    state.clock = fake.clock;
+
+    // a normal 60 fps frame first, so the clock has a timestamp to be stale
+    fake.advance(16.7);
+    loop.animate();
+    assert.ok(fake.clock.deltas.at(-1) > 0.01, "the first frame should have a real dt");
+
+    // the tab goes away for 30 s: the listener fires, no frames run
+    doc.hidden = true;
+    doc.fire("visibilitychange");
+    assert.equal(fake.clock.running, false, "the clock should be stopped while hidden");
+    fake.advance(30000);
+
+    // …and comes back
+    doc.hidden = false;
+    doc.fire("visibilitychange");
+    const before = fake.clock.elapsedTime;
+    loop.animate();
+    const dt = fake.clock.deltas.at(-1);
+    assert.ok(dt < 0.05, `the first dt back was ${dt} s — the hidden 30 s leaked in`);
+    // elapsedTime (the shader time) carries on rather than jumping back to 0
+    assert.ok(
+      fake.clock.elapsedTime >= before,
+      "elapsedTime should not have been reset to zero"
+    );
+    // the fixed-step accumulator did not burst: one small frame, at most one step
+    assert.ok(state.world.steps <= 2, `the resume frame ran ${state.world.steps} steps`);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("M7: the clock is not read while the tab is hidden", () => {
+  const doc = makeDocument();
+  globalThis.document = doc;
+  try {
+    const { state, loop } = makeLoop({ dt: 1 / 60 });
+    const fake = makeFakeClock();
+    state.clock = fake.clock;
+    doc.hidden = true;
+    doc.fire("visibilitychange");
+    fake.advance(5000);
+    loop.animate();
+    loop.animate();
+    assert.equal(fake.clock.reads, 0, "a hidden frame must not read the clock");
+    assert.equal(fake.clock.deltas.length, 0);
+  } finally {
+    delete globalThis.document;
+  }
+});

@@ -2,7 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- M11: installable to the home screen. The manifest sets display
+         standalone and portrait, so Add to Home Screen opens the game with no
+         URL bar on Android. iOS Safari ignores the manifest for that, so it
+         reads the apple-* tags instead. theme_color matches --bg in
+         src/style.css; the apple status bar is black-translucent, which is the
+         dark background showing through under the notch. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#05060a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Portfolio 3D" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>Prathamesh Kulkarni — a 3D portfolio you can walk through</title>
 
     <!-- SEO / sharing. The site is served from a sub-path on GitHub Pages
@@ -124,6 +137,17 @@
         <span id="marker-arrow">▲</span><b id="marker-dist"></b>
       </div>
       <div class="hint">WASD move · mouse look · E interact · T torch · G weather · H help · Esc release</div>
+      <!-- M5: the one-time gesture hint on a phone. Shown for about three
+           seconds (or until the first touch) on the first visit only; it sits
+           in the HUD, not in the touch layer, so it never takes a touch. -->
+      <div id="gesture-hint" class="gesture-hint hidden" role="status" aria-live="polite">left thumb moves · drag to look · E acts</div>
+      <!-- M10: the landscape nudge. Portrait is the one-handed layout, so a
+           phone held on its side gets this one line, once per phone. The box
+           takes no touch; only its small close button does. -->
+      <div id="rotate-hint" class="rotate-hint hidden" role="status" aria-live="polite">
+        <span id="rotate-hint-text">Landscape works — turn the phone upright for one-thumb play</span>
+        <button id="rotate-hint-close" class="rotate-hint-close" type="button" aria-label="Dismiss the rotate hint">×</button>
+      </div>
       <button id="help-btn" class="help-btn" type="button" aria-label="How to play">?</button>
     </div>
 
@@ -134,6 +158,10 @@
         <button id="btn-dash" class="act small" type="button" aria-label="Dash">»</button>
         <button id="btn-jump" class="act small" type="button" aria-label="Jump">⤒</button>
         <button id="btn-plant" class="act small" type="button" aria-label="Plant a lamp">◉</button>
+        <!-- M11: fullscreen. It ships hidden and src/ui/fullscreenButton.js shows
+             it only where the Fullscreen API exists — iPhone Safari has no page
+             fullscreen, so the phone gets no dead button. -->
+        <button id="btn-fullscreen" class="act small hidden" type="button" aria-label="Fullscreen" hidden>⛶</button>
       </div>
       <button id="act" class="act" type="button" aria-label="Interact">E</button>
     </div>
@@ -200,6 +228,18 @@
         <label class="setting">
           <input id="set-big" type="checkbox" />
           <span>Bigger text</span>
+        </label>
+        <label class="setting">
+          <input id="set-floating" type="checkbox" />
+          <span>Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)</span>
+        </label>
+        <label class="setting">
+          <span>Quality</span>
+          <select id="set-quality">
+            <option value="low">Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field</option>
+            <option value="medium">Medium — every point light, 1024 shadow map, no depth of field</option>
+            <option value="high">High — everything, including depth of field</option>
+          </select>
         </label>
       </div>
       <button id="share-shot" class="reset-progress" type="button">Save a screenshot</button>

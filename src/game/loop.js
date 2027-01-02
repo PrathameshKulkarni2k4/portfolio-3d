@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import { maskOf, keysOf } from "./replay.js";
+import { tierSpec } from "../core/quality.js";
 
 // a short fly-in over the ruins when the run starts
 export const INTRO_LEN = 3.6;
@@ -135,6 +136,56 @@ let fpsSamples = 0;
 let fpsTime = 0;
 let qualityStep = 0;
 
+// ---------------------------------------------------------------------------
+// M7 — pause and resume.
+//
+// A hidden tab gets no frames, so the clock keeps its old timestamp and the
+// first frame back would hand the whole hidden stretch over as one delta: a
+// 30 s hidden tab would run 30 s of simulation on return (clamped to 0.05 s,
+// but still a lurch, and the fixed-step accumulator would burst through its
+// slices). Two halves fix it — the frame steps nothing while document.hidden,
+// and the visibility change restarts the clock so the delta read on the way
+// back is the time since the tab became visible again, not the time since the
+// last frame before it went away.
+// ---------------------------------------------------------------------------
+
+// is the tab in the background right now? (no document at all — the node
+// tests that never stub one — means no.)
+function isHidden() {
+  return typeof document !== "undefined" && !!document.hidden;
+}
+
+// Throw away the time the tab spent hidden. The clock is stopped and started
+// again so its old timestamp is now; elapsedTime is put back where it was so
+// the shader time (the embers, the cape, the sky) carries on instead of
+// jumping back to zero.
+function resetClock() {
+  const clock = state.clock;
+  if (!clock) return;
+  const elapsed = typeof clock.elapsedTime === "number" ? clock.elapsedTime : 0;
+  if (typeof clock.stop === "function" && typeof clock.start === "function") {
+    clock.stop();
+    clock.start();
+    if (typeof clock.elapsedTime === "number") clock.elapsedTime = elapsed;
+    return;
+  }
+  // a clock with no start/stop only has its pending delta swallowed
+  if (typeof clock.getDelta === "function") clock.getDelta();
+}
+
+function onVisibilityChange() {
+  if (isHidden()) {
+    // stop the clock so nothing accumulates while the tab is away
+    if (state.clock && typeof state.clock.stop === "function") state.clock.stop();
+    return;
+  }
+  resetClock();
+}
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("visibilitychange", onVisibilityChange);
+}
+
 function cinematicCamera(dt) {
   const activeGuide = getActiveGuide();
   if (!getPanelOpen() || !activeGuide) return;
@@ -161,6 +212,10 @@ function cinematicCamera(dt) {
 function animate() {
   requestAnimationFrame(animate);
   const { clock, camera, renderer, composer } = state;
+  // M7: a hidden tab steps nothing — no physics, no updaters, no render. The
+  // clock is not read here either: the visibility listener restarts it on the
+  // way back, so the first delta after a resume is small.
+  if (isHidden()) return;
   const raw = clock.getDelta();
   const dt = Math.min(raw, 0.05);
 
@@ -255,8 +310,11 @@ function animate() {
 
   const activeGuide = getActiveGuide();
   if (bokehPass) {
-    // only while a station panel is open, focused on its guardian
-    bokehPass.enabled = !!activeGuide && qualityStep === 0;
+    // only while a station panel is open, focused on its guardian — and only on
+    // a quality tier that allows depth of field at all (M4). The adaptive
+    // ladder still steps it down from there: qualityStep 1 turns it off.
+    bokehPass.enabled =
+      !!activeGuide && qualityStep === 0 && tierSpec(settings.quality).bokeh;
     if (activeGuide) {
       bokehPass.uniforms["focus"].value = camera.position.distanceTo(
         activeGuide.mesh.position

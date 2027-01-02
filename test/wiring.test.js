@@ -26,8 +26,29 @@ const core = sources("core");
 const main = readFileSync(join(src, "main.js"), "utf8");
 
 // the leaf modules a sibling is allowed to import. replay.js is a leaf too:
-// its only import is config.js, and the loop has to read the run log itself
-const LEAVES = new Set(["config.js", "audio.js", "content.js", "a11y.js", "replay.js"]);
+// its only import is config.js, and the loop has to read the run log itself.
+// quality.js is a leaf: it imports nothing at all, and the engine, the loop,
+// the lamps and the settings panel all read the tier table from it (M4).
+const LEAVES = new Set([
+  "config.js",
+  "audio.js",
+  "content.js",
+  "a11y.js",
+  "replay.js",
+  "quality.js",
+  // M5: the one-time gesture hint — reads localStorage, imports nothing
+  "firstRunHint.js",
+  // M10: the landscape nudge — reads localStorage and window.innerWidth,
+  // imports nothing, so ui/controls.js may import it directly
+  "rotateHint.js",
+  // M6: the haptics helper — calls navigator.vibrate behind a guard, imports
+  // nothing, so game/ and world/ modules may buzz directly
+  "haptics.js",
+  // M11: the fullscreen button — hides itself where the Fullscreen API is
+  // missing, imports nothing (controls.js hands in toggleFullscreen), so
+  // ui/controls.js may import it directly
+  "fullscreenButton.js",
+]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
   const lines = main.split("\n").length - (main.endsWith("\n") ? 1 : 0);

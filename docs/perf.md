@@ -40,7 +40,7 @@ cost comes from.
 | --- | --- | --- |
 | **Rapier step** | `state.world.step()` at a fixed `1/60 s`, with the character-controller move for the hero (or the car) run before each step. Up to 5 sub-steps per frame, accumulated time capped at `0.1 s`. | sub-steps per frame; the number of rigid bodies and colliders in the world |
 | **Skinned meshes** | the hero rig, and the four station guardians — `cloneSkinned()` of the RobotExpressive rig, each with its own `AnimationMixer` and its own cloned material. Each skinned mesh is re-skinned on the CPU-bound side of the vertex path every frame its mixer ticks. | rig count × bones × vertices; the guardian rig is the expensive one because it is cloned four times |
-| **Point lights** | **up to 24** `PointLight`s exist: 4 station lights, 4 guardian lights, 6 stone lights, 2 lamp-post lights, the plaza fill, the city glow, the camp fire, the sentinel light, the lightning strike light and up to 3 player-planted lamps. Plus 2 `SpotLight`s (hero torch, car headlight), 2 `DirectionalLight`s (moon with the shadow, a green rim) and 1 `HemisphereLight`. | **every additional point light is added to the shader loop of every lit material** — this is the single biggest per-pixel cost in the scene, and the reason a new light is not free |
+| **Point lights** | **up to 21** `PointLight`s exist: 4 station lights, 6 stone lights, 2 lamp-post lights, the plaza fill, the city glow, the camp fire, the Doom monument light, the sentinel light, the lightning strike light and up to 3 player-planted lamps — 18 at boot, 21 with three lamps planted. (The station guardians cast no light of their own; their look is a sprite aura and an emissive material. The mobile tier keeps 8 of these — §2.1.) Plus 2 `SpotLight`s (hero torch, car headlight), 2 `DirectionalLight`s (moon with the shadow, a green rim) and 1 `HemisphereLight`. | **every additional point light is added to the shader loop of every lit material** — this is the single biggest per-pixel cost in the scene, and the reason a new light is not free |
 | **The composer passes** | `RenderPass` → `UnrealBloomPass` (half-resolution, 5 mip levels of blur) → the vignette/grain `ShaderPass` → the grade `ShaderPass` (6-tap anamorphic streak, 12 extra texture reads per pixel) → `BokehPass` when it is enabled. The bloom pyramid and the two `ShaderPass`es each cost a full-screen fill. | screen pixels × pixel ratio; the number of enabled passes |
 | **The shadow map** | one shadow-casting light: the moon, a `DirectionalLight` with a 1024×1024 `PCFSoftShadowMap`, in a tight ±35 box that follows the hero. Every shadow-casting mesh is drawn once more into it, and the soft PCF kernel is evaluated per lit pixel. | shadow-casting mesh count × 1024², plus the PCF taps per pixel |
 | everything else | terrain, city geometry, props, weather particles, the minimap (redrawn every second frame), the HUD | — |
@@ -75,11 +75,60 @@ device reports:
 
 | Startup tier | Detected by | Effect |
 | --- | --- | --- |
-| **coarse pointer** | `matchMedia("(pointer: coarse)")` | no `BokehPass` is created at all; touch controls and tap-to-move come on |
+| **coarse pointer** | `matchMedia("(pointer: coarse)")` | the **Low** quality tier by default — see §2.1 below; touch controls and tap-to-move come on |
 | **software GL** | `WEBGL_debug_renderer_info` renderer string matches `swiftshader\|llvmpipe\|software` | no `BokehPass`, and `renderer.shadowMap.enabled = false` from the first frame |
 
 The startup tier and the runtime tier compose: on software GL the shadow map is
 already off, so tier 2 only lowers the bloom strength.
+
+### The mobile tier — the Low / Medium / High setting
+
+M4 turned the coarse-pointer startup tier into a setting. **Low** is the mobile
+tier; **Medium** is everything except depth of field; **High** is the desktop
+behaviour described above. A coarse pointer defaults to Low, a desktop pointer
+to High, and the choice is stored with the other settings under `p3d-settings`.
+`src/core/quality.js` is the single table all three tiers are read from.
+
+| | Low (mobile) | Medium | High (desktop default) |
+| --- | --- | --- | --- |
+| **Point lights in the scene** | **8** of 18 at boot (10 hidden; 13 of 21 once three lamps are planted) | all | all |
+| **Shadow map** | **512 × 512** | 1024 × 1024 | 1024 × 1024 |
+| **Bloom buffer** | half the desktop size — window/4 instead of window/2 (a quarter of the pixels) | window/2 | window/2 |
+| **Depth of field** | never runs (and no `BokehPass` exists on a coarse pointer) | never runs | runs while a station panel is open |
+
+The eight point lights the mobile tier keeps, and why:
+
+- `plaza-fill` (1) — the wide fill over the plaza; without it the ground goes flat,
+- `station` (4) — one per station pad; the stations are the content,
+- `camp-fire` (1) — the camp on the hill,
+- `castle-glow` (1) — the amber eye on the keep, the skyline landmark,
+- `sentinel` (1) — the only light the boss casts.
+
+The ten it hides, all decorative: the six stone lights, the two lamp-post
+lights, the Doom monument light, the lightning strike light, and the point
+light of up to three player-planted lamps. Every one of them keeps its glowing
+mesh and its additive light pool — only the real `PointLight` goes, which is
+what the shader loop is charged for. A lightning flash still reads through the
+hemisphere and moon intensity in `game/loop.js`, and a planted lamp still shows
+its bulb and its pool; it just stops lighting the geometry around it.
+
+The lights are hidden with `visible = false` rather than removed: three.js skips
+an invisible light when it builds the shader, so the cost really does go, and
+the toggle can be flipped back without rebuilding the world. The shadow map is
+re-sized on the moon's `DirectionalLight` (`applyShadowTier`), which throws the
+old render target away and lets three.js allocate a new one at 512². The
+`BokehPass` is still created only where it always was — on a fine pointer, on
+real GL — and `game/loop.js` reads the tier's `bokeh` flag each frame, so a
+desktop player can switch Low → High and get depth of field back without a
+reload.
+
+**The setting is the base, the ladder is still on top.** The Low tier does not
+stop the runtime ladder: a Low device that still lags at under 34 fps steps to
+ladder tier 1, under 26 fps turns the shadow map off entirely, and under 20 fps
+turns bloom off. The ladder only ever subtracts, and it never steps back up, so
+a device that dropped a tier stays there for the session. On Low and Medium the
+`BokehPass` never runs, so ladder tier 1 is a no-op there — the same as it
+already was on a coarse pointer before M4.
 
 The two 2-second windows are why the fps thresholds are not 60/50/40 — a
 2-second window at 34 fps still contains 68 frames, which is enough to tell a
@@ -199,14 +248,15 @@ CI.
 | | |
 | --- | --- |
 | **Budget** | **1,000,000 bytes** of gzip output for all `.js` under `dist/assets` |
-| Measured today (2027-01-02, Node 20, Vite 5.4.21) | **960,816 bytes = 960.82 kB** for `dist/assets/index-*.js` |
-| Raw (uncompressed) | 2,793,891 bytes = 2,793.89 kB |
-| Headroom | 39,184 bytes — about 4% |
+| Measured today (2027-01-02, Node 20, Vite 5.4.21) | **971,505 bytes = 971.50 kB** for `dist/assets/index-*.js` |
+| Raw (uncompressed) | 2,821,990 bytes = 2,821.99 kB |
+| Headroom | 28,495 bytes — about 3% |
 
-The number before this change was 960,618 bytes (960.62 kB) for the same
-single chunk: the accessibility work in M4 — the reduce-motion default, the
-palette data and the focus styles — added 198 bytes of gzip. That is the kind
-of change the 39 kB of headroom exists to absorb.
+The number before the mobile quality tier was 960,816 bytes (960.82 kB) for the
+same single chunk: M4 — the tier table, the role tags on the ten point lights,
+the settings select and the wiring — added 10,689 bytes of gzip. That is the
+kind of change the headroom exists to absorb, and it is a reminder that the
+budget is not a menu: the next 10 kB needs a reason.
 
 The budget is a round 1,000,000 bytes rather than today's number exactly, so an
 ordinary change passes and a new dependency does not. Measured with zlib's

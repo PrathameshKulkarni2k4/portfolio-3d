@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// The accessibility settings panel (sensitivity, reduced motion, big text),
+// The accessibility settings panel (sensitivity, reduced motion, big text, the
+// floating stick, the quality tier),
 // the "save a screenshot" button and the "reset progress" button. The settings
 // are kept in localStorage under one key; the reset button calls the save
 // store handed in as `clearSave`.
@@ -10,12 +11,32 @@
 // ---------------------------------------------------------------------------
 
 import { prefersReducedMotion, resolveReduceMotion } from "./a11y.js";
+import { QUALITY_TIERS, defaultTier, resolveTier } from "../core/quality.js";
+
+export const SETTINGS_KEY = "p3d-settings";
 
 export function createSettings(deps = {}) {
-  const { getControls, composer, canvas, clearSave } = deps;
+  const { getControls, composer, canvas, clearSave, setFloatingStick, setQualityTier } =
+    deps;
 
-  const SETTINGS_KEY = "p3d-settings";
-  const settings = { sens: 1, reduceMotion: false, bigText: false };
+  // the pointer this panel was opened on decides the default quality tier:
+  // the mobile tier on a phone, the full tier on a desktop (M4)
+  const isCoarse =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    !!window.matchMedia("(pointer: coarse)").matches;
+
+  // floatingStick: the phone stick appears under the thumb (M2). It is the
+  // default; the fixed corner stick is the opt-out.
+  // quality: low / medium / high, the mobile tier by default on a coarse
+  // pointer and the full desktop behaviour otherwise (M4).
+  const settings = {
+    sens: 1,
+    reduceMotion: false,
+    bigText: false,
+    floatingStick: true,
+    quality: defaultTier(isCoarse),
+  };
   let storedSettings = {};
   {
     try {
@@ -36,10 +57,15 @@ export function createSettings(deps = {}) {
     storedSettings.reduceMotion,
     prefersReducedMotion()
   );
+  // a stored tier wins; a missing or unknown one falls back to the default for
+  // this pointer
+  settings.quality = resolveTier(storedSettings.quality, isCoarse);
 
   const sensEl = document.getElementById("set-sens");
   const motionEl = document.getElementById("set-motion");
   const bigEl = document.getElementById("set-big");
+  const floatingEl = document.getElementById("set-floating");
+  const qualityEl = document.getElementById("set-quality");
 
   function applySettings() {
     const controls = getControls();
@@ -48,9 +74,14 @@ export function createSettings(deps = {}) {
     if (sensEl) sensEl.value = String(settings.sens);
     if (motionEl) motionEl.checked = !!settings.reduceMotion;
     if (bigEl) bigEl.checked = !!settings.bigText;
+    if (floatingEl) floatingEl.checked = !!settings.floatingStick;
+    if (setFloatingStick) setFloatingStick(!!settings.floatingStick);
+    if (qualityEl) qualityEl.value = settings.quality;
+    if (setQualityTier) setQualityTier(settings.quality);
     try {
       const toSave = { ...settings };
       if (motionFromSystem) delete toSave.reduceMotion;
+      if (!QUALITY_TIERS.includes(toSave.quality)) toSave.quality = defaultTier(isCoarse);
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(toSave));
     } catch {
       /* ignore */
@@ -73,6 +104,18 @@ export function createSettings(deps = {}) {
   if (bigEl) {
     bigEl.addEventListener("change", () => {
       settings.bigText = bigEl.checked;
+      applySettings();
+    });
+  }
+  if (floatingEl) {
+    floatingEl.addEventListener("change", () => {
+      settings.floatingStick = floatingEl.checked;
+      applySettings();
+    });
+  }
+  if (qualityEl) {
+    qualityEl.addEventListener("change", () => {
+      settings.quality = resolveTier(qualityEl.value, isCoarse);
       applySettings();
     });
   }
@@ -102,5 +145,15 @@ export function createSettings(deps = {}) {
     });
   }
 
-  return { settings, applySettings, SETTINGS_KEY, sensEl, motionEl, bigEl };
+  return {
+    settings,
+    applySettings,
+    SETTINGS_KEY,
+    sensEl,
+    motionEl,
+    bigEl,
+    floatingEl,
+    qualityEl,
+    QUALITY_TIERS,
+  };
 }

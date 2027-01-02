@@ -55,7 +55,7 @@ globalThis.localStorage = {
 let nowMs = 1000;
 globalThis.performance = { now: () => nowMs };
 
-const { createGame } = await import("../src/game/game.js");
+const { createGame, JUMP_BUFFER_MS } = await import("../src/game/game.js");
 const { createState } = await import("../src/game/state.js");
 const { createSave, SAVE_KEY, SAVE_VERSION } = await import("../src/game/save.js");
 const { STATIONS, POWERS, WEATHERS } = await import("../src/config.js");
@@ -234,6 +234,78 @@ test("jump needs the ground under your feet and no car", () => {
   h.gameMod.jump();
   assert.equal(h.calls.jump, 1);
   assert.equal(h.state.vy, 12.5);
+});
+
+// M3 — the 200 ms jump buffer. A press made in the air is remembered, and
+// spent on the first frame the hero is grounded again; older than the window
+// it is dropped rather than firing late.
+test("a jump pressed 150 ms before landing fires on landing", () => {
+  const h = makeGame();
+  takeStones(h, 1);
+
+  assert.equal(JUMP_BUFFER_MS, 200, "the buffer is 200 ms");
+
+  h.setGrounded(false);
+  h.gameMod.jump();
+  assert.equal(h.calls.jump, 0, "nothing fires in the air");
+  assert.equal(h.state.vy, 0);
+
+  advance(150);
+  h.setGrounded(true);
+  h.gameMod.updateGame(0.016);
+
+  assert.equal(h.calls.jump, 1, "the buffered jump should fire on landing");
+  assert.equal(h.state.vy, 12.5, "and it should be a full jump");
+});
+
+test("a jump pressed 300 ms before landing does not fire", () => {
+  const h = makeGame();
+  takeStones(h, 1);
+
+  h.setGrounded(false);
+  h.gameMod.jump();
+
+  advance(300);
+  h.setGrounded(true);
+  h.gameMod.updateGame(0.016);
+
+  assert.equal(h.calls.jump, 0, "a 300 ms old press is stale and must not fire");
+  assert.equal(h.state.vy, 0);
+
+  // …and it is gone for good: still nothing a frame later
+  h.gameMod.updateGame(0.016);
+  assert.equal(h.calls.jump, 0);
+});
+
+test("a buffered jump fires once, not every frame it stays on the ground", () => {
+  const h = makeGame();
+  takeStones(h, 1);
+
+  h.setGrounded(false);
+  h.gameMod.jump();
+  advance(100);
+  h.setGrounded(true);
+  h.gameMod.updateGame(0.016);
+  assert.equal(h.calls.jump, 1, "the press fires on landing");
+
+  h.gameMod.updateGame(0.016);
+  h.gameMod.updateGame(0.016);
+  assert.equal(h.calls.jump, 1, "the buffer is spent, not repeated");
+});
+
+test("a press while grounded still jumps at once and leaves nothing pending", () => {
+  const h = makeGame();
+  takeStones(h, 1);
+
+  h.gameMod.jump();
+  assert.equal(h.calls.jump, 1);
+  assert.equal(h.state.vy, 12.5);
+
+  // the hero is in the air now; a frame on the ground must not add a second
+  // jump from the press that already fired
+  h.setGrounded(true);
+  h.gameMod.updateGame(0.016);
+  assert.equal(h.calls.jump, 1);
 });
 
 test("dash fires once, then waits out its 1.2 s cooldown", () => {

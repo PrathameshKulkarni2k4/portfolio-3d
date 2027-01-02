@@ -103,6 +103,89 @@ body {
   backdrop-filter: blur(6px);
 }
 
+/* M5: the one-time gesture hint on a phone — left thumb moves · drag to look ·
+   E acts. It sits inside #hud (which is pointer-events: none), so it never
+   takes a touch away from the stick or a button, and it is placed above the
+   thumb zones and below the top HUD: 38% of the height, centred. It is on
+   screen for about three seconds, then controls.js puts .hidden back. */
+.gesture-hint {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(88vw, 320px);
+  text-align: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
+  color: #ffe4bd;
+  background: rgba(5, 6, 10, 0.72);
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  padding: 8px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+/* M10: the landscape nudge. It sits inside #hud (pointer-events: none), so the
+   line itself never takes a touch away from the stick, a button or a look
+   drag — only the small close button beside it is live, and that button is
+   what makes the line dismissible. It is shown only while a phone is on its
+   side (src/ui/rotateHint.js decides), so it is placed in the bottom-centre
+   band, which is the one strip of the screen no control owns. */
+.rotate-hint {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(70vw, 420px);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: #ffe4bd;
+  background: rgba(5, 6, 10, 0.72);
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.rotate-hint-close {
+  position: relative;
+  flex: none;
+  /* 32 px of visual, 48 px of thumb: the ::after below pads the hit area out
+     to the same floor every other touch target clears (M1) */
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  background: rgba(8, 14, 11, 0.8);
+  color: #ffe4bd;
+  font: 600 14px Inter, sans-serif;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+/* the hit area of the close button, 48 px square: 8 px of invisible padding on
+   each side, so the visual can stay small without a small tap target */
+.rotate-hint-close::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
 .prompt {
   position: absolute;
   bottom: 90px;
@@ -185,6 +268,11 @@ body {
 }
 
 /* Start screen */
+/* M5: the start card is the top layer while it is up — z-index 30 against the
+   touch layer's 15 and the HUD's 10 — and the touch layer is display: none
+   (class .hidden) until startMobile() shows it, so the stick and the action
+   buttons can never sit over the Read the CV button. test/first-run.test.js
+   pins both halves of that. */
 .start {
   position: fixed;
   inset: 0;
@@ -407,7 +495,12 @@ body {
   }
 }
 
-/* Touch controls (phones) */
+/* Touch controls (phones).
+   Every control sits inside the safe area: the env() fallback is 0px on
+   devices without a notch or a home bar, and the page is allowed into the
+   notch by viewport-fit=cover in index.html. The stick owns the bottom-left
+   thumb corner, the action buttons the bottom-right one, and nothing is
+   placed in the middle band of the screen. */
 .touch {
   position: fixed;
   inset: 0;
@@ -417,8 +510,8 @@ body {
 
 .stick {
   position: absolute;
-  left: 22px;
-  bottom: 26px;
+  left: calc(22px + env(safe-area-inset-left, 0px));
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   width: 120px;
   height: 120px;
   border-radius: 50%;
@@ -427,6 +520,20 @@ body {
   backdrop-filter: blur(4px);
   pointer-events: auto;
   touch-action: none;
+}
+
+/* M2: the floating stick. With the setting on, the ring is invisible and
+   untouchable until a thumb lands on the left half of the screen; the controls
+   then put it under the thumb (left/top are set inline) and add .live. The
+   fixed stick keeps its corner above and stays tappable. */
+.stick.floating {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+
+.stick.floating.live {
+  opacity: 1;
 }
 
 .knob {
@@ -444,10 +551,12 @@ body {
 
 .act {
   position: absolute;
-  right: 24px;
-  bottom: 40px;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   width: 68px;
   height: 68px;
+  min-width: 48px;
+  min-height: 48px;
   border-radius: 50%;
   border: 1px solid rgba(255, 179, 71, 0.5);
   background: rgba(8, 14, 11, 0.7);
@@ -461,11 +570,23 @@ body {
   background: rgba(34, 197, 94, 0.35);
 }
 
+/* M11: the fullscreen button. It lives in the same small-button column (or
+   landscape row) as blast, dash, jump and plant, and ships with .hidden so it
+   is absent on iPhone Safari, which has no page fullscreen;
+   src/ui/fullscreenButton.js takes .hidden off where the API exists. While the
+   page is fullscreen the button lights up in the accent colour, because it is
+   also the way back out. */
+.act.small.is-fullscreen {
+  border-color: var(--accent);
+  background: rgba(255, 179, 71, 0.22);
+  color: #fff3e0;
+}
+
 /* Game HUD */
 .stats {
   position: absolute;
-  top: 48px;
-  left: 22px;
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  left: calc(22px + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -526,16 +647,19 @@ body {
 
 .touch-actions {
   position: absolute;
-  right: 24px;
-  bottom: 130px;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(130px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .act.small {
+  /* the visual stays small, the hit area does not: 56 px, never under 48 */
   width: 56px;
   height: 56px;
+  min-width: 48px;
+  min-height: 48px;
   font-size: 18px;
 }
 
@@ -590,8 +714,8 @@ body {
 
 @media (max-width: 640px) {
   .stats {
-    top: 40px;
-    left: 14px;
+    top: calc(40px + env(safe-area-inset-top, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
     font-size: 10px;
   }
 
@@ -600,8 +724,8 @@ body {
   }
 
   .objective {
-    top: 116px;
-    left: 14px;
+    top: calc(116px + env(safe-area-inset-top, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
     transform: none;
     max-width: 150px;
     padding: 4px 8px;
@@ -612,14 +736,101 @@ body {
   }
 
   .touch-actions {
-    right: 16px;
-    bottom: 122px;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
   }
 
   .act.small {
-    width: 50px;
-    height: 50px;
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* M10: the phone on its side. Portrait stays the one-handed layout; this block
+   only rearranges the same controls for a short, wide screen, and every one of
+   them keeps its env(safe-area-inset-*) offset so the notch on the left and the
+   home bar along the bottom cannot swallow the stick, the E button or the
+   buttons above it. Two things change beyond the offsets:
+     - the four small buttons stand in a row above the E button. As a column
+       they are about 250 px tall, which is most of a landscape phone's height;
+     - the stats wrap into a short band at the top-left instead of nine rows
+       running down into the stick's corner, and '?' moves above the ring,
+       because the bottom-left corner is the thumb's.
+   max-height keeps this to phones: a tablet on its side has the room for the
+   desktop layout. */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  .stats {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    max-width: 44vw;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  .health {
+    width: 96px;
+    margin-top: 0;
+  }
+
+  .objective {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+
+  .sentinel-bar {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+  }
+
+  #minimap-wrap {
+    width: 110px;
+    height: 110px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+
+  /* the stick keeps the bottom-left corner, a little tighter to the edge so
+     the ring clears the top of a short screen */
+  .stick {
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: 112px;
+    height: 112px;
+  }
+
+  /* the E button keeps the bottom-right corner */
+  .act {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* the four small buttons move from a column to a row just above it */
+  .touch-actions {
+    flex-direction: row;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+
+  .act.small {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* '?' leaves the stick's corner — the bottom-left belongs to the thumb */
+  .help-btn {
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* the prompt rises above the button row, the hints drop to the clear band
+     between the stick and the buttons */
+  .prompt {
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gesture-hint {
+    top: 32%;
   }
 }
 
@@ -837,8 +1048,8 @@ body {
 /* Help button and overlay */
 .help-btn {
   position: absolute;
-  left: 24px;
-  bottom: 24px;
+  left: calc(24px + env(safe-area-inset-left, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -853,6 +1064,15 @@ body {
 
 .help-btn:hover {
   border-color: var(--accent);
+}
+
+/* the help button is a tap target on a phone too: 38 px on a mouse, 48 px on
+   a thumb */
+@media (pointer: coarse) {
+  .help-btn {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 .help {
@@ -1148,6 +1368,18 @@ body.photo #touch {
 .setting input[type="range"] {
   flex: 1;
   accent-color: #ffb347;
+}
+
+.setting select {
+  flex: 1;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  color: #e8dcc4;
+  background: rgba(20, 14, 8, 0.9);
+  border: 1px solid #4b3a28;
+  border-radius: 8px;
+  padding: 4px 8px;
 }
 
 body.big-text #hud,

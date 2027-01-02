@@ -27,6 +27,7 @@ import {
 } from "./config.js";
 import {
   initAudio,
+  installAudioUnlock,
   blip,
   sfx,
   footstep,
@@ -74,7 +75,19 @@ import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
 import { createMinimap } from "./ui/minimap.js";
-import { createSettings } from "./ui/settings.js";
+import { createSettings, SETTINGS_KEY } from "./ui/settings.js";
+import { installResize } from "./core/resize.js";
+import {
+  createLoadProgress, createDeferredLoader, formatLoaderText,
+} from "./core/loadProgress.js";
+import {
+  applyBloomTier,
+  applyPointLightTier,
+  applyShadowTier,
+  readStoredQuality,
+  setActiveTier,
+  tierSpec,
+} from "./core/quality.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -99,9 +112,20 @@ const loaderEl = document.getElementById("loader");
 const loaderBar = document.getElementById("loader-bar");
 const loaderText = document.getElementById("loader-text");
 
+// the beat the loader is showing; the model percentage rides on the end of it
+let beat = "Waking the ruins…";
+let loaderDone = false;
+
 function setLoading(pct, text) {
   if (loaderBar) loaderBar.style.width = pct + "%";
-  if (loaderText && text) loaderText.textContent = text;
+  if (loaderText && text) { beat = text; loaderText.textContent = text; }
+}
+
+// M8: the bytes that have arrived, added to the beat that is showing. After
+// the loader has faded out there is no text left to write.
+function setModelPercent(pct) {
+  if (loaderDone || !loaderText) return;
+  loaderText.textContent = formatLoaderText(beat, pct);
 }
 
 // a recruiter can skip the game: ?classic opens the plain portfolio
@@ -111,11 +135,27 @@ if (new URLSearchParams(location.search).has("classic")) {
 
 setLoading(8, "Waking the ruins…");
 
+/* Loading progress in bytes (M8) — one meter over the three model files. The
+   hero is needed for the first frame; the car and the guardians are not, so
+   their loads wait in lateLoader's queue until the plaza is on screen. */
+const modelBytes = createLoadProgress({
+  names: ["hero.glb", "car.glb", "guardian.glb"],
+  onUpdate: setModelPercent,
+});
+const heroLoader = modelBytes.wrapLoader(carLoader);
+const lateLoader = createDeferredLoader(heroLoader);
+
 /* ------------------------------------------------------------------ */
 /* Renderer, scene, camera                                             */
 /* ------------------------------------------------------------------ */
 
-const engine = createEngine();
+// the quality tier (M4): the stored Low / Medium / High choice if there is one.
+// With no stored choice the engine falls back to the mobile tier on a coarse
+// pointer and the full tier on a desktop — it needs the answer before it
+// builds the composer, so it is read here rather than in the settings panel.
+const storedTier = readStoredQuality(localStorage, SETTINGS_KEY);
+
+const engine = createEngine({ tier: storedTier });
 const {
   canvas,
   renderer,
@@ -126,6 +166,7 @@ const {
   bokehPass,
   isCoarse,
   isSoftwareGL,
+  tier: startTier,
 } = engine;
 
 Object.assign(state, { scene, camera, renderer, composer });
@@ -174,7 +215,7 @@ const lane = createLane(scene, { terrainHeight, addLightPool, addGlow });
 
 const guidesMod = createGuides(scene, {
   createGuardians,
-  loader: carLoader,
+  loader: lateLoader,
   assetBase: ASSET_BASE,
   glowTexture,
   getPlayer: () => playerBody,
@@ -251,7 +292,7 @@ const { noteItems, updateNotes } = createNotes(scene, {
 // the car mesh, the driving physics, getting in and out, and the storm
 // chaser all live in game/car.js
 const car = createCar(state, {
-  loader: carLoader,
+  loader: lateLoader,
   assetBase: ASSET_BASE,
   getWeather,
   getGame: () => gameMod.game,
@@ -285,7 +326,7 @@ const { contactShadow, torchPool, driftDust } = dustMod;
 // the hero model, his torch, the cape shader and the clip logic live in
 // game/hero.js
 const hero = createHero(state, {
-  loader: carLoader,
+  loader: heroLoader,
   assetBase: ASSET_BASE,
   contactShadow,
   torchPool,
@@ -441,6 +482,12 @@ function shareReplay() {
 /* Controls: keyboard, pointer lock, touch and gamepad                 */
 /* ------------------------------------------------------------------ */
 
+// M6: iOS Safari only runs an AudioContext that was created or resumed inside a
+// user gesture, and the start button's click can still leave it suspended. The
+// first pointerdown / touchstart anywhere resumes it (or creates it) once, then
+// the listeners take themselves off.
+installAudioUnlock(window);
+
 const controlsMod = createControls({
   camera,
   canvas,
@@ -506,6 +553,28 @@ createShadowPass(scene, {
 // a few shafts of light falling from the rift
 createShafts(scene, { addGlow, addLightPool });
 
+/* ------------------------------------------------------------------ */
+/* The quality tier (M4) — what Low / Medium / High changes at runtime  */
+/* ------------------------------------------------------------------ */
+
+// The tier is the base configuration: how many point lights the scene keeps,
+// the moon's shadow map size, the bloom buffer size and whether depth of field
+// may run. The adaptive ladder in game/loop.js still steps down on top of it
+// and never back up, so a lagging device in the Low tier ends up with less
+// than the Low tier, never more.
+function applyQualityTier(tier) {
+  const t = setActiveTier(tier);
+  const lights = applyPointLightTier(scene, t);
+  const shadowSize = applyShadowTier(moon, t);
+  const bloomPx = applyBloomTier(bloom, window.innerWidth, window.innerHeight, t);
+  // the depth-of-field pass is created only for a tier that allows it; when it
+  // exists, game/loop.js decides per frame whether it runs
+  if (bokehPass) bokehPass.enabled = false;
+  return { tier: t, lights, shadowSize, bloomPx };
+}
+
+applyQualityTier(startTier);
+
 /* ---- accessibility settings, kept in localStorage ---- */
 
 // the settings panel, the screenshot button and the reset button live in
@@ -515,6 +584,10 @@ const { settings } = createSettings({
   composer,
   canvas,
   clearSave: () => save.clear(),
+  // the floating-stick toggle reaches the touch code through this hook
+  setFloatingStick: (on) => controlsMod.setFloatingStick(on),
+  // the quality toggle reaches the renderer through this hook
+  setQualityTier: (tier) => applyQualityTier(tier),
 });
 
 initOverlays({
@@ -583,7 +656,7 @@ const loop = createLoop(state, {
   dash,
 });
 
-window.__p3d = { cobble, replay, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, replay, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }), quality: () => ({ tier: settings.quality, ...tierSpec(settings.quality) }) };
 
 loop.animate();
 
@@ -594,6 +667,9 @@ setObjective(FIRST_STEPS.note);
 setLoading(100, "Enter the ruins");
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
+    // M8: the plaza is on screen — the car and the guardians can load now
+    loaderDone = true;
+    lateLoader.start();
     loaderEl.classList.add("done");
     setTimeout(() => loaderEl.remove(), 700);
   });
@@ -603,12 +679,19 @@ requestAnimationFrame(() => {
 /* Resize                                                              */
 /* ------------------------------------------------------------------ */
 
-window.addEventListener("resize", () => {
-  sizeMinimap();
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
+// M7: one handler for the three events that change innerWidth/innerHeight on
+// a phone — resize, the rotation's orientationchange, and the iOS URL bar
+// collapsing (a visualViewport resize). It resizes the renderer, the composer
+// and the bloom buffer, and leaves the pixel ratio alone.
+installResize({
+  win: window,
+  camera,
+  renderer,
+  composer,
+  bloom,
+  quality: () => settings.quality,
+  applyBloomTier,
+  before: () => sizeMinimap(),
 });
 
 /* ------------------------------------------------------------------ */
