@@ -6,6 +6,7 @@
 
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import * as THREE from "three";
+import { createGestureHint, HINT_TEXT } from "./firstRunHint.js";
 
 /* ------------------------------------------------------------------ */
 /* The stick maths (M2)                                               */
@@ -194,6 +195,12 @@ export function createControls(deps) {
   const knobEl = document.getElementById("knob");
   const actBtn = document.getElementById("act");
 
+  // M5: the one-time gesture hint. It lives in the HUD, outside the touch
+  // layer, so it never takes a touch away from the stick or a button.
+  const gestureHint = createGestureHint({
+    el: document.getElementById("gesture-hint"),
+  });
+
   let mobileActive = false;
   let moveX = 0;
   let moveZ = 0;
@@ -204,14 +211,22 @@ export function createControls(deps) {
     mobileActive = true;
     startEl.classList.add("hidden");
     touchEl.classList.remove("hidden");
+    // the first visit on a phone gets the three gestures for about three
+    // seconds, or until the first touch; every visit after that gets nothing
+    gestureHint.show();
   }
 
   if (isTouch) {
+    // the start card, in the words a phone uses: tap, not click
     startBtn.textContent = "Tap to enter";
+    const sub = document.querySelector(".start .sub");
+    if (sub)
+      sub.textContent =
+        "Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.";
     const small = document.querySelector(".start .small");
-    if (small) small.textContent = "left stick to move · drag to look · E to act";
-    const hint = document.querySelector(".hint");
-    if (hint) hint.style.display = "none";
+    if (small) small.textContent = HINT_TEXT;
+    const keyHint = document.querySelector(".hint");
+    if (keyHint) keyHint.style.display = "none";
   }
 
   // left thumb stick → moveX / moveZ in [-1, 1]
@@ -272,6 +287,10 @@ export function createControls(deps) {
     moveZ = 0;
     if (stickEl.classList) stickEl.classList.remove("live");
   }
+
+  // M5: any touch on the touch layer — the ring or an action button — puts the
+  // gesture hint away early
+  touchEl.addEventListener("pointerdown", () => gestureHint.dismiss());
 
   // the fixed stick: the ring itself takes the touch, and the origin is the
   // middle of the ring wherever the stylesheet has put it
@@ -361,6 +380,9 @@ export function createControls(deps) {
   }
 
   canvas.addEventListener("pointerdown", (e) => {
+    // the first touch on the scene puts the gesture hint away, even if this
+    // pointer turns out to be one the stick or a drag will ignore
+    gestureHint.dismiss();
     if (!mobileActive || e.pointerId === stickPointer) return;
     // a press on a button, the ring or a panel is that control's, not the
     // scene's: it must not start a look drag, a stick or a walk order
@@ -476,6 +498,7 @@ export function createControls(deps) {
     pollGamepad,
     tapToMove,
     getMobileActive: () => mobileActive,
+    gestureHint,
     getStickOrigin: () => ({ x: stickOriginX, y: stickOriginY }),
     getStickTravel: () => stickMax,
     isFloatingStick: () => floatingStick,

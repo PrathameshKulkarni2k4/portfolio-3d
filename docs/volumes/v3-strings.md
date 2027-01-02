@@ -14,7 +14,7 @@ regenerate:
 node scripts/strings.mjs > docs/volumes/v3-strings.md
 ```
 
-**261 strings** across 13 files (`index.html` and 12 under `src/`).
+**262 strings** across 13 files (`index.html` and 12 under `src/`).
 
 Long strings are clipped at 120 characters in the table and the grouped list; the full
 text is at the file and line given.
@@ -46,91 +46,92 @@ text is at the file and line given.
 | `index.html` | 119 | `Minimap showing the stations, the car and you` | aria-label on canvas#minimap |
 | `index.html` | 120 | `N` | text in span.minimap-n |
 | `index.html` | 126 | `WASD move · mouse look · E interact · T torch · G weather · H help · Esc release` | text in div.hint |
-| `index.html` | 127 | `How to play` | aria-label on button#help-btn |
-| `index.html` | 133 | `Blast` | aria-label on button#btn-blast |
-| `index.html` | 134 | `Dash` | aria-label on button#btn-dash |
-| `index.html` | 135 | `Jump` | aria-label on button#btn-jump |
-| `index.html` | 136 | `Plant a lamp` | aria-label on button#btn-plant |
-| `index.html` | 138 | `Interact` | aria-label on button#act |
-| `index.html` | 138 | `E` | text in button#act |
-| `index.html` | 143 | `DOOMSDAY CLEARED` | text in p.eyebrow |
-| `index.html` | 144 | `The sentinel falls.` | text in h2#victory-title |
-| `index.html` | 146 | `Play again` | text in button#victory-btn |
-| `index.html` | 151 | `Fast travel` | text in h2#travel-title |
-| `index.html` | 153 | `Press M or Esc to close` | text in p.travel-hint |
-| `index.html` | 156 | `PHOTO MODE · P to exit` | text in div#photo-hint |
-| `index.html` | 164 | `Close help` | aria-label on button#help-close |
-| `index.html` | 165 | `How to play` | text in h2#help-title |
-| `index.html` | 166 | `Follow the ▲ marker: it points at the nearest glowing note until you have one, then at the six stones round the plaza.…` | text in p.help-lead |
-| `index.html` | 170 | `W A S D` | text in kbd |
-| `index.html` | 170 | `Walk` | text in span |
-| `index.html` | 171 | `Mouse` | text in kbd |
-| `index.html` | 171 | `Look around` | text in span |
-| `index.html` | 172 | `Shift` | text in kbd |
-| `index.html` | 172 | `Sprint · car boost` | text in span |
-| `index.html` | 173 | `Space` | text in kbd |
-| `index.html` | 173 | `Jump (stone 1) · brake in the car` | text in span |
-| `index.html` | 174 | `E` | text in kbd |
-| `index.html` | 174 | `Read a station · enter or leave the car · close a panel · light a post or draw oil on Lamplighter's Lane` | text in span |
-| `index.html` | 175 | `F` | text in kbd |
-| `index.html` | 175 | `Repulsor blast (stone 3)` | text in span |
-| `index.html` | 176 | `Q` | text in kbd |
-| `index.html` | 176 | `Portal hop to the next station (stone 4)` | text in span |
-| `index.html` | 177 | `T` | text in kbd |
-| `index.html` | 177 | `Torch on / off (comes on by itself after dark)` | text in span |
-| `index.html` | 178 | `G` | text in kbd |
-| `index.html` | 178 | `Weather: clear → rain → storm → fog → snow` | text in span |
-| `index.html` | 179 | `L` | text in kbd |
-| `index.html` | 179 | `Plant a lamp where you stand (you carry three)` | text in span |
-| `index.html` | 180 | `Lamplighter's Lane` | text in kbd |
-| `index.html` | 180 | `Out in ring 3, wedge 4 — the amber LANE dot on the minimap. Oil is the only money there: 10 oil lights a post, a lamp b…` | text in span |
-| `index.html` | 181 | `M` | text in kbd |
-| `index.html` | 181 | `Fast travel to a station` | text in span |
-| `index.html` | 182 | `P` | text in kbd |
-| `index.html` | 182 | `Photo mode (freeze, hide the HUD)` | text in span |
-| `index.html` | 183 | `N` | text in kbd |
-| `index.html` | 183 | `Mute / unmute all sound` | text in span |
-| `index.html` | 184 | `V` | text in kbd |
-| `index.html` | 184 | `Fullscreen` | text in span |
-| `index.html` | 185 | `R` | text in kbd |
-| `index.html` | 185 | `Copy a replay link — the address bar becomes a run you can share` | text in span |
-| `index.html` | 186 | `Gamepad` | text in kbd |
-| `index.html` | 186 | `Left stick moves · A interact · B jump · X dash · Y blast · RB torch` | text in span |
-| `index.html` | 187 | `Read the CV` | text in kbd |
-| `index.html` | 187 | `The same content as plain text, no walking — the button on the start screen, or add ?read to the URL` | text in span |
-| `index.html` | 188 | `H` | text in kbd |
-| `index.html` | 188 | `This help` | text in span |
-| `index.html` | 189 | `Esc` | text in kbd |
-| `index.html` | 189 | `Release the mouse` | text in span |
-| `index.html` | 193 | `Look sensitivity` | text in span |
-| `index.html` | 198 | `Reduce motion (no camera bob or shake)` | text in span |
-| `index.html` | 202 | `Bigger text` | text in span |
-| `index.html` | 206 | `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` | text in span |
-| `index.html` | 209 | `Quality` | text in span |
-| `index.html` | 211 | `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` | text in option |
-| `index.html` | 212 | `Medium — every point light, 1024 shadow map, no depth of field` | text in option |
-| `index.html` | 213 | `High — everything, including depth of field` | text in option |
-| `index.html` | 217 | `Save a screenshot` | text in button#share-shot |
-| `index.html` | 218 | `Reset progress` | text in button#reset-progress |
-| `index.html` | 222 | `Close panel` | aria-label on button#panel-close |
-| `index.html` | 224 | `A` | text in div#panel-emblem |
-| `index.html` | 234 | `DOOMSDAY` | text in p.loader-title |
-| `index.html` | 272 | `Waking the ruins…` | text in p#loader-text |
-| `index.html` | 278 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
-| `index.html` | 279 | `Prathamesh Kulkarni` | text in h1 |
-| `index.html` | 281 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
-| `index.html` | 284 | `Click to enter` | text in button#start-btn |
-| `index.html` | 285 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
-| `index.html` | 285 | `Read the CV` | text in button#read-btn |
-| `index.html` | 287 | `WASD to move · mouse to look · E to open a station` | text in p.small |
-| `index.html` | 289 | `Classic portfolio ↗` | text in a |
-| `index.html` | 291 | `Download résumé ↗` | text in a |
-| `index.html` | 299 | `Read the CV` | aria-label on div#read-mode |
-| `index.html` | 302 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
-| `index.html` | 304 | `Print or save the CV as a PDF` | aria-label on button#read-print |
-| `index.html` | 304 | `Print / save as PDF` | text in button#read-print |
-| `index.html` | 305 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
-| `index.html` | 305 | `Play ▶` | text in button#read-play |
+| `index.html` | 130 | `left thumb moves · drag to look · E acts` | text in div#gesture-hint |
+| `index.html` | 131 | `How to play` | aria-label on button#help-btn |
+| `index.html` | 137 | `Blast` | aria-label on button#btn-blast |
+| `index.html` | 138 | `Dash` | aria-label on button#btn-dash |
+| `index.html` | 139 | `Jump` | aria-label on button#btn-jump |
+| `index.html` | 140 | `Plant a lamp` | aria-label on button#btn-plant |
+| `index.html` | 142 | `Interact` | aria-label on button#act |
+| `index.html` | 142 | `E` | text in button#act |
+| `index.html` | 147 | `DOOMSDAY CLEARED` | text in p.eyebrow |
+| `index.html` | 148 | `The sentinel falls.` | text in h2#victory-title |
+| `index.html` | 150 | `Play again` | text in button#victory-btn |
+| `index.html` | 155 | `Fast travel` | text in h2#travel-title |
+| `index.html` | 157 | `Press M or Esc to close` | text in p.travel-hint |
+| `index.html` | 160 | `PHOTO MODE · P to exit` | text in div#photo-hint |
+| `index.html` | 168 | `Close help` | aria-label on button#help-close |
+| `index.html` | 169 | `How to play` | text in h2#help-title |
+| `index.html` | 170 | `Follow the ▲ marker: it points at the nearest glowing note until you have one, then at the six stones round the plaza.…` | text in p.help-lead |
+| `index.html` | 174 | `W A S D` | text in kbd |
+| `index.html` | 174 | `Walk` | text in span |
+| `index.html` | 175 | `Mouse` | text in kbd |
+| `index.html` | 175 | `Look around` | text in span |
+| `index.html` | 176 | `Shift` | text in kbd |
+| `index.html` | 176 | `Sprint · car boost` | text in span |
+| `index.html` | 177 | `Space` | text in kbd |
+| `index.html` | 177 | `Jump (stone 1) · brake in the car` | text in span |
+| `index.html` | 178 | `E` | text in kbd |
+| `index.html` | 178 | `Read a station · enter or leave the car · close a panel · light a post or draw oil on Lamplighter's Lane` | text in span |
+| `index.html` | 179 | `F` | text in kbd |
+| `index.html` | 179 | `Repulsor blast (stone 3)` | text in span |
+| `index.html` | 180 | `Q` | text in kbd |
+| `index.html` | 180 | `Portal hop to the next station (stone 4)` | text in span |
+| `index.html` | 181 | `T` | text in kbd |
+| `index.html` | 181 | `Torch on / off (comes on by itself after dark)` | text in span |
+| `index.html` | 182 | `G` | text in kbd |
+| `index.html` | 182 | `Weather: clear → rain → storm → fog → snow` | text in span |
+| `index.html` | 183 | `L` | text in kbd |
+| `index.html` | 183 | `Plant a lamp where you stand (you carry three)` | text in span |
+| `index.html` | 184 | `Lamplighter's Lane` | text in kbd |
+| `index.html` | 184 | `Out in ring 3, wedge 4 — the amber LANE dot on the minimap. Oil is the only money there: 10 oil lights a post, a lamp b…` | text in span |
+| `index.html` | 185 | `M` | text in kbd |
+| `index.html` | 185 | `Fast travel to a station` | text in span |
+| `index.html` | 186 | `P` | text in kbd |
+| `index.html` | 186 | `Photo mode (freeze, hide the HUD)` | text in span |
+| `index.html` | 187 | `N` | text in kbd |
+| `index.html` | 187 | `Mute / unmute all sound` | text in span |
+| `index.html` | 188 | `V` | text in kbd |
+| `index.html` | 188 | `Fullscreen` | text in span |
+| `index.html` | 189 | `R` | text in kbd |
+| `index.html` | 189 | `Copy a replay link — the address bar becomes a run you can share` | text in span |
+| `index.html` | 190 | `Gamepad` | text in kbd |
+| `index.html` | 190 | `Left stick moves · A interact · B jump · X dash · Y blast · RB torch` | text in span |
+| `index.html` | 191 | `Read the CV` | text in kbd |
+| `index.html` | 191 | `The same content as plain text, no walking — the button on the start screen, or add ?read to the URL` | text in span |
+| `index.html` | 192 | `H` | text in kbd |
+| `index.html` | 192 | `This help` | text in span |
+| `index.html` | 193 | `Esc` | text in kbd |
+| `index.html` | 193 | `Release the mouse` | text in span |
+| `index.html` | 197 | `Look sensitivity` | text in span |
+| `index.html` | 202 | `Reduce motion (no camera bob or shake)` | text in span |
+| `index.html` | 206 | `Bigger text` | text in span |
+| `index.html` | 210 | `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` | text in span |
+| `index.html` | 213 | `Quality` | text in span |
+| `index.html` | 215 | `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` | text in option |
+| `index.html` | 216 | `Medium — every point light, 1024 shadow map, no depth of field` | text in option |
+| `index.html` | 217 | `High — everything, including depth of field` | text in option |
+| `index.html` | 221 | `Save a screenshot` | text in button#share-shot |
+| `index.html` | 222 | `Reset progress` | text in button#reset-progress |
+| `index.html` | 226 | `Close panel` | aria-label on button#panel-close |
+| `index.html` | 228 | `A` | text in div#panel-emblem |
+| `index.html` | 238 | `DOOMSDAY` | text in p.loader-title |
+| `index.html` | 276 | `Waking the ruins…` | text in p#loader-text |
+| `index.html` | 282 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
+| `index.html` | 283 | `Prathamesh Kulkarni` | text in h1 |
+| `index.html` | 285 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
+| `index.html` | 288 | `Click to enter` | text in button#start-btn |
+| `index.html` | 289 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
+| `index.html` | 289 | `Read the CV` | text in button#read-btn |
+| `index.html` | 291 | `WASD to move · mouse to look · E to open a station` | text in p.small |
+| `index.html` | 293 | `Classic portfolio ↗` | text in a |
+| `index.html` | 295 | `Download résumé ↗` | text in a |
+| `index.html` | 303 | `Read the CV` | aria-label on div#read-mode |
+| `index.html` | 306 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
+| `index.html` | 308 | `Print or save the CV as a PDF` | aria-label on button#read-print |
+| `index.html` | 308 | `Print / save as PDF` | text in button#read-print |
+| `index.html` | 309 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
+| `index.html` | 309 | `Play ▶` | text in button#read-play |
 | `src/config.js` | 37 | `About` | station label |
 | `src/config.js` | 38 | `The Chronicler` | station guide |
 | `src/config.js` | 43 | `8.74` | station panel html — text in b |
@@ -253,10 +254,10 @@ text is at the file and line given.
 | `src/main.js` | 340 | `Warming the engine…` | loading line |
 | `src/main.js` | 452 | `Replay link copied` | prompt flash |
 | `src/main.js` | 635 | `Enter the ruins` | loading line |
-| `src/ui/controls.js` | 210 | `Tap to enter` | textContent assignment (startBtn.textContent) |
-| `src/ui/controls.js` | 212 | `left stick to move · drag to look · E to act` | textContent assignment (small.textContent) |
-| `src/ui/controls.js` | 431 | `Tap` | prompt verb (E_VERB) |
-| `src/ui/controls.js` | 431 | `Press` | prompt verb (E_VERB) |
+| `src/ui/controls.js` | 221 | `Tap to enter` | textContent assignment (startBtn.textContent) |
+| `src/ui/controls.js` | 224 | `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` | textContent assignment (sub.textContent) |
+| `src/ui/controls.js` | 453 | `Tap` | prompt verb (E_VERB) |
+| `src/ui/controls.js` | 453 | `Press` | prompt verb (E_VERB) |
 | `src/ui/minimap.js` | 76 | `${Math.round(dist)} m` | textContent assignment (markerDist.textContent) |
 | `src/ui/minimap.js` | 192 | `LANE` | minimap canvas label |
 | `src/ui/readMode.js` | 22 | `Prathamesh Kulkarni` | Read mode profile field (name) |
@@ -290,7 +291,7 @@ text is at the file and line given.
 | group | strings |
 | --- | --- |
 | Start screen (the loader and the card) | 22 |
-| HUD | 38 |
+| HUD | 39 |
 | Panels and overlays | 120 |
 | Notes | 16 |
 | Prompts and the objective pill | 21 |
@@ -302,29 +303,29 @@ text is at the file and line given.
 ### Start screen (the loader and the card) — 22
 
 - `Prathamesh Kulkarni — a 3D portfolio you can walk through` — `index.html:6` (document title (browser tab))
-- `DOOMSDAY` — `index.html:234` (text in p.loader-title)
-- `Waking the ruins…` — `index.html:272` (text in p#loader-text)
-- `DOOMSDAY · 3D PORTFOLIO` — `index.html:278` (text in p.eyebrow)
-- `Prathamesh Kulkarni` — `index.html:279` (text in h1)
-- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:281` (text in p.sub)
-- `Click to enter` — `index.html:284` (text in button#start-btn)
-- `Read the CV as text, without the 3D scene` — `index.html:285` (aria-label on button#read-btn)
-- `Read the CV` — `index.html:285` (text in button#read-btn)
-- `WASD to move · mouse to look · E to open a station` — `index.html:287` (text in p.small)
-- `Classic portfolio ↗` — `index.html:289` (text in a)
-- `Download résumé ↗` — `index.html:291` (text in a)
+- `DOOMSDAY` — `index.html:238` (text in p.loader-title)
+- `Waking the ruins…` — `index.html:276` (text in p#loader-text)
+- `DOOMSDAY · 3D PORTFOLIO` — `index.html:282` (text in p.eyebrow)
+- `Prathamesh Kulkarni` — `index.html:283` (text in h1)
+- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:285` (text in p.sub)
+- `Click to enter` — `index.html:288` (text in button#start-btn)
+- `Read the CV as text, without the 3D scene` — `index.html:289` (aria-label on button#read-btn)
+- `Read the CV` — `index.html:289` (text in button#read-btn)
+- `WASD to move · mouse to look · E to open a station` — `index.html:291` (text in p.small)
+- `Classic portfolio ↗` — `index.html:293` (text in a)
+- `Download résumé ↗` — `index.html:295` (text in a)
 - `Waking the ruins…` — `src/main.js:120` (loading line)
 - `Lighting the fog…` — `src/main.js:148` (loading line)
 - `Raising the monument…` — `src/main.js:205` (loading line)
 - `Compiling physics…` — `src/main.js:319` (loading line)
 - `Warming the engine…` — `src/main.js:340` (loading line)
 - `Enter the ruins` — `src/main.js:635` (loading line)
-- `Tap to enter` — `src/ui/controls.js:210` (textContent assignment (startBtn.textContent))
-- `left stick to move · drag to look · E to act` — `src/ui/controls.js:212` (textContent assignment (small.textContent))
+- `Tap to enter` — `src/ui/controls.js:221` (textContent assignment (startBtn.textContent))
+- `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` — `src/ui/controls.js:224` (textContent assignment (sub.textContent))
 - `Raising the towers…` — `src/world/city.js:433` (loading line)
 - `Setting the stations…` — `src/world/city.js:562` (loading line)
 
-### HUD — 38
+### HUD — 39
 
 - `PK` — `index.html:101` (text in div.brand)
 - `3D` — `index.html:101` (text in div.brand)
@@ -348,14 +349,15 @@ text is at the file and line given.
 - `Minimap showing the stations, the car and you` — `index.html:119` (aria-label on canvas#minimap)
 - `N` — `index.html:120` (text in span.minimap-n)
 - `WASD move · mouse look · E interact · T torch · G weather · H help · Esc release` — `index.html:126` (text in div.hint)
-- `How to play` — `index.html:127` (aria-label on button#help-btn)
-- `Blast` — `index.html:133` (aria-label on button#btn-blast)
-- `Dash` — `index.html:134` (aria-label on button#btn-dash)
-- `Jump` — `index.html:135` (aria-label on button#btn-jump)
-- `Plant a lamp` — `index.html:136` (aria-label on button#btn-plant)
-- `Interact` — `index.html:138` (aria-label on button#act)
-- `E` — `index.html:138` (text in button#act)
-- `PHOTO MODE · P to exit` — `index.html:156` (text in div#photo-hint)
+- `left thumb moves · drag to look · E acts` — `index.html:130` (text in div#gesture-hint)
+- `How to play` — `index.html:131` (aria-label on button#help-btn)
+- `Blast` — `index.html:137` (aria-label on button#btn-blast)
+- `Dash` — `index.html:138` (aria-label on button#btn-dash)
+- `Jump` — `index.html:139` (aria-label on button#btn-jump)
+- `Plant a lamp` — `index.html:140` (aria-label on button#btn-plant)
+- `Interact` — `index.html:142` (aria-label on button#act)
+- `E` — `index.html:142` (text in button#act)
+- `PHOTO MODE · P to exit` — `index.html:160` (text in div#photo-hint)
 - `Clear` — `src/config.js:132` (weather name (shown in the HUD))
 - `Rain` — `src/config.js:132` (weather name (shown in the HUD))
 - `Storm` — `src/config.js:132` (weather name (shown in the HUD))
@@ -367,66 +369,66 @@ text is at the file and line given.
 
 ### Panels and overlays — 120
 
-- `DOOMSDAY CLEARED` — `index.html:143` (text in p.eyebrow)
-- `The sentinel falls.` — `index.html:144` (text in h2#victory-title)
-- `Play again` — `index.html:146` (text in button#victory-btn)
-- `Fast travel` — `index.html:151` (text in h2#travel-title)
-- `Press M or Esc to close` — `index.html:153` (text in p.travel-hint)
-- `Close help` — `index.html:164` (aria-label on button#help-close)
-- `How to play` — `index.html:165` (text in h2#help-title)
-- `Follow the ▲ marker: it points at the nearest glowing note until you have one, then at the six stones round the plaza.…` — `index.html:166` (text in p.help-lead)
-- `W A S D` — `index.html:170` (text in kbd)
-- `Walk` — `index.html:170` (text in span)
-- `Mouse` — `index.html:171` (text in kbd)
-- `Look around` — `index.html:171` (text in span)
-- `Shift` — `index.html:172` (text in kbd)
-- `Sprint · car boost` — `index.html:172` (text in span)
-- `Space` — `index.html:173` (text in kbd)
-- `Jump (stone 1) · brake in the car` — `index.html:173` (text in span)
-- `E` — `index.html:174` (text in kbd)
-- `Read a station · enter or leave the car · close a panel · light a post or draw oil on Lamplighter's Lane` — `index.html:174` (text in span)
-- `F` — `index.html:175` (text in kbd)
-- `Repulsor blast (stone 3)` — `index.html:175` (text in span)
-- `Q` — `index.html:176` (text in kbd)
-- `Portal hop to the next station (stone 4)` — `index.html:176` (text in span)
-- `T` — `index.html:177` (text in kbd)
-- `Torch on / off (comes on by itself after dark)` — `index.html:177` (text in span)
-- `G` — `index.html:178` (text in kbd)
-- `Weather: clear → rain → storm → fog → snow` — `index.html:178` (text in span)
-- `L` — `index.html:179` (text in kbd)
-- `Plant a lamp where you stand (you carry three)` — `index.html:179` (text in span)
-- `Lamplighter's Lane` — `index.html:180` (text in kbd)
-- `Out in ring 3, wedge 4 — the amber LANE dot on the minimap. Oil is the only money there: 10 oil lights a post, a lamp b…` — `index.html:180` (text in span)
-- `M` — `index.html:181` (text in kbd)
-- `Fast travel to a station` — `index.html:181` (text in span)
-- `P` — `index.html:182` (text in kbd)
-- `Photo mode (freeze, hide the HUD)` — `index.html:182` (text in span)
-- `N` — `index.html:183` (text in kbd)
-- `Mute / unmute all sound` — `index.html:183` (text in span)
-- `V` — `index.html:184` (text in kbd)
-- `Fullscreen` — `index.html:184` (text in span)
-- `R` — `index.html:185` (text in kbd)
-- `Copy a replay link — the address bar becomes a run you can share` — `index.html:185` (text in span)
-- `Gamepad` — `index.html:186` (text in kbd)
-- `Left stick moves · A interact · B jump · X dash · Y blast · RB torch` — `index.html:186` (text in span)
-- `Read the CV` — `index.html:187` (text in kbd)
-- `The same content as plain text, no walking — the button on the start screen, or add ?read to the URL` — `index.html:187` (text in span)
-- `H` — `index.html:188` (text in kbd)
-- `This help` — `index.html:188` (text in span)
-- `Esc` — `index.html:189` (text in kbd)
-- `Release the mouse` — `index.html:189` (text in span)
-- `Look sensitivity` — `index.html:193` (text in span)
-- `Reduce motion (no camera bob or shake)` — `index.html:198` (text in span)
-- `Bigger text` — `index.html:202` (text in span)
-- `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` — `index.html:206` (text in span)
-- `Quality` — `index.html:209` (text in span)
-- `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` — `index.html:211` (text in option)
-- `Medium — every point light, 1024 shadow map, no depth of field` — `index.html:212` (text in option)
-- `High — everything, including depth of field` — `index.html:213` (text in option)
-- `Save a screenshot` — `index.html:217` (text in button#share-shot)
-- `Reset progress` — `index.html:218` (text in button#reset-progress)
-- `Close panel` — `index.html:222` (aria-label on button#panel-close)
-- `A` — `index.html:224` (text in div#panel-emblem)
+- `DOOMSDAY CLEARED` — `index.html:147` (text in p.eyebrow)
+- `The sentinel falls.` — `index.html:148` (text in h2#victory-title)
+- `Play again` — `index.html:150` (text in button#victory-btn)
+- `Fast travel` — `index.html:155` (text in h2#travel-title)
+- `Press M or Esc to close` — `index.html:157` (text in p.travel-hint)
+- `Close help` — `index.html:168` (aria-label on button#help-close)
+- `How to play` — `index.html:169` (text in h2#help-title)
+- `Follow the ▲ marker: it points at the nearest glowing note until you have one, then at the six stones round the plaza.…` — `index.html:170` (text in p.help-lead)
+- `W A S D` — `index.html:174` (text in kbd)
+- `Walk` — `index.html:174` (text in span)
+- `Mouse` — `index.html:175` (text in kbd)
+- `Look around` — `index.html:175` (text in span)
+- `Shift` — `index.html:176` (text in kbd)
+- `Sprint · car boost` — `index.html:176` (text in span)
+- `Space` — `index.html:177` (text in kbd)
+- `Jump (stone 1) · brake in the car` — `index.html:177` (text in span)
+- `E` — `index.html:178` (text in kbd)
+- `Read a station · enter or leave the car · close a panel · light a post or draw oil on Lamplighter's Lane` — `index.html:178` (text in span)
+- `F` — `index.html:179` (text in kbd)
+- `Repulsor blast (stone 3)` — `index.html:179` (text in span)
+- `Q` — `index.html:180` (text in kbd)
+- `Portal hop to the next station (stone 4)` — `index.html:180` (text in span)
+- `T` — `index.html:181` (text in kbd)
+- `Torch on / off (comes on by itself after dark)` — `index.html:181` (text in span)
+- `G` — `index.html:182` (text in kbd)
+- `Weather: clear → rain → storm → fog → snow` — `index.html:182` (text in span)
+- `L` — `index.html:183` (text in kbd)
+- `Plant a lamp where you stand (you carry three)` — `index.html:183` (text in span)
+- `Lamplighter's Lane` — `index.html:184` (text in kbd)
+- `Out in ring 3, wedge 4 — the amber LANE dot on the minimap. Oil is the only money there: 10 oil lights a post, a lamp b…` — `index.html:184` (text in span)
+- `M` — `index.html:185` (text in kbd)
+- `Fast travel to a station` — `index.html:185` (text in span)
+- `P` — `index.html:186` (text in kbd)
+- `Photo mode (freeze, hide the HUD)` — `index.html:186` (text in span)
+- `N` — `index.html:187` (text in kbd)
+- `Mute / unmute all sound` — `index.html:187` (text in span)
+- `V` — `index.html:188` (text in kbd)
+- `Fullscreen` — `index.html:188` (text in span)
+- `R` — `index.html:189` (text in kbd)
+- `Copy a replay link — the address bar becomes a run you can share` — `index.html:189` (text in span)
+- `Gamepad` — `index.html:190` (text in kbd)
+- `Left stick moves · A interact · B jump · X dash · Y blast · RB torch` — `index.html:190` (text in span)
+- `Read the CV` — `index.html:191` (text in kbd)
+- `The same content as plain text, no walking — the button on the start screen, or add ?read to the URL` — `index.html:191` (text in span)
+- `H` — `index.html:192` (text in kbd)
+- `This help` — `index.html:192` (text in span)
+- `Esc` — `index.html:193` (text in kbd)
+- `Release the mouse` — `index.html:193` (text in span)
+- `Look sensitivity` — `index.html:197` (text in span)
+- `Reduce motion (no camera bob or shake)` — `index.html:202` (text in span)
+- `Bigger text` — `index.html:206` (text in span)
+- `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` — `index.html:210` (text in span)
+- `Quality` — `index.html:213` (text in span)
+- `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` — `index.html:215` (text in option)
+- `Medium — every point light, 1024 shadow map, no depth of field` — `index.html:216` (text in option)
+- `High — everything, including depth of field` — `index.html:217` (text in option)
+- `Save a screenshot` — `index.html:221` (text in button#share-shot)
+- `Reset progress` — `index.html:222` (text in button#reset-progress)
+- `Close panel` — `index.html:226` (aria-label on button#panel-close)
+- `A` — `index.html:228` (text in div#panel-emblem)
 - `About` — `src/config.js:37` (station label)
 - `The Chronicler` — `src/config.js:38` (station guide)
 - `8.74` — `src/config.js:43` (station panel html — text in b)
@@ -527,8 +529,8 @@ text is at the file and line given.
 - `E — draw oil at the wick font` — `src/game/wick.js:310` (text literal)
 - `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:314` (text literal)
 - `Replay link copied` — `src/main.js:452` (prompt flash)
-- `Tap` — `src/ui/controls.js:431` (prompt verb (E_VERB))
-- `Press` — `src/ui/controls.js:431` (prompt verb (E_VERB))
+- `Tap` — `src/ui/controls.js:453` (prompt verb (E_VERB))
+- `Press` — `src/ui/controls.js:453` (prompt verb (E_VERB))
 - `Secret found — the relic answers only to fog and snow` — `src/world/secret.js:61` (objective pill)
 
 ### Errors and setbacks — 3
@@ -539,12 +541,12 @@ text is at the file and line given.
 
 ### Read mode — 23
 
-- `Read the CV` — `index.html:299` (aria-label on div#read-mode)
-- `READ MODE · THE RECRUITER'S DOOR` — `index.html:302` (text in p.eyebrow)
-- `Print or save the CV as a PDF` — `index.html:304` (aria-label on button#read-print)
-- `Print / save as PDF` — `index.html:304` (text in button#read-print)
-- `Close Read mode and play the 3D scene` — `index.html:305` (aria-label on button#read-play)
-- `Play ▶` — `index.html:305` (text in button#read-play)
+- `Read the CV` — `index.html:303` (aria-label on div#read-mode)
+- `READ MODE · THE RECRUITER'S DOOR` — `index.html:306` (text in p.eyebrow)
+- `Print or save the CV as a PDF` — `index.html:308` (aria-label on button#read-print)
+- `Print / save as PDF` — `index.html:308` (text in button#read-print)
+- `Close Read mode and play the 3D scene` — `index.html:309` (aria-label on button#read-play)
+- `Play ▶` — `index.html:309` (text in button#read-play)
 - `Prathamesh Kulkarni` — `src/ui/readMode.js:22` (Read mode profile field (name))
 - `Software Engineer` — `src/ui/readMode.js:23` (Read mode profile field (role))
 - `Xperate, Pune` — `src/ui/readMode.js:24` (Read mode profile field (employer))
