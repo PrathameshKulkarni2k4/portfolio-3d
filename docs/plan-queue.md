@@ -23,6 +23,18 @@ lands.
 4. Then the reference volumes — Volume 6, 7, 8, 9, 10 — which describe a game
    that has actually grown.
 
+## The loop runs on completion
+
+The queue is chained, not ticked on a clock: **when a sub-agent's result
+arrives, the same turn verifies it, merges it, ticks the box and starts the
+next item immediately** — no waiting for the next schedule.
+
+The scheduled task is a watchdog, not the driver. It fires every two hours and
+only does something when the chain has stalled (a result never arrived, an
+agent failed, a run was cut short): it takes the first unchecked item and
+restarts the chain from there. If the chain is healthy it says so in one line
+and stops.
+
 ## How an item is done
 
 1. Branch from `volumes/end-to-end` for the item, or commit straight to it for docs.
@@ -73,19 +85,21 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 5 — The Art and Audio Bible (~100 pp) — an input for the next district
 
-- [ ] **V5.1 Palette, materials and lighting** — the real values from
+- [x] **V5.1 Palette, materials and lighting** — the real values from
       src/style.css and the material code; the three rules of the world.
-- [ ] **V5.2 The asset pipeline** — every file under public/ with licence,
+      `docs/volumes/v5-1-palette-materials-and-lighting.md`.
+- [x] **V5.2 The asset pipeline** — every file under public/ with licence,
       the triangle/KB budgets, the 60-second model checklist.
-- [ ] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
+- [x] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
       dust.js, shafts.js, weather.js) and what to add, ranked with costs.
-- [ ] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
+      `docs/volumes/v5-3-vfx-priority-list.md`.
+- [x] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
       the drone, the tick, the rain, the thunder, the splash; audio
       accessibility rules.
 
 ## Volume 3 — The Narrative Bible (~90 pp) — after the districts
 
-- [ ] **V3.1 String inventory** — `docs/volumes/v3-strings.md`: every
+- [x] **V3.1 String inventory** — `docs/volumes/v3-strings.md`: every
       player-visible string in the game (index.html, src/config.js STATIONS,
       src/content.js NOTES, loading lines, prompts, errors, help panel, Read
       mode), with file and line. A small script under `scripts/` that greps
