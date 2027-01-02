@@ -110,7 +110,7 @@ passes, and the behaviour can be seen in the game.
 - [x] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
       Projects, Skills, Contact, the Read-the-CV overlay, the help panel; with
       the plain-voice rewrite for each.
-- [ ] **V3.4 Voice guide and banned phrases** — the rules of the voice
+- [x] **V3.4 Voice guide and banned phrases** — the rules of the voice
       (plain, specific, dated, no superlatives), a banned-phrase list with
       replacements, and five worked before/after examples.
 - [ ] **V3.5 Loading lines, prompts and errors** — every transient string:
