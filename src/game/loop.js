@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import { maskOf, keysOf } from "./replay.js";
+import { tierSpec } from "../core/quality.js";
 
 // a short fly-in over the ruins when the run starts
 export const INTRO_LEN = 3.6;
@@ -255,8 +256,11 @@ function animate() {
 
   const activeGuide = getActiveGuide();
   if (bokehPass) {
-    // only while a station panel is open, focused on its guardian
-    bokehPass.enabled = !!activeGuide && qualityStep === 0;
+    // only while a station panel is open, focused on its guardian — and only on
+    // a quality tier that allows depth of field at all (M4). The adaptive
+    // ladder still steps it down from there: qualityStep 1 turns it off.
+    bokehPass.enabled =
+      !!activeGuide && qualityStep === 0 && tierSpec(settings.quality).bokeh;
     if (activeGuide) {
       bokehPass.uniforms["focus"].value = camera.position.distanceTo(
         activeGuide.mesh.position

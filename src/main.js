@@ -74,7 +74,15 @@ import { createGame } from "./game/game.js";
 import { createInteraction } from "./ui/interaction.js";
 import { createControls } from "./ui/controls.js";
 import { createMinimap } from "./ui/minimap.js";
-import { createSettings } from "./ui/settings.js";
+import { createSettings, SETTINGS_KEY } from "./ui/settings.js";
+import {
+  applyBloomTier,
+  applyPointLightTier,
+  applyShadowTier,
+  readStoredQuality,
+  setActiveTier,
+  tierSpec,
+} from "./core/quality.js";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -115,7 +123,13 @@ setLoading(8, "Waking the ruins…");
 /* Renderer, scene, camera                                             */
 /* ------------------------------------------------------------------ */
 
-const engine = createEngine();
+// the quality tier (M4): the stored Low / Medium / High choice if there is one.
+// With no stored choice the engine falls back to the mobile tier on a coarse
+// pointer and the full tier on a desktop — it needs the answer before it
+// builds the composer, so it is read here rather than in the settings panel.
+const storedTier = readStoredQuality(localStorage, SETTINGS_KEY);
+
+const engine = createEngine({ tier: storedTier });
 const {
   canvas,
   renderer,
@@ -126,6 +140,7 @@ const {
   bokehPass,
   isCoarse,
   isSoftwareGL,
+  tier: startTier,
 } = engine;
 
 Object.assign(state, { scene, camera, renderer, composer });
@@ -506,6 +521,28 @@ createShadowPass(scene, {
 // a few shafts of light falling from the rift
 createShafts(scene, { addGlow, addLightPool });
 
+/* ------------------------------------------------------------------ */
+/* The quality tier (M4) — what Low / Medium / High changes at runtime  */
+/* ------------------------------------------------------------------ */
+
+// The tier is the base configuration: how many point lights the scene keeps,
+// the moon's shadow map size, the bloom buffer size and whether depth of field
+// may run. The adaptive ladder in game/loop.js still steps down on top of it
+// and never back up, so a lagging device in the Low tier ends up with less
+// than the Low tier, never more.
+function applyQualityTier(tier) {
+  const t = setActiveTier(tier);
+  const lights = applyPointLightTier(scene, t);
+  const shadowSize = applyShadowTier(moon, t);
+  const bloomPx = applyBloomTier(bloom, window.innerWidth, window.innerHeight, t);
+  // the depth-of-field pass is created only for a tier that allows it; when it
+  // exists, game/loop.js decides per frame whether it runs
+  if (bokehPass) bokehPass.enabled = false;
+  return { tier: t, lights, shadowSize, bloomPx };
+}
+
+applyQualityTier(startTier);
+
 /* ---- accessibility settings, kept in localStorage ---- */
 
 // the settings panel, the screenshot button and the reset button live in
@@ -517,6 +554,8 @@ const { settings } = createSettings({
   clearSave: () => save.clear(),
   // the floating-stick toggle reaches the touch code through this hook
   setFloatingStick: (on) => controlsMod.setFloatingStick(on),
+  // the quality toggle reaches the renderer through this hook
+  setQualityTier: (tier) => applyQualityTier(tier),
 });
 
 initOverlays({
@@ -585,7 +624,7 @@ const loop = createLoop(state, {
   dash,
 });
 
-window.__p3d = { cobble, replay, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }) };
+window.__p3d = { cobble, replay, heroActions: hero.actions, chaser: car.chaser, setWeather, ghost, save, get moveTarget() { return state.moveTarget; }, tapToMove: controlsMod.tapToMove, get placedLamps() { return placedLamps; }, placeLamp, wick, lane, skipIntro: loop.skipIntro, enterCar: car.enterCar, exitCar: car.exitCar, carBody, carMesh: car.carMesh, playerBody, camera, keys, game, stones, noteItems, sentinel, blast, jump, dash, portalHop, guides, getHero: hero.getHero, state: () => ({ carSpeed: state.carSpeed, driving: state.driving, carYaw: state.carYaw, heroState: hero.getState() }), quality: () => ({ tier: settings.quality, ...tierSpec(settings.quality) }) };
 
 loop.animate();
 
@@ -611,6 +650,9 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
+  // the composer resize re-sizes every pass to the window, so the bloom buffer
+  // goes back to the tier's resolution rather than the full one
+  applyBloomTier(bloom, window.innerWidth, window.innerHeight, settings.quality);
 });
 
 /* ------------------------------------------------------------------ */

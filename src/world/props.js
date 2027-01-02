@@ -166,6 +166,7 @@ export function createMonument(scene) {
 
     const light = new THREE.PointLight(DOOM_GOLD, 14, 26, 2);
     light.position.set(0, 4.5, 3.5);
+    light.userData.pointLightRole = "monument";
     g.add(light);
 
     /* ---- extra detail: a proper hooded figure ---- */

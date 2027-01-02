@@ -26,8 +26,17 @@ const core = sources("core");
 const main = readFileSync(join(src, "main.js"), "utf8");
 
 // the leaf modules a sibling is allowed to import. replay.js is a leaf too:
-// its only import is config.js, and the loop has to read the run log itself
-const LEAVES = new Set(["config.js", "audio.js", "content.js", "a11y.js", "replay.js"]);
+// its only import is config.js, and the loop has to read the run log itself.
+// quality.js is a leaf: it imports nothing at all, and the engine, the loop,
+// the lamps and the settings panel all read the tier table from it (M4).
+const LEAVES = new Set([
+  "config.js",
+  "audio.js",
+  "content.js",
+  "a11y.js",
+  "replay.js",
+  "quality.js",
+]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
   const lines = main.split("\n").length - (main.endsWith("\n") ? 1 : 0);

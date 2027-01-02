@@ -1183,6 +1183,18 @@ body.photo #touch {
   accent-color: #ffb347;
 }
 
+.setting select {
+  flex: 1;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  color: #e8dcc4;
+  background: rgba(20, 14, 8, 0.9);
+  border: 1px solid #4b3a28;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
 body.big-text #hud,
 body.big-text .help,
 body.big-text .travel,

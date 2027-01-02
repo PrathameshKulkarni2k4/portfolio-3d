@@ -14,7 +14,7 @@ regenerate:
 node scripts/strings.mjs > docs/volumes/v3-strings.md
 ```
 
-**257 strings** across 13 files (`index.html` and 12 under `src/`).
+**261 strings** across 13 files (`index.html` and 12 under `src/`).
 
 Long strings are clipped at 120 characters in the table and the grouped list; the full
 text is at the file and line given.
@@ -106,27 +106,31 @@ text is at the file and line given.
 | `index.html` | 198 | `Reduce motion (no camera bob or shake)` | text in span |
 | `index.html` | 202 | `Bigger text` | text in span |
 | `index.html` | 206 | `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` | text in span |
-| `index.html` | 209 | `Save a screenshot` | text in button#share-shot |
-| `index.html` | 210 | `Reset progress` | text in button#reset-progress |
-| `index.html` | 214 | `Close panel` | aria-label on button#panel-close |
-| `index.html` | 216 | `A` | text in div#panel-emblem |
-| `index.html` | 226 | `DOOMSDAY` | text in p.loader-title |
-| `index.html` | 264 | `Waking the ruins…` | text in p#loader-text |
-| `index.html` | 270 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
-| `index.html` | 271 | `Prathamesh Kulkarni` | text in h1 |
-| `index.html` | 273 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
-| `index.html` | 276 | `Click to enter` | text in button#start-btn |
-| `index.html` | 277 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
-| `index.html` | 277 | `Read the CV` | text in button#read-btn |
-| `index.html` | 279 | `WASD to move · mouse to look · E to open a station` | text in p.small |
-| `index.html` | 281 | `Classic portfolio ↗` | text in a |
-| `index.html` | 283 | `Download résumé ↗` | text in a |
-| `index.html` | 291 | `Read the CV` | aria-label on div#read-mode |
-| `index.html` | 294 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
-| `index.html` | 296 | `Print or save the CV as a PDF` | aria-label on button#read-print |
-| `index.html` | 296 | `Print / save as PDF` | text in button#read-print |
-| `index.html` | 297 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
-| `index.html` | 297 | `Play ▶` | text in button#read-play |
+| `index.html` | 209 | `Quality` | text in span |
+| `index.html` | 211 | `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` | text in option |
+| `index.html` | 212 | `Medium — every point light, 1024 shadow map, no depth of field` | text in option |
+| `index.html` | 213 | `High — everything, including depth of field` | text in option |
+| `index.html` | 217 | `Save a screenshot` | text in button#share-shot |
+| `index.html` | 218 | `Reset progress` | text in button#reset-progress |
+| `index.html` | 222 | `Close panel` | aria-label on button#panel-close |
+| `index.html` | 224 | `A` | text in div#panel-emblem |
+| `index.html` | 234 | `DOOMSDAY` | text in p.loader-title |
+| `index.html` | 272 | `Waking the ruins…` | text in p#loader-text |
+| `index.html` | 278 | `DOOMSDAY · 3D PORTFOLIO` | text in p.eyebrow |
+| `index.html` | 279 | `Prathamesh Kulkarni` | text in h1 |
+| `index.html` | 281 | `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` | text in p.sub |
+| `index.html` | 284 | `Click to enter` | text in button#start-btn |
+| `index.html` | 285 | `Read the CV as text, without the 3D scene` | aria-label on button#read-btn |
+| `index.html` | 285 | `Read the CV` | text in button#read-btn |
+| `index.html` | 287 | `WASD to move · mouse to look · E to open a station` | text in p.small |
+| `index.html` | 289 | `Classic portfolio ↗` | text in a |
+| `index.html` | 291 | `Download résumé ↗` | text in a |
+| `index.html` | 299 | `Read the CV` | aria-label on div#read-mode |
+| `index.html` | 302 | `READ MODE · THE RECRUITER'S DOOR` | text in p.eyebrow |
+| `index.html` | 304 | `Print or save the CV as a PDF` | aria-label on button#read-print |
+| `index.html` | 304 | `Print / save as PDF` | text in button#read-print |
+| `index.html` | 305 | `Close Read mode and play the 3D scene` | aria-label on button#read-play |
+| `index.html` | 305 | `Play ▶` | text in button#read-play |
 | `src/config.js` | 37 | `About` | station label |
 | `src/config.js` | 38 | `The Chronicler` | station guide |
 | `src/config.js` | 43 | `8.74` | station panel html — text in b |
@@ -228,27 +232,27 @@ text is at the file and line given.
 | `src/content.js` | 68 | `The district rule: oil is the only money here too. Ten oil plants a lamp. A lamp burns forty-five seconds. Shadows move…` | LANE_LORE station |
 | `src/content.js` | 70 | `Nine posts. One lamp at the end that takes forty oil.` | LANE_LORE station |
 | `src/content.js` | 72 | `Built: not stated — the owner must confirm.` | LANE_LORE station |
-| `src/game/game.js` | 282 | `${game.stones} / ${game.total}` | textContent assignment (hud.stones.textContent) |
-| `src/game/game.js` | 331 | `Aegis shield absorbed the hit — recharging` | objective pill |
-| `src/game/game.js` | 341 | `You were overwhelmed — back at the plaza` | objective pill |
-| `src/game/game.js` | 412 | `Destroy the sentinel at the castle` | objective pill |
-| `src/game/game.js` | 414 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
-| `src/game/game.js` | 439 | `Aegis shield armed — destroy the sentinel at the castle` | objective pill |
-| `src/game/game.js` | 441 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
-| `src/game/game.js` | 562 | `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` | textContent assignment (hud.victoryStats.textContent) |
-| `src/game/loop.js` | 467 | `${eVerb} E — drive` | textContent assignment (promptEl.textContent) |
-| `src/game/loop.js` | 470 | `${eVerb} E — ${state.nearStation.label}` | textContent assignment (promptEl.textContent) |
+| `src/game/game.js` | 284 | `${game.stones} / ${game.total}` | textContent assignment (hud.stones.textContent) |
+| `src/game/game.js` | 333 | `Aegis shield absorbed the hit — recharging` | objective pill |
+| `src/game/game.js` | 343 | `You were overwhelmed — back at the plaza` | objective pill |
+| `src/game/game.js` | 414 | `Destroy the sentinel at the castle` | objective pill |
+| `src/game/game.js` | 416 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
+| `src/game/game.js` | 441 | `Aegis shield armed — destroy the sentinel at the castle` | objective pill |
+| `src/game/game.js` | 443 | `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` | objective pill |
+| `src/game/game.js` | 564 | `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` | textContent assignment (hud.victoryStats.textContent) |
+| `src/game/loop.js` | 471 | `${eVerb} E — drive` | textContent assignment (promptEl.textContent) |
+| `src/game/loop.js` | 474 | `${eVerb} E — ${state.nearStation.label}` | textContent assignment (promptEl.textContent) |
 | `src/game/wick.js` | 287 | `${LANE_LORE.note} ${LANE_LORE.station}` | textContent assignment (noteText.textContent) |
 | `src/game/wick.js` | 310 | `E — draw oil at the wick font` | text literal |
 | `src/game/wick.js` | 314 | `E — light this post (${WICK.plantCost} oil)` | text literal |
 | `src/game/wick.js` | 315 | `No oil — draw some at a wick font` | text literal |
-| `src/main.js` | 112 | `Waking the ruins…` | loading line |
-| `src/main.js` | 133 | `Lighting the fog…` | loading line |
-| `src/main.js` | 190 | `Raising the monument…` | loading line |
-| `src/main.js` | 304 | `Compiling physics…` | loading line |
-| `src/main.js` | 325 | `Warming the engine…` | loading line |
-| `src/main.js` | 437 | `Replay link copied` | prompt flash |
-| `src/main.js` | 596 | `Enter the ruins` | loading line |
+| `src/main.js` | 120 | `Waking the ruins…` | loading line |
+| `src/main.js` | 148 | `Lighting the fog…` | loading line |
+| `src/main.js` | 205 | `Raising the monument…` | loading line |
+| `src/main.js` | 319 | `Compiling physics…` | loading line |
+| `src/main.js` | 340 | `Warming the engine…` | loading line |
+| `src/main.js` | 452 | `Replay link copied` | prompt flash |
+| `src/main.js` | 635 | `Enter the ruins` | loading line |
 | `src/ui/controls.js` | 210 | `Tap to enter` | textContent assignment (startBtn.textContent) |
 | `src/ui/controls.js` | 212 | `left stick to move · drag to look · E to act` | textContent assignment (small.textContent) |
 | `src/ui/controls.js` | 431 | `Tap` | prompt verb (E_VERB) |
@@ -277,7 +281,7 @@ text is at the file and line given.
 | `src/world/city.js` | 115 | `DOOMSDAY 3D PORTFOLIO` | monument inscription (carveArc) |
 | `src/world/city.js` | 116 | `DOOMSDAY 3D PORTFOLIO` | monument inscription (carveArc) |
 | `src/world/city.js` | 433 | `Raising the towers…` | loading line |
-| `src/world/city.js` | 561 | `Setting the stations…` | loading line |
+| `src/world/city.js` | 562 | `Setting the stations…` | loading line |
 | `src/world/notes.js` | 148 | `${found} / ${noteItems.length}` | textContent assignment (noteStatEl.textContent) |
 | `src/world/secret.js` | 61 | `Secret found — the relic answers only to fog and snow` | objective pill |
 
@@ -287,7 +291,7 @@ text is at the file and line given.
 | --- | --- |
 | Start screen (the loader and the card) | 22 |
 | HUD | 38 |
-| Panels and overlays | 116 |
+| Panels and overlays | 120 |
 | Notes | 16 |
 | Prompts and the objective pill | 21 |
 | Errors and setbacks | 3 |
@@ -298,27 +302,27 @@ text is at the file and line given.
 ### Start screen (the loader and the card) — 22
 
 - `Prathamesh Kulkarni — a 3D portfolio you can walk through` — `index.html:6` (document title (browser tab))
-- `DOOMSDAY` — `index.html:226` (text in p.loader-title)
-- `Waking the ruins…` — `index.html:264` (text in p#loader-text)
-- `DOOMSDAY · 3D PORTFOLIO` — `index.html:270` (text in p.eyebrow)
-- `Prathamesh Kulkarni` — `index.html:271` (text in h1)
-- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:273` (text in p.sub)
-- `Click to enter` — `index.html:276` (text in button#start-btn)
-- `Read the CV as text, without the 3D scene` — `index.html:277` (aria-label on button#read-btn)
-- `Read the CV` — `index.html:277` (text in button#read-btn)
-- `WASD to move · mouse to look · E to open a station` — `index.html:279` (text in p.small)
-- `Classic portfolio ↗` — `index.html:281` (text in a)
-- `Download résumé ↗` — `index.html:283` (text in a)
-- `Waking the ruins…` — `src/main.js:112` (loading line)
-- `Lighting the fog…` — `src/main.js:133` (loading line)
-- `Raising the monument…` — `src/main.js:190` (loading line)
-- `Compiling physics…` — `src/main.js:304` (loading line)
-- `Warming the engine…` — `src/main.js:325` (loading line)
-- `Enter the ruins` — `src/main.js:596` (loading line)
+- `DOOMSDAY` — `index.html:234` (text in p.loader-title)
+- `Waking the ruins…` — `index.html:272` (text in p#loader-text)
+- `DOOMSDAY · 3D PORTFOLIO` — `index.html:278` (text in p.eyebrow)
+- `Prathamesh Kulkarni` — `index.html:279` (text in h1)
+- `Full-stack & AI engineer. A walkable 3D CV — click in, then walk to the glowing note.` — `index.html:281` (text in p.sub)
+- `Click to enter` — `index.html:284` (text in button#start-btn)
+- `Read the CV as text, without the 3D scene` — `index.html:285` (aria-label on button#read-btn)
+- `Read the CV` — `index.html:285` (text in button#read-btn)
+- `WASD to move · mouse to look · E to open a station` — `index.html:287` (text in p.small)
+- `Classic portfolio ↗` — `index.html:289` (text in a)
+- `Download résumé ↗` — `index.html:291` (text in a)
+- `Waking the ruins…` — `src/main.js:120` (loading line)
+- `Lighting the fog…` — `src/main.js:148` (loading line)
+- `Raising the monument…` — `src/main.js:205` (loading line)
+- `Compiling physics…` — `src/main.js:319` (loading line)
+- `Warming the engine…` — `src/main.js:340` (loading line)
+- `Enter the ruins` — `src/main.js:635` (loading line)
 - `Tap to enter` — `src/ui/controls.js:210` (textContent assignment (startBtn.textContent))
 - `left stick to move · drag to look · E to act` — `src/ui/controls.js:212` (textContent assignment (small.textContent))
 - `Raising the towers…` — `src/world/city.js:433` (loading line)
-- `Setting the stations…` — `src/world/city.js:561` (loading line)
+- `Setting the stations…` — `src/world/city.js:562` (loading line)
 
 ### HUD — 38
 
@@ -357,11 +361,11 @@ text is at the file and line given.
 - `Storm` — `src/config.js:132` (weather name (shown in the HUD))
 - `Fog` — `src/config.js:132` (weather name (shown in the HUD))
 - `Snow` — `src/config.js:132` (weather name (shown in the HUD))
-- `${game.stones} / ${game.total}` — `src/game/game.js:282` (textContent assignment (hud.stones.textContent))
+- `${game.stones} / ${game.total}` — `src/game/game.js:284` (textContent assignment (hud.stones.textContent))
 - `${Math.round(dist)} m` — `src/ui/minimap.js:76` (textContent assignment (markerDist.textContent))
 - `${found} / ${noteItems.length}` — `src/world/notes.js:148` (textContent assignment (noteStatEl.textContent))
 
-### Panels and overlays — 116
+### Panels and overlays — 120
 
 - `DOOMSDAY CLEARED` — `index.html:143` (text in p.eyebrow)
 - `The sentinel falls.` — `index.html:144` (text in h2#victory-title)
@@ -415,10 +419,14 @@ text is at the file and line given.
 - `Reduce motion (no camera bob or shake)` — `index.html:198` (text in span)
 - `Bigger text` — `index.html:202` (text in span)
 - `Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)` — `index.html:206` (text in span)
-- `Save a screenshot` — `index.html:209` (text in button#share-shot)
-- `Reset progress` — `index.html:210` (text in button#reset-progress)
-- `Close panel` — `index.html:214` (aria-label on button#panel-close)
-- `A` — `index.html:216` (text in div#panel-emblem)
+- `Quality` — `index.html:209` (text in span)
+- `Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field` — `index.html:211` (text in option)
+- `Medium — every point light, 1024 shadow map, no depth of field` — `index.html:212` (text in option)
+- `High — everything, including depth of field` — `index.html:213` (text in option)
+- `Save a screenshot` — `index.html:217` (text in button#share-shot)
+- `Reset progress` — `index.html:218` (text in button#reset-progress)
+- `Close panel` — `index.html:222` (aria-label on button#panel-close)
+- `A` — `index.html:224` (text in div#panel-emblem)
 - `About` — `src/config.js:37` (station label)
 - `The Chronicler` — `src/config.js:38` (station guide)
 - `8.74` — `src/config.js:43` (station panel html — text in b)
@@ -478,7 +486,7 @@ text is at the file and line given.
 - `GitHub` — `src/config.js:115` (station panel html — text in a)
 - `LinkedIn` — `src/config.js:116` (station panel html — text in a)
 - `LeetCode` — `src/config.js:117` (station panel html — text in a)
-- `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` — `src/game/game.js:562` (textContent assignment (hud.victoryStats.textContent))
+- `Time ${fmtTime(ms)} · best ${fmtTime(game.best)}` — `src/game/game.js:564` (textContent assignment (hud.victoryStats.textContent))
 
 ### Notes — 16
 
@@ -510,33 +518,33 @@ text is at the file and line given.
 - `Find the glowing note` — `src/config.js:140` (objective pill (first step: note))
 - `Collect the six stones` — `src/config.js:141` (objective pill (first step: stones))
 - `Light the posts on Lamplighter's Lane` — `src/config.js:142` (objective pill (first step: lane))
-- `Destroy the sentinel at the castle` — `src/game/game.js:412` (objective pill)
-- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:414` (objective pill)
-- `Aegis shield armed — destroy the sentinel at the castle` — `src/game/game.js:439` (objective pill)
-- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:441` (objective pill)
-- `${eVerb} E — drive` — `src/game/loop.js:467` (textContent assignment (promptEl.textContent))
-- `${eVerb} E — ${state.nearStation.label}` — `src/game/loop.js:470` (textContent assignment (promptEl.textContent))
+- `Destroy the sentinel at the castle` — `src/game/game.js:414` (objective pill)
+- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:416` (objective pill)
+- `Aegis shield armed — destroy the sentinel at the castle` — `src/game/game.js:441` (objective pill)
+- `Stone ${game.stones}/6 — unlocked: ${POWERS[game.stones - 1]}` — `src/game/game.js:443` (objective pill)
+- `${eVerb} E — drive` — `src/game/loop.js:471` (textContent assignment (promptEl.textContent))
+- `${eVerb} E — ${state.nearStation.label}` — `src/game/loop.js:474` (textContent assignment (promptEl.textContent))
 - `E — draw oil at the wick font` — `src/game/wick.js:310` (text literal)
 - `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:314` (text literal)
-- `Replay link copied` — `src/main.js:437` (prompt flash)
+- `Replay link copied` — `src/main.js:452` (prompt flash)
 - `Tap` — `src/ui/controls.js:431` (prompt verb (E_VERB))
 - `Press` — `src/ui/controls.js:431` (prompt verb (E_VERB))
 - `Secret found — the relic answers only to fog and snow` — `src/world/secret.js:61` (objective pill)
 
 ### Errors and setbacks — 3
 
-- `Aegis shield absorbed the hit — recharging` — `src/game/game.js:331` (objective pill)
-- `You were overwhelmed — back at the plaza` — `src/game/game.js:341` (objective pill)
+- `Aegis shield absorbed the hit — recharging` — `src/game/game.js:333` (objective pill)
+- `You were overwhelmed — back at the plaza` — `src/game/game.js:343` (objective pill)
 - `No oil — draw some at a wick font` — `src/game/wick.js:315` (text literal)
 
 ### Read mode — 23
 
-- `Read the CV` — `index.html:291` (aria-label on div#read-mode)
-- `READ MODE · THE RECRUITER'S DOOR` — `index.html:294` (text in p.eyebrow)
-- `Print or save the CV as a PDF` — `index.html:296` (aria-label on button#read-print)
-- `Print / save as PDF` — `index.html:296` (text in button#read-print)
-- `Close Read mode and play the 3D scene` — `index.html:297` (aria-label on button#read-play)
-- `Play ▶` — `index.html:297` (text in button#read-play)
+- `Read the CV` — `index.html:299` (aria-label on div#read-mode)
+- `READ MODE · THE RECRUITER'S DOOR` — `index.html:302` (text in p.eyebrow)
+- `Print or save the CV as a PDF` — `index.html:304` (aria-label on button#read-print)
+- `Print / save as PDF` — `index.html:304` (text in button#read-print)
+- `Close Read mode and play the 3D scene` — `index.html:305` (aria-label on button#read-play)
+- `Play ▶` — `index.html:305` (text in button#read-play)
 - `Prathamesh Kulkarni` — `src/ui/readMode.js:22` (Read mode profile field (name))
 - `Software Engineer` — `src/ui/readMode.js:23` (Read mode profile field (role))
 - `Xperate, Pune` — `src/ui/readMode.js:24` (Read mode profile field (employer))

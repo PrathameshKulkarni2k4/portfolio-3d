@@ -18,6 +18,7 @@ export function createStage(scene, deps = {}) {
   // a wide fill over the plaza so the ground picks up a sheen
   const plazaFill = new THREE.PointLight(0xffc27a, 140, 90, 2);
   plazaFill.position.set(0, 26, 0);
+  plazaFill.userData.pointLightRole = "plaza-fill";
   scene.add(plazaFill);
 
   return { rim, plazaFill };

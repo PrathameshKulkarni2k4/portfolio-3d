@@ -3,6 +3,11 @@
 // (bloom, a filmic grade pass, optional depth of field). createEngine() also
 // reports whether the GPU is coarse-pointer or software, which the rest of the
 // game uses to skip the expensive passes.
+//
+// The quality tier (core/quality.js) decides the bloom buffer size; whether the
+// depth-of-field pass may run is decided per frame in game/loop.js from the same
+// table, and the shadow map size is applied to the moon once world/sky.js has
+// created it (see applyShadowTier in main.js).
 // ---------------------------------------------------------------------------
 
 import * as THREE from "three";
@@ -11,8 +16,9 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
+import { bloomSizeFor, defaultTier, normalizeTier } from "./quality.js";
 
-export function createEngine() {
+export function createEngine(options = {}) {
   const canvas = document.getElementById("scene");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -33,6 +39,12 @@ export function createEngine() {
   const isSoftwareGL = /swiftshader|llvmpipe|software/i.test(glRenderer);
   if (isSoftwareGL) renderer.shadowMap.enabled = false;
 
+  // the quality tier: the settings panel passes the stored choice in, and a
+  // coarse pointer with no stored choice starts on the mobile tier
+  const tier = options.tier
+    ? normalizeTier(options.tier)
+    : defaultTier(isCoarse);
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03080e);
   scene.fog = new THREE.FogExp2(0x241a16, 0.011);
@@ -48,8 +60,11 @@ export function createEngine() {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  // the bloom buffer is half the window on desktop and half of that again on
+  // the mobile tier (quality.js holds the scale)
+  const bloomSize = bloomSizeFor(window.innerWidth, window.innerHeight, tier);
   const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2),
+    new THREE.Vector2(bloomSize.width, bloomSize.height),
     0.42,
     0.5,
     0.36
@@ -136,7 +151,9 @@ export function createEngine() {
   const grade = new ShaderPass(GradePass);
   composer.addPass(grade);
 
-  // depth of field on desktop only
+  // depth of field on desktop only. The pass is not even built on a coarse
+  // pointer or on software GL; where it does exist, the quality tier decides
+  // whether it may run (game/loop.js) so the toggle stays reversible
   let bokehPass = null;
   if (!isCoarse && !isSoftwareGL) {
     bokehPass = new BokehPass(scene, camera, {
@@ -161,5 +178,6 @@ export function createEngine() {
     bokehPass,
     isCoarse,
     isSoftwareGL,
+    tier,
   };
 }

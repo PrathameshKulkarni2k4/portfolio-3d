@@ -205,6 +205,14 @@
           <input id="set-floating" type="checkbox" />
           <span>Floating stick (on a phone, the stick appears under your thumb; off keeps it in the corner)</span>
         </label>
+        <label class="setting">
+          <span>Quality</span>
+          <select id="set-quality">
+            <option value="low">Low — 8 point lights, 512 shadow map, half-resolution bloom, no depth of field</option>
+            <option value="medium">Medium — every point light, 1024 shadow map, no depth of field</option>
+            <option value="high">High — everything, including depth of field</option>
+          </select>
+        </label>
       </div>
       <button id="share-shot" class="reset-progress" type="button">Save a screenshot</button>
       <button id="reset-progress" class="reset-progress" type="button">Reset progress</button>
