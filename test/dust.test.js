@@ -72,6 +72,10 @@ test("320 dust motes float in a 60-unit box round the player", () => {
 test("driftDust lifts the motes and drops the ones that reach the ceiling", () => {
   const { mod } = build();
   const arr = mod.dust.geometry.attributes.position.array;
+  // put the first mote at a known height: one that happens to start near the
+  // 14-unit ceiling wraps to the floor instead of rising, which made this test
+  // flaky in CI (it failed once on a random start)
+  arr[1] = 5;
   const y0 = arr[1];
   const version = mod.dust.geometry.attributes.position.version;
   mod.driftDust(1, 0);
