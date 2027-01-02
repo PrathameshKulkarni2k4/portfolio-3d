@@ -104,7 +104,7 @@ passes, and the behaviour can be seen in the game.
       src/content.js NOTES, loading lines, prompts, errors, help panel, Read
       mode), with file and line. A small script under `scripts/` that greps
       them, so the list can be regenerated.
-- [ ] **V3.2 The eight lore notes** — final text, the lore-card fields
+- [x] **V3.2 The eight lore notes** — final text, the lore-card fields
       (title, date, hook, three facts, one cost, link — "not stated" where the
       owner must confirm), and the reading order in the world.
 - [ ] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
