@@ -210,6 +210,16 @@ mobile pass, in the order they should run.
       notch. Acceptance: in landscape both sticks' zones and the E button are
       reachable and nothing is clipped.
 
+- [ ] **M11 Mobile fullscreen and install** — a fullscreen button in the touch
+      layer that calls `requestFullscreen` where the API exists (Android
+      Chrome) and hides itself on iOS; a `manifest.webmanifest` with
+      `display: standalone`, `orientation: portrait`, `theme_color`,
+      `background_color` and 192/512 icons (maskable); the
+      `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`
+      and `apple-touch-icon` tags. Acceptance: on Android the button toggles
+      fullscreen; on iPhone the button is absent and Add to Home Screen opens
+      the game with no URL bar.
+
 ## Blocked on the owner
 
 - [ ] **B1 The 20-second capture** — needs a real GPU and a recorder; the shot
