@@ -171,7 +171,7 @@ mobile pass, in the order they should run.
       the ring. Acceptance: a touch anywhere on the left half shows the stick
       there and moves the player; a 6 px wobble inside the dead zone does not
       move the player.
-- [ ] **M3 Gesture rules** — one rule per gesture: tap = walk there, drag = look,
+- [x] **M3 Gesture rules** — one rule per gesture: tap = walk there, drag = look,
       stick = walk, buttons = act; a tap that lands on a button or a panel must
       not also set a move target; a 200 ms input buffer so an early jump still
       fires. Acceptance: tapping the E button never starts a walk; a jump
