@@ -212,7 +212,7 @@ mobile pass, in the order they should run.
       and the Read-the-CV text split so it paints before the 3D bundle.
       Acceptance: the loader shows a real percentage; the CV text is readable
       before the 3D bundle finishes downloading.
-- [ ] **M9 Mobile smoke test** — a device-emulated Puppeteer case (iPhone
+- [x] **M9 Mobile smoke test** — a device-emulated Puppeteer case (iPhone
       viewport + touch): the stick moves the player, tap-to-move sets a target,
       no horizontal overflow; plus a real-device checklist in docs/.
       Acceptance: the case runs in CI and fails if the touch layer breaks.
