@@ -515,6 +515,8 @@ const { settings } = createSettings({
   composer,
   canvas,
   clearSave: () => save.clear(),
+  // the floating-stick toggle reaches the touch code through this hook
+  setFloatingStick: (on) => controlsMod.setFloatingStick(on),
 });
 
 initOverlays({

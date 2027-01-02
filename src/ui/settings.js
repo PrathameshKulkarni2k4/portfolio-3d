@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// The accessibility settings panel (sensitivity, reduced motion, big text),
+// The accessibility settings panel (sensitivity, reduced motion, big text, the
+// floating stick),
 // the "save a screenshot" button and the "reset progress" button. The settings
 // are kept in localStorage under one key; the reset button calls the save
 // store handed in as `clearSave`.
@@ -12,10 +13,12 @@
 import { prefersReducedMotion, resolveReduceMotion } from "./a11y.js";
 
 export function createSettings(deps = {}) {
-  const { getControls, composer, canvas, clearSave } = deps;
+  const { getControls, composer, canvas, clearSave, setFloatingStick } = deps;
 
   const SETTINGS_KEY = "p3d-settings";
-  const settings = { sens: 1, reduceMotion: false, bigText: false };
+  // floatingStick: the phone stick appears under the thumb (M2). It is the
+  // default; the fixed corner stick is the opt-out.
+  const settings = { sens: 1, reduceMotion: false, bigText: false, floatingStick: true };
   let storedSettings = {};
   {
     try {
@@ -40,6 +43,7 @@ export function createSettings(deps = {}) {
   const sensEl = document.getElementById("set-sens");
   const motionEl = document.getElementById("set-motion");
   const bigEl = document.getElementById("set-big");
+  const floatingEl = document.getElementById("set-floating");
 
   function applySettings() {
     const controls = getControls();
@@ -48,6 +52,8 @@ export function createSettings(deps = {}) {
     if (sensEl) sensEl.value = String(settings.sens);
     if (motionEl) motionEl.checked = !!settings.reduceMotion;
     if (bigEl) bigEl.checked = !!settings.bigText;
+    if (floatingEl) floatingEl.checked = !!settings.floatingStick;
+    if (setFloatingStick) setFloatingStick(!!settings.floatingStick);
     try {
       const toSave = { ...settings };
       if (motionFromSystem) delete toSave.reduceMotion;
@@ -73,6 +79,12 @@ export function createSettings(deps = {}) {
   if (bigEl) {
     bigEl.addEventListener("change", () => {
       settings.bigText = bigEl.checked;
+      applySettings();
+    });
+  }
+  if (floatingEl) {
+    floatingEl.addEventListener("change", () => {
+      settings.floatingStick = floatingEl.checked;
       applySettings();
     });
   }
@@ -102,5 +114,5 @@ export function createSettings(deps = {}) {
     });
   }
 
-  return { settings, applySettings, SETTINGS_KEY, sensEl, motionEl, bigEl };
+  return { settings, applySettings, SETTINGS_KEY, sensEl, motionEl, bigEl, floatingEl };
 }

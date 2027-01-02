@@ -7,6 +7,56 @@
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import * as THREE from "three";
 
+/* ------------------------------------------------------------------ */
+/* The stick maths (M2)                                               */
+/* ------------------------------------------------------------------ */
+
+// A thumb that wobbles less than this many px around the stick's centre is
+// resting, not steering: the player does not move. 6 px is about a millimetre
+// and a half on a phone, so a thumb that is holding still never drifts.
+export const STICK_DEAD_ZONE = 6;
+
+// The knob stops this many px short of the ring's edge, so it never covers the
+// border. The travel is ring width / 2 - this, i.e. 46 px for a 120 px ring.
+export const STICK_RIM_INSET = 14;
+
+/** The knob's travel in px for a ring of `ringWidth` px. */
+export function stickTravel(ringWidth) {
+  const w = Number(ringWidth) || 120;
+  return Math.max(w / 2 - STICK_RIM_INSET, 1);
+}
+
+/**
+ * Thumb offset from the stick's centre in px → the knob's offset (clamped to
+ * the rim) and the move axes.
+ *
+ *   x, y       the move axes in [-1, 1]: x right, y up (screen coordinates are
+ *              y-down, so callers flip y for moveZ)
+ *   knobX/Y    where the knob is drawn, clamped to the rim
+ *   strength   0 inside the dead zone, then rescaled so the rim is full speed
+ *
+ * Inside `dead` px of the centre the axes are exactly 0. Beyond it the range
+ * `dead … max` is mapped onto 0 … 1, so the ring's edge still means full
+ * speed and the dead zone costs no top-end travel. The offset itself is never
+ * clamped before the direction is taken, so a thumb that slides past the rim
+ * keeps steering at full speed and picks up again when it comes back.
+ */
+export function stickVector(dx, dy, max = stickTravel(120), dead = STICK_DEAD_ZONE) {
+  const len = Math.hypot(dx, dy);
+  const ux = len > 0 ? dx / len : 0;
+  const uy = len > 0 ? dy / len : 0;
+  const clamped = Math.min(len, max);
+  let strength = 0;
+  if (len > dead && max > dead) strength = Math.min((len - dead) / (max - dead), 1);
+  return {
+    x: ux * strength,
+    y: uy * strength,
+    knobX: ux * clamped,
+    knobY: uy * clamped,
+    strength,
+  };
+}
+
 export function createControls(deps) {
   const {
     camera,
@@ -144,20 +194,54 @@ export function createControls(deps) {
   }
 
   // left thumb stick → moveX / moveZ in [-1, 1]
+  //
+  // The stick has two modes. Floating (the default, M2): a touch anywhere in
+  // the left half of the screen puts the ring under the thumb and steers from
+  // there. Fixed: the ring stays in its bottom-left corner and only a touch
+  // inside it steers. The mode is a setting, kept in localStorage with the
+  // rest of them (see ui/settings.js).
+  let floatingStick = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem("p3d-settings") || "{}") || {};
+    if (typeof saved.floatingStick === "boolean") floatingStick = saved.floatingStick;
+  } catch {
+    /* no storage, or broken JSON: the floating stick is the default */
+  }
+
   let stickPointer = null;
-  function updateStick(e) {
-    const r = stickEl.getBoundingClientRect();
-    const max = r.width / 2 - 14;
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const len = Math.hypot(dx, dy);
-    if (len > max) {
-      dx = (dx / len) * max;
-      dy = (dy / len) * max;
+  // where the stick is centred, in client coordinates — the touch point when
+  // floating, the ring's centre when fixed
+  let stickOriginX = 0;
+  let stickOriginY = 0;
+  let stickMax = stickTravel(120);
+
+  function applyStickMode() {
+    // the floating ring is hidden and untouchable until a thumb lands; the
+    // fixed ring sits in its corner and takes the touch itself
+    if (stickEl.classList) stickEl.classList.toggle("floating", floatingStick);
+    if (stickEl.classList) stickEl.classList.remove("live");
+    if (!floatingStick) {
+      // hand the ring back to the stylesheet's bottom-left corner
+      stickEl.style.left = "";
+      stickEl.style.top = "";
+      stickEl.style.bottom = "";
     }
-    knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
-    moveX = dx / max;
-    moveZ = -dy / max;
+  }
+
+  function setFloatingStick(on) {
+    floatingStick = !!on;
+    if (stickPointer === null) applyStickMode();
+    return floatingStick;
+  }
+
+  applyStickMode();
+
+  function updateStick(e) {
+    const v = stickVector(e.clientX - stickOriginX, e.clientY - stickOriginY, stickMax);
+    knobEl.style.transform = `translate(${v.knobX}px, ${v.knobY}px)`;
+    // `|| 0` so a dead-zone rest is a plain 0 and never -0
+    moveX = v.x || 0;
+    moveZ = -v.y || 0;
   }
 
   function endStick() {
@@ -165,11 +249,18 @@ export function createControls(deps) {
     knobEl.style.transform = "translate(0, 0)";
     moveX = 0;
     moveZ = 0;
+    if (stickEl.classList) stickEl.classList.remove("live");
   }
 
+  // the fixed stick: the ring itself takes the touch, and the origin is the
+  // middle of the ring wherever the stylesheet has put it
   stickEl.addEventListener("pointerdown", (e) => {
+    const r = stickEl.getBoundingClientRect();
+    stickOriginX = r.left + r.width / 2;
+    stickOriginY = r.top + r.height / 2;
+    stickMax = stickTravel(r.width);
     stickPointer = e.pointerId;
-    stickEl.setPointerCapture(e.pointerId);
+    if (stickEl.setPointerCapture) stickEl.setPointerCapture(e.pointerId);
     updateStick(e);
   });
   stickEl.addEventListener("pointermove", (e) => {
@@ -177,6 +268,26 @@ export function createControls(deps) {
   });
   stickEl.addEventListener("pointerup", endStick);
   stickEl.addEventListener("pointercancel", endStick);
+
+  // the floating stick: a touch in the left half of the screen puts the ring
+  // under the thumb. The pointer is captured on the canvas, so the thumb can
+  // slide right off the ring and the maths keeps tracking it.
+  function beginFloatingStick(e) {
+    const r = stickEl.getBoundingClientRect();
+    const w = r.width || 120;
+    const h = r.height || w;
+    stickMax = stickTravel(w);
+    stickOriginX = e.clientX;
+    stickOriginY = e.clientY;
+    stickPointer = e.pointerId;
+    // centre the ring on the touch point, over the stylesheet's corner
+    stickEl.style.left = `${e.clientX - w / 2}px`;
+    stickEl.style.top = `${e.clientY - h / 2}px`;
+    stickEl.style.bottom = "auto";
+    if (stickEl.classList) stickEl.classList.add("live");
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    updateStick(e);
+  }
 
   // drag on the scene to look around
   let lookPointer = null;
@@ -205,16 +316,32 @@ export function createControls(deps) {
     }
   }
 
+  /** A short touch that did not travel is a "walk there" order, either half. */
+  function isTap(e) {
+    const moved = Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY);
+    return moved < 10 && performance.now() - tapStartT < 400;
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     if (!mobileActive || e.pointerId === stickPointer) return;
-    lookPointer = e.pointerId;
-    lookLastX = e.clientX;
-    lookLastY = e.clientY;
     tapStartX = e.clientX;
     tapStartY = e.clientY;
     tapStartT = performance.now();
+    // the left half of the screen is the stick's: the ring appears under the
+    // thumb and this pointer steers, it does not look
+    if (floatingStick && e.clientX < window.innerWidth / 2 && stickPointer === null) {
+      beginFloatingStick(e);
+      return;
+    }
+    lookPointer = e.pointerId;
+    lookLastX = e.clientX;
+    lookLastY = e.clientY;
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerId === stickPointer) {
+      updateStick(e);
+      return;
+    }
     if (e.pointerId !== lookPointer) return;
     lookYaw -= (e.clientX - lookLastX) * 0.0045;
     lookPitch -= (e.clientY - lookLastY) * 0.0045;
@@ -223,16 +350,20 @@ export function createControls(deps) {
     lookLastY = e.clientY;
   });
   canvas.addEventListener("pointerup", (e) => {
+    if (e.pointerId === stickPointer) {
+      endStick();
+      // a short tap with no drag still walks there, dead zone and all
+      if (isTap(e)) tapToMove(e.clientX, e.clientY);
+      return;
+    }
     if (e.pointerId === lookPointer) {
       lookPointer = null;
       // a short tap with no drag is a "walk there" order
-      const moved = Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY);
-      if (moved < 10 && performance.now() - tapStartT < 400) {
-        tapToMove(e.clientX, e.clientY);
-      }
+      if (isTap(e)) tapToMove(e.clientX, e.clientY);
     }
   });
   canvas.addEventListener("pointercancel", (e) => {
+    if (e.pointerId === stickPointer) endStick();
     if (e.pointerId === lookPointer) lookPointer = null;
   });
 
@@ -298,6 +429,10 @@ export function createControls(deps) {
     pollGamepad,
     tapToMove,
     getMobileActive: () => mobileActive,
+    getStickOrigin: () => ({ x: stickOriginX, y: stickOriginY }),
+    getStickTravel: () => stickMax,
+    isFloatingStick: () => floatingStick,
+    setFloatingStick,
     getMoveX: () => moveX,
     getMoveZ: () => moveZ,
     getLookYaw: () => lookYaw,
