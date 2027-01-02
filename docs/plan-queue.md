@@ -113,7 +113,7 @@ passes, and the behaviour can be seen in the game.
 - [x] **V3.4 Voice guide and banned phrases** — the rules of the voice
       (plain, specific, dated, no superlatives), a banned-phrase list with
       replacements, and five worked before/after examples.
-- [ ] **V3.5 Loading lines, prompts and errors** — every transient string:
+- [x] **V3.5 Loading lines, prompts and errors** — every transient string:
       loader beats, the prompt line, the objective pill, the note panel, the
       victory text, the error fallbacks.
 
