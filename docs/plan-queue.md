@@ -78,8 +78,9 @@ passes, and the behaviour can be seen in the game.
       `docs/volumes/v5-1-palette-materials-and-lighting.md`.
 - [x] **V5.2 The asset pipeline** — every file under public/ with licence,
       the triangle/KB budgets, the 60-second model checklist.
-- [ ] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
+- [x] **V5.3 VFX priority list** — what exists (from src/world/effects.js,
       dust.js, shafts.js, weather.js) and what to add, ranked with costs.
+      `docs/volumes/v5-3-vfx-priority-list.md`.
 - [ ] **V5.4 Sound: what plays today** — the generated wavs, the recipes for
       the drone, the tick, the rain, the thunder, the splash; audio
       accessibility rules.
