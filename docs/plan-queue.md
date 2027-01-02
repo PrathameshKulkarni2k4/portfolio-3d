@@ -104,16 +104,16 @@ passes, and the behaviour can be seen in the game.
       src/content.js NOTES, loading lines, prompts, errors, help panel, Read
       mode), with file and line. A small script under `scripts/` that greps
       them, so the list can be regenerated.
-- [ ] **V3.2 The eight lore notes** — final text, the lore-card fields
+- [x] **V3.2 The eight lore notes** — final text, the lore-card fields
       (title, date, hook, three facts, one cost, link — "not stated" where the
       owner must confirm), and the reading order in the world.
-- [ ] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
+- [x] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
       Projects, Skills, Contact, the Read-the-CV overlay, the help panel; with
       the plain-voice rewrite for each.
-- [ ] **V3.4 Voice guide and banned phrases** — the rules of the voice
+- [x] **V3.4 Voice guide and banned phrases** — the rules of the voice
       (plain, specific, dated, no superlatives), a banned-phrase list with
       replacements, and five worked before/after examples.
-- [ ] **V3.5 Loading lines, prompts and errors** — every transient string:
+- [x] **V3.5 Loading lines, prompts and errors** — every transient string:
       loader beats, the prompt line, the objective pill, the note panel, the
       victory text, the error fallbacks.
 
