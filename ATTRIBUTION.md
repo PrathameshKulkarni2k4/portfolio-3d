@@ -57,6 +57,15 @@ asset file.
 | `og.png` | The 1200×630 share card for link previews (`og:image` in `index.html`). Drawn in this repository by `scripts/make-og.py` — no third-party image | © Prathamesh Kulkarni — same terms as the project |
 | `robots.txt` | Written by hand for this site | same terms as the project |
 
+## Install — `public/manifest.webmanifest` and `public/icons/`
+
+| File | What it is | Licence |
+| --- | --- | --- |
+| `manifest.webmanifest` | The web app manifest: name, `display: standalone`, `orientation: portrait`, the game palette as `theme_color`/`background_color` and the three icons below. Written by hand for this site (M11) | same terms as the project |
+| `icon-192.png` | The 192×192 home-screen icon: the amber lamp on the page background. Drawn in this repository by `scripts/make-icons.py` — no third-party image | © Prathamesh Kulkarni — same terms as the project |
+| `icon-512.png` | The 512×512 icon, same glyph | © Prathamesh Kulkarni — same terms as the project |
+| `icon-maskable-512.png` | The 512×512 maskable icon: the same glyph pulled in to 62% so an Android launcher can crop it to a circle without clipping the lamp | © Prathamesh Kulkarni — same terms as the project |
+
 ## Adding an asset
 
 1. Put the file under `public/models/` or `public/audio/`.
