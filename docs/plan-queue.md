@@ -230,7 +230,7 @@ mobile pass, in the order they should run.
       `test/landscape.test.js` pins the media rule, the safe areas, the
       once-only hint and the portrait no-op.
 
-- [ ] **M11 Mobile fullscreen and install** — a fullscreen button in the touch
+- [x] **M11 Mobile fullscreen and install** — a fullscreen button in the touch
       layer that calls `requestFullscreen` where the API exists (Android
       Chrome) and hides itself on iOS; a `manifest.webmanifest` with
       `display: standalone`, `orientation: portrait`, `theme_color`,
@@ -238,7 +238,25 @@ mobile pass, in the order they should run.
       `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`
       and `apple-touch-icon` tags. Acceptance: on Android the button toggles
       fullscreen; on iPhone the button is absent and Add to Home Screen opens
-      the game with no URL bar.
+      the game with no URL bar. Done: `#btn-fullscreen` sits in the small
+      button column with the other actions and ships with `.hidden`;
+      `src/ui/fullscreenButton.js` takes `.hidden` off only where
+      `document.documentElement.requestFullscreen` is a function and calls the
+      game's one `toggleFullscreen` from `src/ui/overlays.js` (handed in as a
+      dep by `src/ui/controls.js`), so nothing is duplicated; it also mirrors
+      the state onto `aria-pressed` and `.is-fullscreen`.
+      `public/manifest.webmanifest` (name, short_name, standalone, portrait,
+      `theme_color`/`background_color` `#05060a` = `--bg`, `start_url: "./"`)
+      points at `public/icons/icon-192.png`, `icon-512.png` and
+      `icon-maskable-512.png`, drawn by `scripts/make-icons.py` (the amber lamp
+      on the page background, the maskable one pulled in to 62%); `index.html`
+      links the manifest and carries the manifest link, `theme-color`,
+      `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`,
+      `apple-mobile-web-app-title` and `apple-touch-icon` tags;
+      `test/fullscreen-install.test.js` pins the manifest (JSON, display,
+      orientation, colours against `--bg`, and every icon file present with a
+      matching pixel size), the head tags, and the button hidden against a
+      stubbed document with no `requestFullscreen`.
 
 ## Blocked on the owner
 

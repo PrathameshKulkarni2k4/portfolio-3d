@@ -570,6 +570,18 @@ body {
   background: rgba(34, 197, 94, 0.35);
 }
 
+/* M11: the fullscreen button. It lives in the same small-button column (or
+   landscape row) as blast, dash, jump and plant, and ships with .hidden so it
+   is absent on iPhone Safari, which has no page fullscreen;
+   src/ui/fullscreenButton.js takes .hidden off where the API exists. While the
+   page is fullscreen the button lights up in the accent colour, because it is
+   also the way back out. */
+.act.small.is-fullscreen {
+  border-color: var(--accent);
+  background: rgba(255, 179, 71, 0.22);
+  color: #fff3e0;
+}
+
 /* Game HUD */
 .stats {
   position: absolute;

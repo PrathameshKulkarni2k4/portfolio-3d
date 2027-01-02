@@ -8,6 +8,7 @@ import { PointerLockControls } from "three/examples/jsm/controls/PointerLockCont
 import * as THREE from "three";
 import { createGestureHint, HINT_TEXT } from "./firstRunHint.js";
 import { createRotateHint, isLandscapePhone } from "./rotateHint.js";
+import { initFullscreenButton } from "./fullscreenButton.js";
 
 /* ------------------------------------------------------------------ */
 /* The stick maths (M2)                                               */
@@ -469,6 +470,15 @@ export function createControls(deps) {
   if (btnBlast) btnBlast.addEventListener("click", () => blast());
   if (btnDash) btnDash.addEventListener("click", () => dash());
   if (btnPlant && beginPlant) btnPlant.addEventListener("click", () => beginPlant());
+
+  // M11: the fullscreen button hides itself where the API is missing (iPhone
+  // Safari has no page fullscreen), so the phone never gets a dead control.
+  // The toggle is the game's one toggleFullscreen, handed in as a dep.
+  initFullscreenButton({
+    btn: document.getElementById("btn-fullscreen"),
+    toggle: toggleFullscreen,
+    doc: document,
+  });
 
   const E_VERB = isTouch ? "Tap" : "Press";
   /* ---- gamepad: left stick to move, face buttons for the actions ---- */

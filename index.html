@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- M11: installable to the home screen. The manifest sets display
+         standalone and portrait, so Add to Home Screen opens the game with no
+         URL bar on Android. iOS Safari ignores the manifest for that, so it
+         reads the apple-* tags instead. theme_color matches --bg in
+         src/style.css; the apple status bar is black-translucent, which is the
+         dark background showing through under the notch. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#05060a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Portfolio 3D" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>Prathamesh Kulkarni — a 3D portfolio you can walk through</title>
 
     <!-- SEO / sharing. The site is served from a sub-path on GitHub Pages
@@ -145,6 +158,10 @@
         <button id="btn-dash" class="act small" type="button" aria-label="Dash">»</button>
         <button id="btn-jump" class="act small" type="button" aria-label="Jump">⤒</button>
         <button id="btn-plant" class="act small" type="button" aria-label="Plant a lamp">◉</button>
+        <!-- M11: fullscreen. It ships hidden and src/ui/fullscreenButton.js shows
+             it only where the Fullscreen API exists — iPhone Safari has no page
+             fullscreen, so the phone gets no dead button. -->
+        <button id="btn-fullscreen" class="act small hidden" type="button" aria-label="Fullscreen" hidden>⛶</button>
       </div>
       <button id="act" class="act" type="button" aria-label="Interact">E</button>
     </div>

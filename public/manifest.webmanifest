@@ -1,0 +1,31 @@
+{
+  "name": "Prathamesh Kulkarni — a 3D portfolio you can walk through",
+  "short_name": "Portfolio 3D",
+  "description": "Walk a neon plaza and read four stations about Prathamesh Kulkarni's work. Built with three.js and Rapier physics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#05060a",
+  "background_color": "#05060a",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

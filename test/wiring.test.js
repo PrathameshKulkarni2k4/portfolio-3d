@@ -44,6 +44,10 @@ const LEAVES = new Set([
   // M6: the haptics helper — calls navigator.vibrate behind a guard, imports
   // nothing, so game/ and world/ modules may buzz directly
   "haptics.js",
+  // M11: the fullscreen button — hides itself where the Fullscreen API is
+  // missing, imports nothing (controls.js hands in toggleFullscreen), so
+  // ui/controls.js may import it directly
+  "fullscreenButton.js",
 ]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
