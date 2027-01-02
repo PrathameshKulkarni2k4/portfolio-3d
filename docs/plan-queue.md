@@ -219,7 +219,16 @@ mobile pass, in the order they should run.
 - [ ] **M10 Landscape support** — portrait is the default one-handed layout and
       landscape works: a rotate hint and a layout that keeps the stick off the
       notch. Acceptance: in landscape both sticks' zones and the E button are
-      reachable and nothing is clipped.
+      reachable and nothing is clipped. Done (PR open, not merged): the
+      `@media (orientation: landscape) and (pointer: coarse) and (max-height:
+      500px)` block in `src/style.css` keeps every control's
+      `env(safe-area-inset-*)` offset, turns the four small buttons into a row
+      above E, wraps the stats into a band at the top-left and lifts '?' above
+      the ring; `src/ui/rotateHint.js` shows one line once per phone
+      (`Landscape works — turn the phone upright for one-thumb play`, key
+      `p3d-rotate-hint-seen`), dismissible and `pointer-events: none`;
+      `test/landscape.test.js` pins the media rule, the safe areas, the
+      once-only hint and the portrait no-op.
 
 - [ ] **M11 Mobile fullscreen and install** — a fullscreen button in the touch
       layer that calls `requestFullscreen` where the API exists (Android

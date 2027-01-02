@@ -7,6 +7,7 @@
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import * as THREE from "three";
 import { createGestureHint, HINT_TEXT } from "./firstRunHint.js";
+import { createRotateHint, isLandscapePhone } from "./rotateHint.js";
 
 /* ------------------------------------------------------------------ */
 /* The stick maths (M2)                                               */
@@ -201,6 +202,16 @@ export function createControls(deps) {
     el: document.getElementById("gesture-hint"),
   });
 
+  // M10: the landscape nudge. Portrait is the one-handed layout, so a phone
+  // held on its side gets one small line suggesting upright — once per phone,
+  // dismissible, and it never takes a touch away from the game.
+  const rotateHint = createRotateHint({
+    el: document.getElementById("rotate-hint"),
+    isLandscape: () => isLandscapePhone(window),
+  });
+  const rotateClose = document.getElementById("rotate-hint-close");
+  if (rotateClose) rotateClose.addEventListener("click", () => rotateHint.dismiss());
+
   let mobileActive = false;
   let moveX = 0;
   let moveZ = 0;
@@ -214,9 +225,18 @@ export function createControls(deps) {
     // the first visit on a phone gets the three gestures for about three
     // seconds, or until the first touch; every visit after that gets nothing
     gestureHint.show();
+    // M10: a phone that starts on its side gets the landscape line instead of
+    // a nudge later; the orientation listeners below cover a mid-game turn
+    rotateHint.refresh();
   }
 
   if (isTouch) {
+    // a turn of the phone: the landscape line appears on the first sideways
+    // moment and goes away when the phone is held upright again. Cheap, and
+    // only on a touch device — the desktop never sees the line.
+    window.addEventListener("orientationchange", () => rotateHint.refresh());
+    window.addEventListener("resize", () => rotateHint.refresh());
+
     // the start card, in the words a phone uses: tap, not click
     startBtn.textContent = "Tap to enter";
     const sub = document.querySelector(".start .sub");
@@ -499,6 +519,7 @@ export function createControls(deps) {
     tapToMove,
     getMobileActive: () => mobileActive,
     gestureHint,
+    rotateHint,
     getStickOrigin: () => ({ x: stickOriginX, y: stickOriginY }),
     getStickTravel: () => stickMax,
     isFloatingStick: () => floatingStick,

@@ -38,6 +38,9 @@ const LEAVES = new Set([
   "quality.js",
   // M5: the one-time gesture hint — reads localStorage, imports nothing
   "firstRunHint.js",
+  // M10: the landscape nudge — reads localStorage and window.innerWidth,
+  // imports nothing, so ui/controls.js may import it directly
+  "rotateHint.js",
   // M6: the haptics helper — calls navigator.vibrate behind a guard, imports
   // nothing, so game/ and world/ modules may buzz directly
   "haptics.js",

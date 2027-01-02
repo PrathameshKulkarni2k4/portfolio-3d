@@ -128,6 +128,13 @@
            seconds (or until the first touch) on the first visit only; it sits
            in the HUD, not in the touch layer, so it never takes a touch. -->
       <div id="gesture-hint" class="gesture-hint hidden" role="status" aria-live="polite">left thumb moves · drag to look · E acts</div>
+      <!-- M10: the landscape nudge. Portrait is the one-handed layout, so a
+           phone held on its side gets this one line, once per phone. The box
+           takes no touch; only its small close button does. -->
+      <div id="rotate-hint" class="rotate-hint hidden" role="status" aria-live="polite">
+        <span id="rotate-hint-text">Landscape works — turn the phone upright for one-thumb play</span>
+        <button id="rotate-hint-close" class="rotate-hint-close" type="button" aria-label="Dismiss the rotate hint">×</button>
+      </div>
       <button id="help-btn" class="help-btn" type="button" aria-label="How to play">?</button>
     </div>
 
