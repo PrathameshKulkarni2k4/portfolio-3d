@@ -138,7 +138,7 @@ passes, and the behaviour can be seen in the game.
 
 - [x] **V8.1 The protocols** — the 5-tester script (from docs/playtest.md),
       the stopwatch marks, the three questions.
-- [ ] **V8.2 The ledger** — a template that records every change made for
+- [x] **V8.2 The ledger** — a template that records every change made for
       "fun" with a before and an after (empty rows until a playtest happens).
 
 ## Volume 9 — The 2027 Season Log (~120 pp)
