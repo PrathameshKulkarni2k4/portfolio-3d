@@ -99,7 +99,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 3 — The Narrative Bible (~90 pp) — after the districts
 
-- [ ] **V3.1 String inventory** — `docs/volumes/v3-strings.md`: every
+- [x] **V3.1 String inventory** — `docs/volumes/v3-strings.md`: every
       player-visible string in the game (index.html, src/config.js STATIONS,
       src/content.js NOTES, loading lines, prompts, errors, help panel, Read
       mode), with file and line. A small script under `scripts/` that greps
