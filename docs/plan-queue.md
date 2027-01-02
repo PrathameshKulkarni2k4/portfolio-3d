@@ -176,7 +176,7 @@ mobile pass, in the order they should run.
       not also set a move target; a 200 ms input buffer so an early jump still
       fires. Acceptance: tapping the E button never starts a walk; a jump
       pressed 150 ms before landing still jumps on landing.
-- [ ] **M4 Mobile quality tier** — on a coarse pointer the game uses fewer point
+- [x] **M4 Mobile quality tier** — on a coarse pointer the game uses fewer point
       lights (24 → ~8), a 512 shadow map, half-resolution bloom and no bokeh;
       a Low / Medium / High toggle in settings that persists. Acceptance: the
       coarse-pointer tier reports the lower light count and shadow size; the
