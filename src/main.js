@@ -78,6 +78,9 @@ import { createMinimap } from "./ui/minimap.js";
 import { createSettings, SETTINGS_KEY } from "./ui/settings.js";
 import { installResize } from "./core/resize.js";
 import {
+  createLoadProgress, createDeferredLoader, formatLoaderText,
+} from "./core/loadProgress.js";
+import {
   applyBloomTier,
   applyPointLightTier,
   applyShadowTier,
@@ -109,9 +112,20 @@ const loaderEl = document.getElementById("loader");
 const loaderBar = document.getElementById("loader-bar");
 const loaderText = document.getElementById("loader-text");
 
+// the beat the loader is showing; the model percentage rides on the end of it
+let beat = "Waking the ruins…";
+let loaderDone = false;
+
 function setLoading(pct, text) {
   if (loaderBar) loaderBar.style.width = pct + "%";
-  if (loaderText && text) loaderText.textContent = text;
+  if (loaderText && text) { beat = text; loaderText.textContent = text; }
+}
+
+// M8: the bytes that have arrived, added to the beat that is showing. After
+// the loader has faded out there is no text left to write.
+function setModelPercent(pct) {
+  if (loaderDone || !loaderText) return;
+  loaderText.textContent = formatLoaderText(beat, pct);
 }
 
 // a recruiter can skip the game: ?classic opens the plain portfolio
@@ -120,6 +134,16 @@ if (new URLSearchParams(location.search).has("classic")) {
 }
 
 setLoading(8, "Waking the ruins…");
+
+/* Loading progress in bytes (M8) — one meter over the three model files. The
+   hero is needed for the first frame; the car and the guardians are not, so
+   their loads wait in lateLoader's queue until the plaza is on screen. */
+const modelBytes = createLoadProgress({
+  names: ["hero.glb", "car.glb", "guardian.glb"],
+  onUpdate: setModelPercent,
+});
+const heroLoader = modelBytes.wrapLoader(carLoader);
+const lateLoader = createDeferredLoader(heroLoader);
 
 /* ------------------------------------------------------------------ */
 /* Renderer, scene, camera                                             */
@@ -191,7 +215,7 @@ const lane = createLane(scene, { terrainHeight, addLightPool, addGlow });
 
 const guidesMod = createGuides(scene, {
   createGuardians,
-  loader: carLoader,
+  loader: lateLoader,
   assetBase: ASSET_BASE,
   glowTexture,
   getPlayer: () => playerBody,
@@ -268,7 +292,7 @@ const { noteItems, updateNotes } = createNotes(scene, {
 // the car mesh, the driving physics, getting in and out, and the storm
 // chaser all live in game/car.js
 const car = createCar(state, {
-  loader: carLoader,
+  loader: lateLoader,
   assetBase: ASSET_BASE,
   getWeather,
   getGame: () => gameMod.game,
@@ -302,7 +326,7 @@ const { contactShadow, torchPool, driftDust } = dustMod;
 // the hero model, his torch, the cape shader and the clip logic live in
 // game/hero.js
 const hero = createHero(state, {
-  loader: carLoader,
+  loader: heroLoader,
   assetBase: ASSET_BASE,
   contactShadow,
   torchPool,
@@ -643,6 +667,9 @@ setObjective(FIRST_STEPS.note);
 setLoading(100, "Enter the ruins");
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
+    // M8: the plaza is on screen — the car and the guardians can load now
+    loaderDone = true;
+    lateLoader.start();
     loaderEl.classList.add("done");
     setTimeout(() => loaderEl.remove(), 700);
   });

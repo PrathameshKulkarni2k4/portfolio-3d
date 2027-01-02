@@ -23,6 +23,11 @@ function sitemap() {
 
 export default defineConfig({
   base: "./",
-  build: { target: "esnext" },
+  build: {
+    target: "esnext",
+    rollupOptions: {
+      input: { index: "index.html", read: "src/ui/readMode.js" },
+    },
+  },
   plugins: [sitemap()],
 });
