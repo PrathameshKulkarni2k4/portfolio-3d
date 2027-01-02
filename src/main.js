@@ -27,6 +27,7 @@ import {
 } from "./config.js";
 import {
   initAudio,
+  installAudioUnlock,
   blip,
   sfx,
   footstep,
@@ -455,6 +456,12 @@ function shareReplay() {
 /* ------------------------------------------------------------------ */
 /* Controls: keyboard, pointer lock, touch and gamepad                 */
 /* ------------------------------------------------------------------ */
+
+// M6: iOS Safari only runs an AudioContext that was created or resumed inside a
+// user gesture, and the start button's click can still leave it suspended. The
+// first pointerdown / touchstart anywhere resumes it (or creates it) once, then
+// the listeners take themselves off.
+installAudioUnlock(window);
 
 const controlsMod = createControls({
   camera,

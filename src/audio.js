@@ -16,6 +16,67 @@ export function initAudio() {
   loadSoundFiles();
 }
 
+// ---------------------------------------------------------------------------
+// M6 — unlocking the context on the first touch.
+//
+// iOS Safari only lets an AudioContext run if it was created or resumed inside
+// a user gesture, and a context created on the start button's click can still
+// come up "suspended" on the phone. So the first pointerdown / touchstart
+// anywhere on the page resumes it (or creates it, if the start button has not
+// been pressed yet) and then the listeners take themselves off — one resume per
+// page load, never two.
+// ---------------------------------------------------------------------------
+
+// Ask one context to resume, if it is the kind of context that needs it.
+// Returns true when resume() was actually called.
+export function resumeIfSuspended(ctx) {
+  if (!ctx || typeof ctx.resume !== "function") return false;
+  if (ctx.state !== "suspended") return false;
+  try {
+    ctx.resume();
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+// The context is created if it does not exist yet — creating it inside the
+// gesture is what iOS wants — and resumed if it came up suspended.
+export function resumeAudio() {
+  if (!audioCtx) initAudio();
+  return resumeIfSuspended(audioCtx);
+}
+
+// Bind the unlock to the window's first gesture. `win` is passed in rather than
+// read from the global so the tests can hand it a stub; `ensureAudio` is the
+// resume step, injectable for the same reason. Returns a disposer that removes
+// the listeners (calling it twice is harmless).
+export function installAudioUnlock(win, ensureAudio = resumeAudio) {
+  if (!win || typeof win.addEventListener !== "function") return () => {};
+  let armed = true;
+
+  const onGesture = () => {
+    if (!armed) return;
+    armed = false;
+    remove();
+    try {
+      ensureAudio();
+    } catch {
+      /* audio must never break the touch */
+    }
+  };
+
+  const remove = () => {
+    if (typeof win.removeEventListener !== "function") return;
+    win.removeEventListener("pointerdown", onGesture);
+    win.removeEventListener("touchstart", onGesture);
+  };
+
+  win.addEventListener("pointerdown", onGesture, { passive: true });
+  win.addEventListener("touchstart", onGesture, { passive: true });
+  return remove;
+}
+
 const soundBuffers = {};
 
 async function loadSoundFiles() {

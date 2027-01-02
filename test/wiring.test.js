@@ -38,6 +38,9 @@ const LEAVES = new Set([
   "quality.js",
   // M5: the one-time gesture hint — reads localStorage, imports nothing
   "firstRunHint.js",
+  // M6: the haptics helper — calls navigator.vibrate behind a guard, imports
+  // nothing, so game/ and world/ modules may buzz directly
+  "haptics.js",
 ]);
 
 test("main.js stays a wiring file — 700 lines or fewer", () => {
