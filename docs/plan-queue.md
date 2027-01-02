@@ -119,7 +119,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 6 — The Engineering Reference (~120 pp)
 
-- [ ] **V6.1 The module map and the API of every createX factory** — read
+- [x] **V6.1 The module map and the API of every createX factory** — read
       every src module header and list the exports and the deps.
 - [ ] **V6.2 Testing patterns and the CI pipeline** — the fake-deps pattern,
       the smoke test, the budget check, the test-count guard.
