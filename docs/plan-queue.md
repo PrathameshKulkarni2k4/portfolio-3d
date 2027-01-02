@@ -130,9 +130,9 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 7 — Research and References (~80 pp)
 
-- [ ] **V7.1 The comparables** — the games and sites studied in Volume 1, with
+- [x] **V7.1 The comparables** — the games and sites studied in Volume 1, with
       what was taken and what was rejected.
-- [ ] **V7.2 The sources** — every number the plan cites, with its source.
+- [x] **V7.2 The sources** — every number the plan cites, with its source.
 
 ## Volume 8 — Playtest and Metrics Log (~70 pp)
 
