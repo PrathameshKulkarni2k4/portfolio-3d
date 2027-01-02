@@ -247,13 +247,13 @@ text is at the file and line given.
 | `src/game/wick.js` | 313 | `E — draw oil at the wick font` | text literal |
 | `src/game/wick.js` | 317 | `E — light this post (${WICK.plantCost} oil)` | text literal |
 | `src/game/wick.js` | 318 | `No oil — draw some at a wick font` | text literal |
-| `src/main.js` | 122 | `Waking the ruins…` | loading line |
-| `src/main.js` | 150 | `Lighting the fog…` | loading line |
-| `src/main.js` | 207 | `Raising the monument…` | loading line |
-| `src/main.js` | 321 | `Compiling physics…` | loading line |
-| `src/main.js` | 342 | `Warming the engine…` | loading line |
-| `src/main.js` | 454 | `Replay link copied` | prompt flash |
-| `src/main.js` | 643 | `Enter the ruins` | loading line |
+| `src/main.js` | 136 | `Waking the ruins…` | loading line |
+| `src/main.js` | 174 | `Lighting the fog…` | loading line |
+| `src/main.js` | 231 | `Raising the monument…` | loading line |
+| `src/main.js` | 345 | `Compiling physics…` | loading line |
+| `src/main.js` | 366 | `Warming the engine…` | loading line |
+| `src/main.js` | 478 | `Replay link copied` | prompt flash |
+| `src/main.js` | 667 | `Enter the ruins` | loading line |
 | `src/ui/controls.js` | 221 | `Tap to enter` | textContent assignment (startBtn.textContent) |
 | `src/ui/controls.js` | 224 | `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` | textContent assignment (sub.textContent) |
 | `src/ui/controls.js` | 453 | `Tap` | prompt verb (E_VERB) |
@@ -314,12 +314,12 @@ text is at the file and line given.
 - `WASD to move · mouse to look · E to open a station` — `index.html:291` (text in p.small)
 - `Classic portfolio ↗` — `index.html:293` (text in a)
 - `Download résumé ↗` — `index.html:295` (text in a)
-- `Waking the ruins…` — `src/main.js:122` (loading line)
-- `Lighting the fog…` — `src/main.js:150` (loading line)
-- `Raising the monument…` — `src/main.js:207` (loading line)
-- `Compiling physics…` — `src/main.js:321` (loading line)
-- `Warming the engine…` — `src/main.js:342` (loading line)
-- `Enter the ruins` — `src/main.js:643` (loading line)
+- `Waking the ruins…` — `src/main.js:136` (loading line)
+- `Lighting the fog…` — `src/main.js:174` (loading line)
+- `Raising the monument…` — `src/main.js:231` (loading line)
+- `Compiling physics…` — `src/main.js:345` (loading line)
+- `Warming the engine…` — `src/main.js:366` (loading line)
+- `Enter the ruins` — `src/main.js:667` (loading line)
 - `Tap to enter` — `src/ui/controls.js:221` (textContent assignment (startBtn.textContent))
 - `Full-stack & AI engineer. A walkable 3D CV — tap in, then walk to the glowing note.` — `src/ui/controls.js:224` (textContent assignment (sub.textContent))
 - `Raising the towers…` — `src/world/city.js:433` (loading line)
@@ -528,7 +528,7 @@ text is at the file and line given.
 - `${eVerb} E — ${state.nearStation.label}` — `src/game/loop.js:528` (textContent assignment (promptEl.textContent))
 - `E — draw oil at the wick font` — `src/game/wick.js:313` (text literal)
 - `E — light this post (${WICK.plantCost} oil)` — `src/game/wick.js:317` (text literal)
-- `Replay link copied` — `src/main.js:454` (prompt flash)
+- `Replay link copied` — `src/main.js:478` (prompt flash)
 - `Tap` — `src/ui/controls.js:453` (prompt verb (E_VERB))
 - `Press` — `src/ui/controls.js:453` (prompt verb (E_VERB))
 - `Secret found — the relic answers only to fog and snow` — `src/world/secret.js:61` (objective pill)
