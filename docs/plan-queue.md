@@ -207,7 +207,7 @@ mobile pass, in the order they should run.
       `src/core/resize.js` and listens on `resize`, `orientationchange` and
       `visualViewport.resize`, resizing the renderer, the composer and the
       bloom tier and leaving the pixel ratio alone — `test/resize.test.js`.
-- [ ] **M8 Loading on phone networks** — loading progress in bytes while the
+- [x] **M8 Loading on phone networks** — loading progress in bytes while the
       models load, non-essential assets deferred until after the first frame,
       and the Read-the-CV text split so it paints before the 3D bundle.
       Acceptance: the loader shows a real percentage; the CV text is readable
