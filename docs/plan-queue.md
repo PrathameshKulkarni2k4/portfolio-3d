@@ -107,7 +107,7 @@ passes, and the behaviour can be seen in the game.
 - [x] **V3.2 The eight lore notes** — final text, the lore-card fields
       (title, date, hook, three facts, one cost, link — "not stated" where the
       owner must confirm), and the reading order in the world.
-- [ ] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
+- [x] **V3.3 Station panels and Read mode** — the six surfaces in full: About,
       Projects, Skills, Contact, the Read-the-CV overlay, the help panel; with
       the plain-voice rewrite for each.
 - [ ] **V3.4 Voice guide and banned phrases** — the rules of the voice
