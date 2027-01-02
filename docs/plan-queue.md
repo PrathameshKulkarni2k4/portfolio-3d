@@ -143,7 +143,7 @@ passes, and the behaviour can be seen in the game.
 
 ## Volume 9 — The 2027 Season Log (~120 pp)
 
-- [ ] **V9.1 The eight season plans** — season by season: goal, district,
+- [x] **V9.1 The eight season plans** — season by season: goal, district,
       powers, boss, notes, acceptance test, hours.
 
 ## Volume 10 — Appendices (~60 pp)
